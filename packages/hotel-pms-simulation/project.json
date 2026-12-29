@@ -71,7 +71,9 @@
         "commands": [
           "rm -rf dist/lambda/hotel-pms-handler",
           "mkdir -p dist/lambda/hotel-pms-handler",
-          "uv pip install --no-installer-metadata --compile-bytecode --target dist/lambda/hotel-pms-handler/lambda_package --python-platform aarch64-manylinux2014 --python-version 3.14 .",
+          "uv export --frozen --no-dev --no-editable --no-emit-project -o dist/lambda/hotel-pms-handler/requirements.txt",
+          "uv pip install --no-installer-metadata --compile-bytecode --target dist/lambda/hotel-pms-handler/lambda_package --python-platform aarch64-manylinux2014 --python-version 3.14 -r dist/lambda/hotel-pms-handler/requirements.txt",
+          "uv pip install --no-installer-metadata --compile-bytecode --target dist/lambda/hotel-pms-handler/lambda_package --python-platform aarch64-manylinux2014 --python-version 3.14 --no-deps .",
           "cd dist/lambda/hotel-pms-handler/lambda_package && zip -r ../lambda.zip .",
           "cd dist/lambda/hotel-pms-handler && rm -rf lambda_package"
         ],
@@ -81,6 +83,7 @@
       "dependsOn": ["test", "generate-models"],
       "inputs": [
         "{projectRoot}/pyproject.toml",
+        "{projectRoot}/uv.lock",
         "{projectRoot}/hotel_pms_simulation/**/*"
       ],
       "outputs": ["{projectRoot}/dist/lambda/hotel-pms-handler/lambda.zip"]
