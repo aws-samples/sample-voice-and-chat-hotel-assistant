@@ -87,14 +87,17 @@ class PromptLoader:
         for prompt_name in prompt_names:
             try:
                 # Create temporary connection to load prompt
-                async with cognito_mcp_client(
-                    url=server_config.url,
-                    user_pool_id=creds["userPoolId"],
-                    client_id=creds["clientId"],
-                    client_secret=creds["clientSecret"],
-                    region=creds["region"],
-                    headers=server_config.headers,
-                ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+                async with (
+                    cognito_mcp_client(
+                        url=server_config.url,
+                        user_pool_id=creds["userPoolId"],
+                        client_id=creds["clientId"],
+                        client_secret=creds["clientSecret"],
+                        region=creds["region"],
+                        headers=server_config.headers,
+                    ) as (read_stream, write_stream, _),
+                    ClientSession(read_stream, write_stream) as session,
+                ):
                     await session.initialize()
 
                     # Get prompt

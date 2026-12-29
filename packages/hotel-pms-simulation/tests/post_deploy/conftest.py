@@ -94,10 +94,11 @@ def setup_knowledge_base_env(knowledge_base_info):
 
             # Force re-initialization of the Knowledge Base handler in agentcore_handler
             try:
-                from hotel_pms_simulation.handlers import agentcore_handler
                 from hotel_pms_simulation.handlers.kb_query_handler import (
                     KnowledgeBaseQueryHandler,
                 )
+
+                from hotel_pms_simulation.handlers import agentcore_handler
 
                 # Re-initialize the Knowledge Base handler with the new environment variable
                 agentcore_handler.kb_query_handler = KnowledgeBaseQueryHandler(

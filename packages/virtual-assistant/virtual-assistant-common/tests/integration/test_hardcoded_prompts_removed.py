@@ -276,14 +276,11 @@ class TestHardcodedPromptsRemoved:
             print("ℹ️  Chat prompt file exists (en): system-prompt-en.md (not used)")
 
         # Check voice agent prompt files
-        voice_prompt_es = (
-            workspace_root
-            / "packages/virtual-assistant/virtual-assistant-livekit/virtual_assistant_livekit/assets/hotel_assistant_system_prompt_es.txt"
+        voice_assets = (
+            workspace_root / "packages/virtual-assistant/virtual-assistant-livekit/virtual_assistant_livekit/assets"
         )
-        voice_prompt_en = (
-            workspace_root
-            / "packages/virtual-assistant/virtual-assistant-livekit/virtual_assistant_livekit/assets/hotel_assistant_system_prompt_en.txt"
-        )
+        voice_prompt_es = voice_assets / "hotel_assistant_system_prompt_es.txt"
+        voice_prompt_en = voice_assets / "hotel_assistant_system_prompt_en.txt"
 
         if voice_prompt_es.exists():
             print("ℹ️  Voice prompt file exists (es): hotel_assistant_system_prompt_es.txt (not used)")

@@ -13,6 +13,7 @@ Requirements tested:
 """
 
 import base64
+import json
 import os
 
 import boto3
@@ -246,12 +247,15 @@ class TestMultiMCPServerIntegration:
                 }
 
                 # Connect to MCP server
-                async with streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+                async with (
+                    streamablehttp_client(
+                        server_config.url,
+                        headers=headers,
+                        timeout=30,
+                        terminate_on_close=False,
+                    ) as (read_stream, write_stream, _),
+                    ClientSession(read_stream, write_stream) as session,
+                ):
                     # Initialize session
                     await session.initialize()
 
@@ -310,12 +314,15 @@ class TestMultiMCPServerIntegration:
             }
 
             # Connect to MCP server
-            async with streamablehttp_client(
-                server_config.url,
-                headers=headers,
-                timeout=30,
-                terminate_on_close=False,
-            ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+            async with (
+                streamablehttp_client(
+                    server_config.url,
+                    headers=headers,
+                    timeout=30,
+                    terminate_on_close=False,
+                ) as (read_stream, write_stream, _),
+                ClientSession(read_stream, write_stream) as session,
+            ):
                 # Initialize session
                 await session.initialize()
 
@@ -370,12 +377,15 @@ class TestMultiMCPServerIntegration:
             }
 
             # Connect to MCP server
-            async with streamablehttp_client(
-                server_config.url,
-                headers=headers,
-                timeout=120,
-                terminate_on_close=False,
-            ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+            async with (
+                streamablehttp_client(
+                    server_config.url,
+                    headers=headers,
+                    timeout=120,
+                    terminate_on_close=False,
+                ) as (read_stream, write_stream, _),
+                ClientSession(read_stream, write_stream) as session,
+            ):
                 # Initialize session
                 await session.initialize()
 
@@ -431,12 +441,15 @@ class TestMultiMCPServerIntegration:
             }
 
             # Connect to MCP server
-            async with streamablehttp_client(
-                server_config.url,
-                headers=headers,
-                timeout=30,
-                terminate_on_close=False,
-            ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+            async with (
+                streamablehttp_client(
+                    server_config.url,
+                    headers=headers,
+                    timeout=30,
+                    terminate_on_close=False,
+                ) as (read_stream, write_stream, _),
+                ClientSession(read_stream, write_stream) as session,
+            ):
                 # Initialize session
                 await session.initialize()
 
@@ -491,9 +504,7 @@ class TestMultiMCPServerIntegration:
                                 print(f"   ⚠️  Unexpected response structure: {type(response_data)}")
 
                         except json.JSONDecodeError as e:
-                            pytest.fail(
-                                f"Failed to parse tool response as JSON: {e}\nContent: {text_content[:200]}"
-                            )
+                            pytest.fail(f"Failed to parse tool response as JSON: {e}\nContent: {text_content[:200]}")
                     else:
                         pytest.fail("Tool response content is empty")
                 else:
@@ -534,12 +545,15 @@ class TestMultiMCPServerIntegration:
             }
 
             # Connect to MCP server
-            async with streamablehttp_client(
-                server_config.url,
-                headers=headers,
-                timeout=30,
-                terminate_on_close=False,
-            ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+            async with (
+                streamablehttp_client(
+                    server_config.url,
+                    headers=headers,
+                    timeout=30,
+                    terminate_on_close=False,
+                ) as (read_stream, write_stream, _),
+                ClientSession(read_stream, write_stream) as session,
+            ):
                 # Initialize session
                 await session.initialize()
 
@@ -689,12 +703,15 @@ async def test_call_get_hotels_tool_via_agentcore_gateway(self, setup_environmen
     }
 
     try:
-        async with streamablehttp_client(
-            url=gateway_url,
-            headers=headers,
-            timeout=30,
-            terminate_on_close=False,
-        ) as (read_stream, write_stream, _), ClientSession(read_stream, write_stream) as session:
+        async with (
+            streamablehttp_client(
+                url=gateway_url,
+                headers=headers,
+                timeout=30,
+                terminate_on_close=False,
+            ) as (read_stream, write_stream, _),
+            ClientSession(read_stream, write_stream) as session,
+        ):
             # Step 3: Initialize MCP session
             print("   Step 3: Initializing MCP session...")
             init_response = await session.initialize()
@@ -705,7 +722,7 @@ async def test_call_get_hotels_tool_via_agentcore_gateway(self, setup_environmen
             cursor = True
             tools = []
             while cursor:
-                next_cursor = cursor if type(cursor) != bool else None
+                next_cursor = cursor if type(cursor) is not bool else None
                 list_tools_response = await session.list_tools(next_cursor)
                 tools.extend(list_tools_response.tools)
                 cursor = list_tools_response.nextCursor
@@ -845,4 +862,4 @@ async def test_call_get_hotels_tool_via_agentcore_gateway(self, setup_environmen
             return access_token
 
         except Exception as e:
-            raise ValueError(f"Could not obtain Cognito token: {e}")
+            raise ValueError(f"Could not obtain Cognito token: {e}") from e

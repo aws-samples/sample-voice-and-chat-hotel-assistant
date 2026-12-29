@@ -34,7 +34,7 @@ import time
 import urllib.parse
 import uuid
 from contextlib import suppress
-from typing import Any, Optional
+from typing import Any
 
 import boto3
 import pytest
@@ -397,7 +397,7 @@ class TestChatbotMessagingEndToEnd:
         return response.json()
 
     def _get_messages(
-        self, api_url: str, token: str, conversation_id: str, since: Optional[str] = None, limit: Optional[int] = None
+        self, api_url: str, token: str, conversation_id: str, since: str | None = None, limit: int | None = None
     ) -> dict[str, Any]:
         """Get messages via GET /conversations/{conversationId}/messages endpoint."""
         params = {}
@@ -418,7 +418,7 @@ class TestChatbotMessagingEndToEnd:
         assert response.status_code == 200, f"Get messages failed: {response.text}"
         return response.json()
 
-    def _wait_for_sqs_message(self, sqs_client, queue_url: str, timeout: int = 30) -> Optional[dict[str, Any]]:
+    def _wait_for_sqs_message(self, sqs_client, queue_url: str, timeout: int = 30) -> dict[str, Any] | None:
         """Wait for message to appear in SQS queue."""
         start_time = time.time()
 
