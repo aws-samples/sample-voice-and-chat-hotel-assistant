@@ -134,6 +134,10 @@ class HotelPmsApiConstruct(Construct):
         lambda_integration = apigateway.LambdaIntegration(
             lambda_function,
             proxy=True,
+            # One invoke permission for the whole API instead of two per method. Deleting dozens of permissions
+            # on one function in parallel fails with 409 (concurrent update) and leaves the stack DELETE_FAILED.
+            scope_permission_to_method=False,
+            allow_test_invoke=False,
         )
 
         # Add API resources and methods
