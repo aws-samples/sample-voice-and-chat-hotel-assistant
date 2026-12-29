@@ -32,7 +32,7 @@ class TestAgentErrorHandling:
         return {
             "prompt": "Hello, I need help",
             "actorId": "test-actor-456",
-            "messageId": "msg-789",
+            "messageIds": ["msg-789"],
             "conversationId": "test-session-123",
             "modelId": "amazon.nova-lite-v1:0",
             "temperature": 0.2,
@@ -64,8 +64,8 @@ class TestAgentErrorHandling:
         result = asyncio.run(invoke_func(invalid_payload, mock_context))
 
         # Assert
-        assert result["status"] == "error"
-        assert "Invalid request format" in result["message"]
+        assert result["success"] is False
+        assert result["error"] == "Invalid request format"
 
         # Verify error was logged without exposing payload contents
         mock_logger.error.assert_called_once()
@@ -87,8 +87,8 @@ class TestAgentErrorHandling:
         result = asyncio.run(invoke_func(valid_payload, mock_context))
 
         # Assert
-        assert result["status"] == "error"
-        assert "Failed to start message processing" in result["message"]
+        assert result["success"] is False
+        assert result["error"] == "Failed to start message processing"
 
         # Verify error was logged with sanitized message
         mock_logger.error.assert_called()
@@ -116,7 +116,7 @@ class TestAgentErrorHandling:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor",
-                message_id="test-msg",
+                message_ids=["test-msg"],
                 conversation_id="test-conv",
                 model_id="test-model",
                 temperature=0.2,
@@ -141,7 +141,7 @@ class TestAgentErrorHandling:
         mock_logger.error.assert_called()
 
     @pytest.mark.asyncio
-    @patch("virtual_assistant_chat.agent.Agent")
+    @patch("virtual_assistant_chat.agent_factory.Agent")
     @patch("virtual_assistant_chat.agent.platform_router")
     @patch("virtual_assistant_chat.agent.logger")
     async def test_streaming_error_handling(
@@ -164,7 +164,7 @@ class TestAgentErrorHandling:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor",
-                message_id="test-msg",
+                message_ids=["test-msg"],
                 conversation_id="test-conv",
                 model_id="test-model",
                 temperature=0.2,
@@ -183,7 +183,7 @@ class TestAgentErrorHandling:
         mock_logger.error.assert_called()
 
     @pytest.mark.asyncio
-    @patch("virtual_assistant_chat.agent.Agent")
+    @patch("virtual_assistant_chat.agent_factory.Agent")
     @patch("virtual_assistant_chat.agent.platform_router")
     @patch("virtual_assistant_chat.agent.logger")
     async def test_message_event_processing_error_handling(
@@ -209,7 +209,7 @@ class TestAgentErrorHandling:
         await process_user_message(
             user_message="Hello",
             actor_id="test-actor",
-            message_id="test-msg",
+            message_ids=["test-msg"],
             conversation_id="test-conv",
             model_id="test-model",
             temperature=0.2,
@@ -223,7 +223,7 @@ class TestAgentErrorHandling:
         assert True  # Test passes if no exception is raised
 
     @pytest.mark.asyncio
-    @patch("virtual_assistant_chat.agent.Agent")
+    @patch("virtual_assistant_chat.agent_factory.Agent")
     @patch("virtual_assistant_chat.agent.platform_router")
     @patch("virtual_assistant_chat.agent.logger")
     async def test_tool_use_event_processing_error_handling(
@@ -249,7 +249,7 @@ class TestAgentErrorHandling:
         await process_user_message(
             user_message="Hello",
             actor_id="test-actor",
-            message_id="test-msg",
+            message_ids=["test-msg"],
             conversation_id="test-conv",
             model_id="test-model",
             temperature=0.2,
@@ -262,7 +262,7 @@ class TestAgentErrorHandling:
         assert True  # Test passes if no exception is raised
 
     @pytest.mark.asyncio
-    @patch("virtual_assistant_chat.agent.Agent")
+    @patch("virtual_assistant_chat.agent_factory.Agent")
     @patch("virtual_assistant_chat.agent.platform_router")
     @patch("virtual_assistant_chat.agent.logger")
     async def test_platform_router_send_failure_handling(
@@ -289,7 +289,7 @@ class TestAgentErrorHandling:
         await process_user_message(
             user_message="Hello",
             actor_id="test-actor",
-            message_id="test-msg",
+            message_ids=["test-msg"],
             conversation_id="test-conv",
             model_id="test-model",
             temperature=0.2,
@@ -326,7 +326,7 @@ class TestAgentErrorHandling:
             await process_user_message(
                 user_message="Hello",
                 actor_id=actor_id,
-                message_id="test-msg",
+                message_ids=["test-msg"],
                 conversation_id="test-conv",
                 model_id="test-model",
                 temperature=0.2,
@@ -347,7 +347,7 @@ class TestAgentErrorHandling:
         assert session_id not in sanitized_call
 
     @pytest.mark.asyncio
-    @patch("virtual_assistant_chat.agent.Agent")
+    @patch("virtual_assistant_chat.agent_factory.Agent")
     @patch("virtual_assistant_chat.agent.platform_router")
     @patch("virtual_assistant_chat.agent.logger")
     async def test_unexpected_event_type_handling(
@@ -373,7 +373,7 @@ class TestAgentErrorHandling:
         await process_user_message(
             user_message="Hello",
             actor_id="test-actor",
-            message_id="test-msg",
+            message_ids=["test-msg"],
             conversation_id="test-conv",
             model_id="test-model",
             temperature=0.2,

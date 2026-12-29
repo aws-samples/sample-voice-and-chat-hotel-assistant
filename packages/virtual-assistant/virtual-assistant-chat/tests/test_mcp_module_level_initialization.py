@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: MIT-0
 
 import os
-import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -21,51 +20,21 @@ class TestAgentConfiguration:
         assert memory_id == "testMemory-1234567890"
         assert aws_region == "us-east-1"
 
-    def test_validate_configuration_missing_memory_id(self):
+    def test_validate_configuration_missing_memory_id(self, mock_agent_module):
         """Test configuration validation with missing AGENTCORE_MEMORY_ID."""
         with (
-            patch.dict(os.environ, {"AWS_REGION": "us-east-1", "MCP_CONFIG_PARAMETER": "/test/mcp/config"}, clear=True),
-            patch("virtual_assistant_common.mcp.config_manager.MCPConfigManager.load_config") as mock_load_config,
-            patch("virtual_assistant_common.mcp.prompt_loader.PromptLoader.load_prompt") as mock_load_prompt,
-            patch("boto3.client"),  # Mock boto3 client creation
+            patch.dict(os.environ, {"AWS_REGION": "us-east-1"}, clear=True),
+            pytest.raises(ValueError, match="AGENTCORE_MEMORY_ID environment variable is required"),
         ):
-            # Mock load_config and load_prompt
-            mock_load_config.return_value = {}
-            mock_load_prompt.return_value = "Test prompt"
+            mock_agent_module.validate_configuration()
 
-            # Remove module from cache to force re-import
-            if "virtual_assistant_chat.agent" in sys.modules:
-                del sys.modules["virtual_assistant_chat.agent"]
-
-            import virtual_assistant_chat.agent
-
-            with pytest.raises(ValueError, match="AGENTCORE_MEMORY_ID environment variable is required"):
-                virtual_assistant_chat.agent.validate_configuration()
-
-    def test_validate_configuration_missing_aws_region(self):
+    def test_validate_configuration_missing_aws_region(self, mock_agent_module):
         """Test configuration validation with missing AWS_REGION."""
         with (
-            patch.dict(
-                os.environ,
-                {"AGENTCORE_MEMORY_ID": "testMemory-1234567890", "MCP_CONFIG_PARAMETER": "/test/mcp/config"},
-                clear=True,
-            ),
-            patch("virtual_assistant_common.mcp.config_manager.MCPConfigManager.load_config") as mock_load_config,
-            patch("virtual_assistant_common.mcp.prompt_loader.PromptLoader.load_prompt") as mock_load_prompt,
-            patch("boto3.client"),  # Mock boto3 client creation
+            patch.dict(os.environ, {"AGENTCORE_MEMORY_ID": "testMemory-1234567890"}, clear=True),
+            pytest.raises(ValueError, match="AWS_REGION environment variable is required"),
         ):
-            # Mock load_config and load_prompt
-            mock_load_config.return_value = {}
-            mock_load_prompt.return_value = "Test prompt"
-
-            # Remove module from cache to force re-import
-            if "virtual_assistant_chat.agent" in sys.modules:
-                del sys.modules["virtual_assistant_chat.agent"]
-
-            import virtual_assistant_chat.agent
-
-            with pytest.raises(ValueError, match="AWS_REGION environment variable is required"):
-                virtual_assistant_chat.agent.validate_configuration()
+            mock_agent_module.validate_configuration()
 
     def test_create_session_manager_success(self, mock_agent_module):
         """Test successful SessionManager creation."""
@@ -99,10 +68,9 @@ class TestModuleLevelInitialization:
     """Test suite for module-level initialization."""
 
     def test_module_initialization_loads_prompt(self, mock_agent_module):
-        """Test that module loads system prompt at initialization."""
-        # Assert that instructions were loaded
-        assert hasattr(mock_agent_module, "instructions")
-        assert mock_agent_module.instructions == "Test system prompt for chat assistant"
+        """Test that importing the module initializes the AgentFactory, which loads the system prompt."""
+        assert mock_agent_module.factory.is_initialized
+        assert mock_agent_module.factory.system_prompt == "Test system prompt for chat assistant"
 
     def test_module_initialization_creates_config_manager(self, mock_agent_module):
         """Test that module creates MCPConfigManager at initialization."""

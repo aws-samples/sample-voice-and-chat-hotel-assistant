@@ -2,89 +2,89 @@
 # SPDX-License-Identifier: MIT-0
 
 """
-Tests for HotelPmsMCPServer class.
+Tests for CognitoMCPServer, the LiveKit MCPServer with Cognito authentication.
 """
 
+import inspect
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from virtual_assistant_common.cognito_mcp.exceptions import CognitoConfigError
+from livekit.agents import mcp
 
-from virtual_assistant_livekit.hotel_pms_mcp_server import HotelPmsMCPServer
+from virtual_assistant_livekit.hotel_pms_mcp_server import CognitoMCPServer
 
 
-class TestHotelPmsMCPServer:
-    """Test cases for HotelPmsMCPServer class."""
+def make_server(**kwargs) -> CognitoMCPServer:
+    params = {
+        "url": "https://mcp.example.com/mcp",
+        "user_pool_id": "us-east-1_example",
+        "client_id": "client-id",
+        "client_secret": "client-secret",
+        "region": "us-east-1",
+        "server_name": "hotel-pms",
+    }
+    params.update(kwargs)
+    return CognitoMCPServer(**params)
 
-    def test_init_default_timeout(self):
-        """Test HotelPmsMCPServer initialization with default timeout."""
-        server = HotelPmsMCPServer()
-        assert server._read_timeout == 30.0
+
+class TestCognitoMCPServer:
+    def test_init_default_timeouts(self):
+        server = make_server()
+        assert server._read_timeout == 30
+        assert server._timeout == 30
+        assert server.headers == {}
         assert not server.initialized
 
-    def test_init_custom_timeout(self):
-        """Test HotelPmsMCPServer initialization with custom timeout."""
-        server = HotelPmsMCPServer(client_session_timeout_seconds=60.0)
+    def test_init_custom_timeouts(self):
+        server = make_server(timeout=10, client_session_timeout_seconds=60.0)
         assert server._read_timeout == 60.0
-        assert not server.initialized
-
-    def test_client_streams_method_exists(self):
-        """Test that client_streams method exists and is callable."""
-        server = HotelPmsMCPServer()
-        assert hasattr(server, "client_streams")
-        assert callable(server.client_streams)
-
-    @patch("hotel_assistant_livekit.hotel_pms_mcp_server.hotel_pms_mcp_client")
-    def test_client_streams_delegates_to_hotel_pms_mcp_client(self, mock_hotel_pms_mcp_client):
-        """Test that client_streams delegates to hotel_pms_mcp_client."""
-        # Setup mock
-        mock_context_manager = AsyncMock()
-        mock_hotel_pms_mcp_client.return_value = mock_context_manager
-
-        server = HotelPmsMCPServer()
-        result = server.client_streams()
-
-        # Verify delegation
-        mock_hotel_pms_mcp_client.assert_called_once_with()
-        assert result is mock_context_manager
-
-    @patch("hotel_assistant_livekit.hotel_pms_mcp_server.hotel_pms_mcp_client")
-    def test_client_streams_propagates_exceptions(self, mock_hotel_pms_mcp_client):
-        """Test that client_streams properly propagates exceptions from hotel_pms_mcp_client."""
-        # Setup mock to raise exception
-        mock_hotel_pms_mcp_client.side_effect = CognitoConfigError(
-            "Test configuration error", missing_config=["url"], invalid_config=[], config_source="test"
-        )
-
-        server = HotelPmsMCPServer()
-
-        # Verify exception is propagated
-        with pytest.raises(CognitoConfigError, match="Test configuration error"):
-            server.client_streams()
-
-        mock_hotel_pms_mcp_client.assert_called_once_with()
+        assert server._timeout == 10
 
     def test_inheritance_from_mcp_server(self):
-        """Test that HotelPmsMCPServer properly inherits from MCPServer."""
-        from livekit.agents import mcp
+        assert isinstance(make_server(), mcp.MCPServer)
 
-        server = HotelPmsMCPServer()
-        assert isinstance(server, mcp.MCPServer)
+    def test_client_streams_signature_matches_abstract_method(self):
+        assert len(inspect.signature(mcp.MCPServer.client_streams).parameters) == 1
+        assert len(inspect.signature(CognitoMCPServer.client_streams).parameters) == 1
 
-    def test_abstract_method_implementation(self):
-        """Test that client_streams method properly implements the abstract method."""
-        import inspect
+    def test_repr(self):
+        assert repr(make_server()) == "CognitoMCPServer(server_name=hotel-pms, url=https://mcp.example.com/mcp)"
 
-        from livekit.agents import mcp
+    async def test_access_token_is_cached(self):
+        server = make_server()
+        with patch("virtual_assistant_common.cognito_mcp.cognito_auth.CognitoAuth") as auth_class:
+            auth_class.return_value._get_valid_token.return_value.access_token = "token-1"
+            assert await server._get_access_token() == "token-1"
+            assert await server._get_access_token() == "token-1"
+        auth_class.assert_called_once_with(
+            user_pool_id="us-east-1_example", client_id="client-id", client_secret="client-secret", region="us-east-1"
+        )
 
-        # Get the abstract method signature
-        abstract_method = mcp.MCPServer.client_streams
-        concrete_method = HotelPmsMCPServer.client_streams
+    async def test_client_streams_sends_bearer_token_and_custom_headers(self):
+        server = make_server(headers={"X-Custom": "1"})
+        server._get_access_token = AsyncMock(return_value="token-1")
+        calls = []
 
-        # Verify signatures match (excluding 'self' parameter)
-        abstract_sig = inspect.signature(abstract_method)
-        concrete_sig = inspect.signature(concrete_method)
+        @asynccontextmanager
+        async def fake_streamablehttp_client(**kwargs):
+            calls.append(kwargs)
+            yield ("read", "write", lambda: None)
 
-        # Both should have no parameters except self
-        assert len(abstract_sig.parameters) == 1  # just 'self'
-        assert len(concrete_sig.parameters) == 1  # just 'self'
+        with patch("virtual_assistant_livekit.hotel_pms_mcp_server.streamablehttp_client", fake_streamablehttp_client):
+            async with server.client_streams() as streams:
+                assert streams[:2] == ("read", "write")
+
+        assert calls[0]["url"] == "https://mcp.example.com/mcp"
+        assert calls[0]["headers"]["Authorization"] == "Bearer token-1"
+        assert calls[0]["headers"]["X-Custom"] == "1"
+        assert calls[0]["terminate_on_close"] is False
+        # The caller's headers are not modified
+        assert server.headers == {"X-Custom": "1"}
+
+    async def test_client_streams_propagates_token_errors(self):
+        server = make_server()
+        server._get_access_token = AsyncMock(side_effect=RuntimeError("no token"))
+        with pytest.raises(RuntimeError, match="no token"):
+            async with server.client_streams():
+                pass

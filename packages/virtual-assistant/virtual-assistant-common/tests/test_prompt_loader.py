@@ -5,10 +5,11 @@
 Unit tests for PromptLoader.
 """
 
-from unittest.mock import AsyncMock, MagicMock
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from virtual_assistant_common.mcp.multi_client_manager import MultiMCPClientManager
 
 from virtual_assistant_common.mcp.config_manager import (
     MCPAuthenticationConfig,
@@ -38,15 +39,51 @@ def mock_config_manager():
 
     manager.load_config.return_value = {"prompt-server": server_config}
     manager.find_prompt_server.return_value = "prompt-server"
+    manager.get_credentials.return_value = {
+        "userPoolId": "pool",
+        "clientId": "client",
+        "clientSecret": "secret",
+        "region": "us-east-1",
+    }
 
     return manager
+
+
+class _PromptServer:
+    """Stands in for the MCP server: get_prompt(prompt_name) returns the prompt text or raises."""
+
+    def __init__(self):
+        self.get_prompt = AsyncMock()
 
 
 @pytest.fixture
 def mock_client_manager():
-    """Mock multi-client manager."""
-    manager = AsyncMock(spec=MultiMCPClientManager)
-    return manager
+    """Patch the per-prompt MCP connection that PromptLoader opens; tests set get_prompt's behavior."""
+    server = _PromptServer()
+
+    @asynccontextmanager
+    async def fake_cognito_mcp_client(**_kwargs):
+        yield (None, None, None)
+
+    class FakeSession:
+        def __init__(self, *_args):
+            pass
+
+        async def __aenter__(self):
+            async def get_prompt(name):
+                text = await server.get_prompt(name, "prompt-server")
+                return SimpleNamespace(messages=[SimpleNamespace(content=SimpleNamespace(text=text))])
+
+            return SimpleNamespace(initialize=AsyncMock(), get_prompt=get_prompt)
+
+        async def __aexit__(self, *_exc):
+            return False
+
+    with (
+        patch("virtual_assistant_common.mcp.prompt_loader.cognito_mcp_client", fake_cognito_mcp_client),
+        patch("virtual_assistant_common.mcp.prompt_loader.ClientSession", FakeSession),
+    ):
+        yield server
 
 
 class TestPromptLoaderInit:
@@ -54,9 +91,8 @@ class TestPromptLoaderInit:
 
     def test_init(self, mock_client_manager, mock_config_manager):
         """Test initialization."""
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
 
-        assert loader.client_manager is mock_client_manager
         assert loader.config_manager is mock_config_manager
 
 
@@ -68,7 +104,7 @@ class TestPromptLoaderLoadPrompt:
         """Test successful loading of custom chat prompt."""
         mock_client_manager.get_prompt = AsyncMock(return_value="Custom chat prompt text")
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.CHAT)
 
         assert prompt == "Custom chat prompt text"
@@ -79,7 +115,7 @@ class TestPromptLoaderLoadPrompt:
         """Test successful loading of custom voice prompt."""
         mock_client_manager.get_prompt = AsyncMock(return_value="Custom voice prompt text")
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.VOICE)
 
         assert prompt == "Custom voice prompt text"
@@ -100,7 +136,7 @@ class TestPromptLoaderLoadPrompt:
 
         mock_client_manager.get_prompt = AsyncMock(side_effect=get_prompt_side_effect)
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.CHAT)
 
         assert prompt == "Default chat prompt text"
@@ -121,7 +157,7 @@ class TestPromptLoaderLoadPrompt:
 
         mock_client_manager.get_prompt = AsyncMock(side_effect=get_prompt_side_effect)
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.CHAT)
 
         assert prompt == "Generic default prompt text"
@@ -132,7 +168,7 @@ class TestPromptLoaderLoadPrompt:
         """Test emergency fallback for chat when all MCP attempts fail."""
         mock_client_manager.get_prompt = AsyncMock(side_effect=Exception("All prompts failed"))
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.CHAT)
 
         assert "technical difficulties" in prompt
@@ -143,7 +179,7 @@ class TestPromptLoaderLoadPrompt:
         """Test emergency fallback for voice when all MCP attempts fail."""
         mock_client_manager.get_prompt = AsyncMock(side_effect=Exception("All prompts failed"))
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.VOICE)
 
         assert "technical difficulties" in prompt
@@ -155,7 +191,7 @@ class TestPromptLoaderLoadPrompt:
         """Test emergency fallback when no prompt server is configured."""
         mock_config_manager.find_prompt_server.return_value = None
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.CHAT)
 
         assert "technical difficulties" in prompt
@@ -180,7 +216,7 @@ class TestPromptLoaderLoadPrompt:
         mock_config_manager.load_config.return_value = {"prompt-server": server_config}
         mock_client_manager.get_prompt = AsyncMock(return_value="Default chat prompt")
 
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = await loader.load_prompt(AssistantType.CHAT)
 
         assert prompt == "Default chat prompt"
@@ -193,7 +229,7 @@ class TestPromptLoaderEmergencyFallback:
 
     def test_emergency_fallback_chat(self, mock_client_manager, mock_config_manager):
         """Test emergency fallback message for chat."""
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = loader._get_emergency_fallback(AssistantType.CHAT)
 
         assert "technical difficulties" in prompt
@@ -202,7 +238,7 @@ class TestPromptLoaderEmergencyFallback:
 
     def test_emergency_fallback_voice(self, mock_client_manager, mock_config_manager):
         """Test emergency fallback message for voice."""
-        loader = PromptLoader(mock_client_manager, mock_config_manager)
+        loader = PromptLoader(mock_config_manager)
         prompt = loader._get_emergency_fallback(AssistantType.VOICE)
 
         assert "technical difficulties" in prompt
