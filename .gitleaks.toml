@@ -1,0 +1,30 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "aws-account-id"
+description = "AWS account ID in an ARN or after an account key"
+regex = '''(?i)(?:arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:(\d{12}):|\b(?:aws_account(?:_id)?|account(?:_id)?)\b["']?\s*[:=]\s*["']?(\d{12})\b)'''
+keywords = ["arn:aws", "account"]
+
+[[rules.allowlists]]
+description = "Test placeholder and AWS documentation example IDs"
+regexTarget = "secret"
+regexes = ['''^(000000000000|000000000001|111111111111|555555555555|111122223333|123456789012)$''']
+
+# One narrow entry per fake secret: path AND value, never a path or a rule on its own.
+# The 2026-12-29 full-history scan of this repo (after the history rewrite) found nothing else to allowlist.
+
+[[allowlists]]
+description = "Fake AWS access key ID in the ai-review redaction test"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^\.github/ai-review/tests/test_ai_review\.py$''']
+regexes = ['''^AKIAABCDEFGHIJKLMNOP$''']
+
+[[allowlists]]
+description = "Fake AWS access key ID in the gitleaks scan regression test"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^\.github/gitleaks/tests/test_gitleaks_scans\.py$''']
+regexes = ['''^AKIAABCDEFGHIJKLMNOP$''']
