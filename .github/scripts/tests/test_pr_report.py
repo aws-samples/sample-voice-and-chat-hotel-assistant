@@ -173,10 +173,11 @@ class PrReportTests(unittest.TestCase):
 
 class JunitCountsTests(unittest.TestCase):
     def test_recorded_pytest_report(self):
-        # recorded from `pytest e2e --junitxml` with no deployment: 1 offline test passed, 9 errored
+        # recorded from `pytest e2e --junitxml` against a deployed pr-67 (both stacks, model tests included)
         path = FIXTURES / "e2e-junit.xml"
         self.assertIn('name="pytest tests"', path.read_text())  # pytest's own wrapper, not a hand-written file
-        self.assertEqual(junit_counts.counts(str(path)), {"passed": 1, "failed": 9})
+        self.assertIn('name="test_the_assistant_names_a_hotel"', path.read_text())  # the chat test ran
+        self.assertEqual(junit_counts.counts(str(path)), {"passed": 34, "failed": 0})
 
     def test_missing_report_prints_nothing(self):
         self.assertIsNone(junit_counts.counts(str(FIXTURES / "missing.xml")))
