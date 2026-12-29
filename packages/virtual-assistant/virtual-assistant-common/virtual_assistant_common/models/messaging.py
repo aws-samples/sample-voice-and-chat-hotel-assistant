@@ -145,7 +145,10 @@ class AgentCoreInvocationRequest(BaseModel):
     task_token: str | None = Field(
         default=None,
         alias="taskToken",
-        description="Optional Step Functions task token for async callback. When present, the agent will send success/failure callbacks to Step Functions.",
+        description=(
+            "Optional Step Functions task token for async callback. "
+            "When present, the agent will send success/failure callbacks to Step Functions."
+        ),
     )
 
 

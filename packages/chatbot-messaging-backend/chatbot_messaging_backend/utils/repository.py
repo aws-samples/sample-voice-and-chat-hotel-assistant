@@ -4,7 +4,6 @@
 """DynamoDB repository layer for message operations."""
 
 import os
-from typing import Optional
 
 import boto3
 from aws_lambda_powertools import Logger
@@ -22,7 +21,7 @@ class MessageRepository:
     and query operations with proper error handling and logging.
     """
 
-    def __init__(self, table_name: Optional[str] = None, dynamodb_client=None):
+    def __init__(self, table_name: str | None = None, dynamodb_client=None):
         """Initialize the repository.
 
         Args:
@@ -84,7 +83,7 @@ class MessageRepository:
             )
             raise
 
-    def update_message_status(self, message_id: str, status: MessageStatus, updated_at: str) -> Optional[Message]:
+    def update_message_status(self, message_id: str, status: MessageStatus, updated_at: str) -> Message | None:
         """Update message status by messageId using GSI.
 
         Args:
@@ -165,7 +164,7 @@ class MessageRepository:
             raise
 
     def query_messages(
-        self, conversation_id: str, since_timestamp: Optional[str] = None, limit: int = 50
+        self, conversation_id: str, since_timestamp: str | None = None, limit: int = 50
     ) -> list[Message]:
         """Query messages by conversationId with optional timestamp filtering.
 
@@ -240,7 +239,7 @@ class MessageRepository:
             )
             raise
 
-    def get_message_by_id(self, message_id: str) -> Optional[Message]:
+    def get_message_by_id(self, message_id: str) -> Message | None:
         """Get a single message by messageId using GSI.
 
         Args:

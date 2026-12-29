@@ -3,7 +3,7 @@
 
 """Tests for message data model and validation."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -441,7 +441,7 @@ class TestUtilityFunctions:
         assert isinstance(parsed, datetime)
 
         # Should be recent (within last minute)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         time_diff = abs((now - parsed).total_seconds())
         assert time_diff < 60  # Within 1 minute
 

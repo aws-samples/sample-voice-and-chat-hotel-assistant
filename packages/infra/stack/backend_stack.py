@@ -126,7 +126,11 @@ class BackendStack(Stack):
         eum_social_topic_arn = self.node.try_get_context("eumSocialTopicArn")
         eum_social_phone_id = self.node.try_get_context("eumSocialPhoneNumberId")
         _messaging_backend = None
-        if not (eum_social_topic_arn and eum_social_phone_id) and messaging_topic is None and messaging_client_secret is None:
+        if (
+            not (eum_social_topic_arn and eum_social_phone_id)
+            and messaging_topic is None
+            and messaging_client_secret is None
+        ):
             _messaging_backend = MessagingBackendConstruct(
                 self,
                 "MessagingBackend",

@@ -71,7 +71,7 @@
         "commands": [
           "rm -rf dist/lambda/hotel-pms-handler",
           "mkdir -p dist/lambda/hotel-pms-handler",
-          "uv pip install --no-installer-metadata --compile-bytecode --target dist/lambda/hotel-pms-handler/lambda_package --python-platform aarch64-manylinux2014 --python-version 3.14 .",
+          "uv pip install --no-installer-metadata --compile-bytecode --target dist/lambda/hotel-pms-handler/lambda_package --python-platform aarch64-manylinux_2_34 --python-version 3.14 .",
           "cd dist/lambda/hotel-pms-handler/lambda_package && zip -r ../lambda.zip .",
           "cd dist/lambda/hotel-pms-handler && rm -rf lambda_package"
         ],
