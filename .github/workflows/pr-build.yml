@@ -3,27 +3,79 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # The Lambda packages are built for arm64 (aarch64 wheels, arm64 Docker images).
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
     env:
       AWS_REGION: us-east-1
       AWS_DEFAULT_REGION: us-east-1
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_arm64.tar.gz
+          echo "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+      - name: Scan the PR commits for secrets
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          COMMITS: ${{ github.event.pull_request.commits }}
+        run: |
+          git cat-file -e "$BASE^{commit}" || { echo "base commit $BASE is missing from the checkout"; exit 1; }
+          COUNT=$(git rev-list --count "$BASE..$HEAD")
+          [ "$COUNT" = "$COMMITS" ] || { echo "expected $COMMITS commits in $BASE..$HEAD, found $COUNT"; exit 1; }
+          # git log omits merge patches by default; -m includes each merge parent's diff,
+          # so a secret saved only while resolving a conflict is scanned too.
+          gitleaks git --log-opts="-m $BASE..$HEAD" --config .gitleaks.toml --redact --no-banner
+          # Commit messages are not part of the patches gitleaks git scans; scan them too.
+          git log --format=%B "$BASE..$HEAD" | gitleaks stdin --config .gitleaks.toml --redact --no-banner
+      - name: Regression-test the PR secret scans
+        run: python3 -m unittest discover -s .github/gitleaks/tests -v
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: '10'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - name: Install AWS CDK
-        run: npm install -g aws-cdk
+      # postinstall runs `uv sync` in every Python package, so this also installs the Python dependencies.
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm exec nx run-many -t lint
+      - name: Test
+        run: pnpm exec nx run-many -t test
+      - name: Check that tests and lint left no tracked change
+        run: git diff --exit-code || { echo "lint or test modified tracked files"; exit 1; }
+      # The infra targets run `cdk` from node_modules/.bin, the aws-cdk version pinned in package.json.
       - name: CDK Synth
         run: pnpm exec nx run infra:synth
+
+  ai-review-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: AI review script tests
+        run: |
+          # PR 3 adds .github/ai-review; until then there is nothing to test.
+          if [ ! -d .github/ai-review/tests ]; then
+            echo "No .github/ai-review/tests folder; skipping."
+            exit 0
+          fi
+          python3 -m unittest discover -s .github/ai-review/tests -v
