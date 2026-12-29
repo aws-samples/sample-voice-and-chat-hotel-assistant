@@ -12,6 +12,28 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+# Test defaults so agent.py can build its clients at import. Real values always win.
+# No fake credentials here: they would shadow a developer's AWS profile on -m integration runs.
+for _key, _value in {
+    "AWS_DEFAULT_REGION": "us-east-1",
+    "AWS_REGION": "us-east-1",
+    "AWS_EC2_METADATA_DISABLED": "true",
+    "POWERTOOLS_TRACE_DISABLED": "true",
+    "MCP_CONFIG_PARAMETER": "/test/mcp/config",
+}.items():
+    os.environ.setdefault(_key, _value)
+
+
+async def _fake_factory_initialize(self):
+    """Stand-in for AgentFactory.initialize: agent.py runs it at import, and the real one needs SSM and MCP."""
+    self.system_prompt = "Test system prompt for chat assistant"
+    self._initialized = True
+
+
+# Import agent.py once here, outside any event loop, so tests that import it inside async code reuse this copy.
+with patch("virtual_assistant_chat.agent_factory.AgentFactory.initialize", new=_fake_factory_initialize):
+    import virtual_assistant_chat.agent  # noqa: F401, E402
+
 
 @pytest.fixture
 def mock_mcp_environment():
@@ -32,6 +54,10 @@ def mock_mcp_environment():
         patch(
             "bedrock_agentcore.memory.integrations.strands.session_manager.AgentCoreMemorySessionManager"
         ) as mock_session_manager_class,
+        patch(
+            "virtual_assistant_chat.agent_factory.AgentFactory.initialize",
+            new=_fake_factory_initialize,
+        ),
     ):
         # Mock load_config to return empty dict (no MCP servers)
         mock_load_config.return_value = {}

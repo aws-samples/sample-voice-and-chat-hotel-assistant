@@ -287,7 +287,7 @@ class TestGlobalMetricsFunctions:
         # Create a temporary counter file for this test
         with (
             tempfile.NamedTemporaryFile(delete=False),
-            patch("hotel_assistant_livekit.metrics.CloudWatchMetricsPublisher") as mock_publisher_class,
+            patch("virtual_assistant_livekit.metrics.CloudWatchMetricsPublisher") as mock_publisher_class,
         ):
             mock_publisher = MagicMock()
             mock_publisher.get_active_calls.return_value = 0

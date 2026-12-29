@@ -106,60 +106,60 @@ class TestEntrypointFunction:
 
     @pytest.mark.asyncio
     async def test_entrypoint_basic_flow(self):
-        """Test basic entrypoint flow with mocked dependencies."""
+        """entrypoint builds one CognitoMCPServer per configured server and starts the session with them."""
         from virtual_assistant_livekit.agent import entrypoint
 
-        # Mock JobContext
         mock_ctx = AsyncMock()
         mock_ctx.connect = AsyncMock()
         mock_ctx.room = MagicMock()
-        # Mock proc.userdata (current implementation)
-        mock_proc = MagicMock()
-        mock_proc.userdata = {"instructions": "Test instructions", "hotels": []}
-        mock_ctx.proc = mock_proc
+        mock_ctx.proc = MagicMock()
+        mock_ctx.proc.userdata = {"instructions": "Test instructions"}
 
-        # Mock all LiveKit dependencies
+        server_config = MagicMock(url="https://mcp.example.com/mcp", headers={"X-Test": "1"})
+        server_config.authentication.secret_arn = "secret-arn"
+        creds = {"userPoolId": "pool", "clientId": "client", "clientSecret": "client-secret", "region": "us-east-1"}
+
         with (
-            patch("hotel_assistant_livekit.agent.Agent") as mock_agent_class,
-            patch("hotel_assistant_livekit.agent.AgentSession") as mock_session_class,
-            patch("hotel_assistant_livekit.agent.BackgroundAudioPlayer") as mock_audio,
-            patch("hotel_assistant_livekit.agent.greeting_audio") as mock_greeting,
-            patch("hotel_assistant_livekit.agent.generate_dynamic_hotel_instructions") as mock_instructions,
-            patch("hotel_assistant_livekit.agent.HotelPmsMCPServer") as mock_mcp_server_class,
+            patch("virtual_assistant_livekit.agent.VirtualAssistant") as mock_agent_class,
+            patch("virtual_assistant_livekit.agent.AgentSession") as mock_session_class,
+            patch("virtual_assistant_livekit.agent.BackgroundAudioPlayer") as mock_audio,
+            patch("virtual_assistant_livekit.agent.RealtimeModel"),
+            patch("virtual_assistant_livekit.agent.increment_active_calls"),
+            patch("virtual_assistant_livekit.agent.MCPConfigManager") as mock_config_manager_class,
+            patch("virtual_assistant_livekit.hotel_pms_mcp_server.CognitoMCPServer") as mock_mcp_server_class,
         ):
-            # Configure mocks
-            mock_instructions.return_value = "Fallback instructions"
-            mock_agent = MagicMock()
-            mock_agent_class.return_value = mock_agent
+            mock_config_manager = mock_config_manager_class.return_value
+            mock_config_manager.load_config.return_value = {"hotel-pms": server_config}
+            mock_config_manager.get_credentials.return_value = creds
             mock_session = MagicMock()
             mock_session.on = MagicMock(return_value=lambda func: func)  # Mock decorator
             mock_session.start = AsyncMock()
-            mock_session.say = AsyncMock()
             mock_session_class.return_value = mock_session
-            mock_audio_player = AsyncMock()
-            mock_audio.return_value = mock_audio_player
-            mock_greeting.return_value = "greeting_audio"
-            mock_mcp_server = MagicMock()
-            mock_mcp_server_class.return_value = mock_mcp_server
+            mock_audio.return_value = AsyncMock()
 
-            # Call entrypoint
             await entrypoint(mock_ctx)
 
-            # Verify basic flow
             mock_ctx.connect.assert_called_once()
             mock_agent_class.assert_called_once_with(instructions="Test instructions")
-            mock_mcp_server_class.assert_called_once()
-            mock_session_class.assert_called_once()
+            mock_mcp_server_class.assert_called_once_with(
+                url="https://mcp.example.com/mcp",
+                user_pool_id="pool",
+                client_id="client",
+                client_secret="client-secret",
+                region="us-east-1",
+                server_name="hotel-pms",
+                headers={"X-Test": "1"},
+            )
+            assert mock_session_class.call_args.kwargs["mcp_servers"] == [mock_mcp_server_class.return_value]
             mock_session.start.assert_called_once()
-            mock_session.say.assert_called_once()
 
 
 class TestMainFunction:
     """Test the main function with credential integration."""
 
-    @patch("hotel_assistant_livekit.agent.get_livekit_credentials")
-    @patch("hotel_assistant_livekit.agent.start_metrics_publishing")
-    @patch("hotel_assistant_livekit.agent.agents.cli.run_app")
+    @patch("virtual_assistant_livekit.agent.get_livekit_credentials")
+    @patch("virtual_assistant_livekit.agent.start_metrics_publishing")
+    @patch("virtual_assistant_livekit.agent.agents.cli.run_app")
     @patch("asyncio.run")
     def test_main_success(self, mock_asyncio_run, mock_run_app, mock_start_metrics, mock_get_creds):
         """Test successful main function execution."""
@@ -183,7 +183,7 @@ class TestMainFunction:
         # asyncio.run should be called twice: once for start_metrics, once for stop_metrics if needed
         mock_run_app.assert_called_once()
 
-    @patch("hotel_assistant_livekit.agent.get_livekit_credentials")
+    @patch("virtual_assistant_livekit.agent.get_livekit_credentials")
     def test_main_credential_failure(self, mock_get_creds):
         """Test main function with credential failure."""
         from virtual_assistant_livekit.agent import main

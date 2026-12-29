@@ -94,7 +94,9 @@ class TestWebMessaging:
 
             # Verify the client was called with correct recipient
             mock_client.send_message.assert_called_once_with(
-                recipient_id="user-456", content="Your reservation is confirmed"
+                recipient_id="user-456",
+                content="Your reservation is confirmed",
+                conversation_id="user-456#hotel-assistant",
             )
 
     @pytest.mark.asyncio
@@ -111,7 +113,9 @@ class TestWebMessaging:
             # Test with hotel-assistant as second part
             await platform.send_response("user-789#hotel-assistant", "Hello")
 
-            mock_client.send_message.assert_called_with(recipient_id="user-789", content="Hello")
+            mock_client.send_message.assert_called_with(
+                recipient_id="user-789", content="Hello", conversation_id="user-789#hotel-assistant"
+            )
 
     @pytest.mark.asyncio
     async def test_send_message_success(self):

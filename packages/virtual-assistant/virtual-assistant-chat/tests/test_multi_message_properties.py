@@ -15,7 +15,6 @@ Tests the following properties:
 
 import contextlib
 import os
-import sys
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -64,20 +63,16 @@ def setup_mcp_mocks():
     session_manager_patch = patch(
         "bedrock_agentcore.memory.integrations.strands.session_manager.AgentCoreMemorySessionManager"
     )
-    # Mock asyncio.run to avoid event loop conflicts
-    asyncio_run_patch = patch("asyncio.run")
 
     env_patch.start()
     mock_load_config = load_config_patch.start()
     mock_load_prompt = load_prompt_patch.start()
     mock_mcp_client_class = mcp_client_patch.start()
     mock_session_manager_class = session_manager_patch.start()
-    mock_asyncio_run = asyncio_run_patch.start()
 
     # Configure mocks
     mock_load_config.return_value = {}
     mock_load_prompt.return_value = "Test system prompt for chat assistant"
-    mock_asyncio_run.return_value = "Test system prompt for chat assistant"
 
     mock_mcp_client = MagicMock()
     mock_mcp_client.__aenter__ = AsyncMock(return_value=mock_mcp_client)
@@ -87,11 +82,8 @@ def setup_mcp_mocks():
     mock_session_manager = MagicMock()
     mock_session_manager_class.return_value = mock_session_manager
 
-    # Clear module cache
-    if "virtual_assistant_chat.agent" in sys.modules:
-        del sys.modules["virtual_assistant_chat.agent"]
-
-    return [env_patch, load_config_patch, load_prompt_patch, mcp_client_patch, session_manager_patch, asyncio_run_patch]
+    # agent.py is imported once by conftest.py (with AgentFactory.initialize faked); reuse that copy.
+    return [env_patch, load_config_patch, load_prompt_patch, mcp_client_patch, session_manager_patch]
 
 
 def cleanup_mcp_mocks(patches):
@@ -125,7 +117,7 @@ async def test_property_9_read_status_for_all_messages(msg_ids):
             mock_platform_router.send_response = AsyncMock(return_value=MagicMock(success=True))
 
             # Mock Agent and its stream_async method
-            with patch("virtual_assistant_chat.agent.Agent") as mock_agent_class:
+            with patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class:
                 mock_agent_instance = MagicMock()
                 # Return an async generator
                 mock_agent_instance.stream_async = MagicMock(
@@ -184,7 +176,7 @@ async def test_property_16_single_conversation_turn(msg_ids, prompt):
             mock_platform_router.update_message_status = AsyncMock()
             mock_platform_router.send_response = AsyncMock(return_value=MagicMock(success=True))
 
-            with patch("virtual_assistant_chat.agent.Agent") as mock_agent_class:
+            with patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class:
                 mock_agent_instance = MagicMock()
                 mock_agent_instance.stream_async = MagicMock(
                     return_value=async_generator_from_list([{"message": {"content": [{"text": "Test response"}]}}])
@@ -235,7 +227,7 @@ async def test_property_17_message_id_list_acceptance(msg_ids):
             mock_platform_router.update_message_status = AsyncMock()
             mock_platform_router.send_response = AsyncMock(return_value=MagicMock(success=True))
 
-            with patch("virtual_assistant_chat.agent.Agent") as mock_agent_class:
+            with patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class:
                 mock_agent_instance = MagicMock()
                 mock_agent_instance.stream_async = MagicMock(
                     return_value=async_generator_from_list([{"message": {"content": [{"text": "Test response"}]}}])
@@ -290,7 +282,7 @@ async def test_property_18_single_response_per_group(msg_ids):
             mock_platform_router.update_message_status = AsyncMock()
             mock_platform_router.send_response = AsyncMock(return_value=MagicMock(success=True))
 
-            with patch("virtual_assistant_chat.agent.Agent") as mock_agent_class:
+            with patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class:
                 mock_agent_instance = MagicMock()
                 mock_agent_instance.stream_async = MagicMock(
                     return_value=async_generator_from_list([{"message": {"content": [{"text": "Test response"}]}}])
@@ -339,7 +331,7 @@ async def test_property_19_error_propagation_to_all_messages(msg_ids):
             mock_platform_router.update_message_status = AsyncMock()
             mock_platform_router.send_response = AsyncMock(return_value=MagicMock(success=True))
 
-            with patch("virtual_assistant_chat.agent.Agent") as mock_agent_class:
+            with patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class:
                 mock_agent_instance = MagicMock()
                 # Return an async generator that raises an error
                 mock_agent_instance.stream_async = MagicMock(

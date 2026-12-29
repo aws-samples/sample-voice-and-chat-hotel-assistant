@@ -44,9 +44,9 @@ class TestAgentResponseParsing:
         with (
             patch.object(mock_agent_module, "platform_router", mock_platform_router),
             patch.object(mock_agent_module, "create_session_manager") as mock_create_session_manager,
-            patch.object(mock_agent_module, "get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch.object(mock_agent_module, "BedrockModel") as mock_bedrock_model,
-            patch.object(mock_agent_module, "Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch.object(mock_agent_module, "config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -106,9 +106,9 @@ class TestAgentResponseParsing:
         with (
             patch.object(mock_agent_module, "platform_router", mock_platform_router),
             patch.object(mock_agent_module, "create_session_manager") as mock_create_session_manager,
-            patch.object(mock_agent_module, "get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch.object(mock_agent_module, "BedrockModel") as mock_bedrock_model,
-            patch.object(mock_agent_module, "Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch.object(mock_agent_module, "config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -157,9 +157,9 @@ class TestAgentResponseParsing:
         with (
             patch.object(mock_agent_module, "platform_router", mock_platform_router),
             patch.object(mock_agent_module, "create_session_manager") as mock_create_session_manager,
-            patch.object(mock_agent_module, "get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch.object(mock_agent_module, "BedrockModel") as mock_bedrock_model,
-            patch.object(mock_agent_module, "Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch.object(mock_agent_module, "config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -224,9 +224,9 @@ class TestAgentResponseParsing:
         with (
             patch.object(mock_agent_module, "platform_router", mock_platform_router),
             patch.object(mock_agent_module, "create_session_manager") as mock_create_session_manager,
-            patch.object(mock_agent_module, "get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch.object(mock_agent_module, "BedrockModel") as mock_bedrock_model,
-            patch.object(mock_agent_module, "Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch.object(mock_agent_module, "config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -286,9 +286,9 @@ class TestAgentResponseParsing:
         with (
             patch.object(mock_agent_module, "platform_router", mock_platform_router),
             patch.object(mock_agent_module, "create_session_manager") as mock_create_session_manager,
-            patch.object(mock_agent_module, "get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch.object(mock_agent_module, "BedrockModel") as mock_bedrock_model,
-            patch.object(mock_agent_module, "Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch.object(mock_agent_module, "config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation

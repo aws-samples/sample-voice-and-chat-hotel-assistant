@@ -42,7 +42,7 @@ class TestRetryLogic:
         """Test that cognito_mcp_client can be created successfully."""
         with (
             patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth,
-            patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client,
+            patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client,
         ):
             mock_auth.return_value = MagicMock()
             mock_client.return_value = AsyncMock()
