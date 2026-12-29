@@ -49,11 +49,12 @@ pnpm format:all
 
 ### Pre-commit Hooks
 
-The project uses Husky and lint-staged to ensure code quality:
+The project uses lefthook (`lefthook.yml`) to manage Git hooks. `pnpm install` installs them:
 
-- **Husky**: Manages Git hooks
-- **lint-staged**: Runs linting and formatting only on staged files
-- **Pre-commit**: Automatically runs ESLint and Prettier before each commit
+- **pre-commit**: Runs gitleaks on staged changes
+- **commit-msg**: Runs gitleaks on the commit message
+
+The hooks do not run ESLint or Prettier; run `pnpm lint:fix` and `pnpm format` yourself.
 
 ### VS Code Integration
 
