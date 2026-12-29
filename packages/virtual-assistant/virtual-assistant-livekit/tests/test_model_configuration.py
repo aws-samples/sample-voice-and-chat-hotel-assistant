@@ -46,7 +46,9 @@ class TestModelConfiguration:
             patch("virtual_assistant_livekit.agent.AgentSession") as mock_session_class,
             patch("virtual_assistant_livekit.agent.BackgroundAudioPlayer") as mock_audio,
             patch("virtual_assistant_livekit.agent.increment_active_calls"),
+            patch("virtual_assistant_livekit.agent.MCPConfigManager") as mock_config_manager_class,
         ):
+            mock_config_manager_class.return_value.load_config.return_value = {}
             mock_session = MagicMock()
             mock_session.on = MagicMock(return_value=lambda func: func)
             mock_session.start = AsyncMock()

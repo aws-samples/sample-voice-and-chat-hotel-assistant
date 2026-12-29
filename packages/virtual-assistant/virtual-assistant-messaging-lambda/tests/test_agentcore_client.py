@@ -3,6 +3,7 @@
 
 """Tests for AgentCore client serialization."""
 
+import io
 import json
 from unittest.mock import MagicMock, patch
 
@@ -28,7 +29,10 @@ class TestAgentCoreClient:
 
         # Mock boto3 client
         mock_boto_client = MagicMock()
-        mock_boto_client.invoke_agent_runtime.return_value = {"ResponseMetadata": {"RequestId": "test-request-id"}}
+        mock_boto_client.invoke_agent_runtime.return_value = {
+            "ResponseMetadata": {"RequestId": "test-request-id"},
+            "response": io.BytesIO(json.dumps({"success": True, "message_id": "msg-456"}).encode()),
+        }
 
         with patch("boto3.client", return_value=mock_boto_client):
             client = AgentCoreClient("arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/test")
@@ -78,7 +82,10 @@ class TestAgentCoreClient:
 
         # Mock boto3 client
         mock_boto_client = MagicMock()
-        mock_boto_client.invoke_agent_runtime.return_value = {"ResponseMetadata": {"RequestId": "test-request-id"}}
+        mock_boto_client.invoke_agent_runtime.return_value = {
+            "ResponseMetadata": {"RequestId": "test-request-id"},
+            "response": io.BytesIO(json.dumps({"success": True, "message_id": "msg-456"}).encode()),
+        }
 
         with patch("boto3.client", return_value=mock_boto_client):
             client = AgentCoreClient("arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/test")

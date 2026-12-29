@@ -4,9 +4,15 @@
 """Unit tests for response parser utility."""
 
 import pytest
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 from virtual_assistant_common.utils.response_parser import normalize_newlines, parse_response
+
+
+def _has_tag(*parts):
+    """True when generated text contains a tag the parser treats as markup."""
+    tags = ("<message>", "</message>", "<thinking>", "</thinking>")
+    return any(tag in part for part in parts for tag in tags)
 
 
 class TestNormalizeNewlines:
@@ -277,24 +283,26 @@ class TestResponseParserProperties:
             and "</thinking>" not in text
         ):
             result = parse_response(text)
-            assert result == text
+            assert result == normalize_newlines(text)
 
     @given(st.text(min_size=0, max_size=1000))
     def test_property_message_content_extracted(self, content):
         """Property: Content in message tags should be extracted."""
+        assume(not _has_tag(content))
         text = f"<message>{content}</message>"
         result = parse_response(text)
-        # Result should contain the content (stripped)
-        assert result == content.strip()
+        # Result should contain the content (stripped, with literal \\n normalized)
+        assert result == normalize_newlines(content.strip())
 
     @given(st.text(min_size=0, max_size=1000), st.text(min_size=0, max_size=1000))
     def test_property_thinking_discarded(self, message_content, thinking_content):
         """Property: Message content should be extracted, thinking tags should be removed."""
+        assume(not _has_tag(message_content, thinking_content))
         text = f"<message>{message_content}</message><thinking>{thinking_content}</thinking>"
         result = parse_response(text)
 
-        # Result should equal the message content (stripped)
-        assert result == message_content.strip()
+        # Result should equal the message content (stripped, with literal \\n normalized)
+        assert result == normalize_newlines(message_content.strip())
 
         # Thinking tags themselves should not appear
         assert "<thinking>" not in result
@@ -303,17 +311,19 @@ class TestResponseParserProperties:
     @given(st.lists(st.text(min_size=1, max_size=500), min_size=1, max_size=5))
     def test_property_multiple_messages_concatenated(self, messages):
         """Property: Multiple message blocks should be concatenated with double newlines."""
+        assume(not _has_tag(*messages))
         text = "".join(f"<message>{msg}</message>" for msg in messages)
         result = parse_response(text)
 
-        # All messages should appear in result
+        # All messages should appear in result (with literal \\n normalized)
         for msg in messages:
             if msg.strip():
-                assert msg.strip() in result
+                assert normalize_newlines(msg.strip()) in result
 
     @given(st.text(min_size=0, max_size=1000))
     def test_property_thinking_only_returns_empty(self, thinking_content):
         """Property: Text with only thinking tags should return empty string."""
+        assume(not _has_tag(thinking_content))
         text = f"<thinking>{thinking_content}</thinking>"
         result = parse_response(text)
         assert result == ""
@@ -331,22 +341,25 @@ class TestResponseParserProperties:
     @given(st.text(min_size=0, max_size=1000))
     def test_property_unclosed_message_extracts_content(self, content):
         """Property: Unclosed message tag should extract content after opening tag."""
+        assume(not _has_tag(content))
         text = f"<message>{content}"
         result = parse_response(text)
-        # Should extract the content (stripped)
-        assert result == content.strip()
+        # Should extract the content (stripped, with literal \\n normalized)
+        assert result == normalize_newlines(content.strip())
 
     @given(st.text(min_size=0, max_size=1000))
     def test_property_orphaned_closing_extracts_before(self, content):
         """Property: Orphaned closing tag should extract content before it."""
+        assume(not _has_tag(content))
         text = f"{content}</message>"
         result = parse_response(text)
-        # Should extract content before the closing tag
-        assert result == content.strip()
+        # Should extract content before the closing tag (with literal \\n normalized)
+        assert result == normalize_newlines(content.strip())
 
     @given(st.text(min_size=0, max_size=500), st.text(min_size=0, max_size=500))
     def test_property_message_before_thinking_order(self, msg, think):
         """Property: Order of message and thinking shouldn't matter for extraction."""
+        assume(not _has_tag(msg, think))
         text1 = f"<message>{msg}</message><thinking>{think}</thinking>"
         text2 = f"<thinking>{think}</thinking><message>{msg}</message>"
 
@@ -354,7 +367,7 @@ class TestResponseParserProperties:
         result2 = parse_response(text2)
 
         # Both should extract the same message content
-        assert result1 == result2 == msg.strip()
+        assert result1 == result2 == normalize_newlines(msg.strip())
 
     @given(st.text(min_size=0, max_size=1000))
     def test_property_whitespace_handling(self, content):
@@ -369,8 +382,9 @@ class TestResponseParserProperties:
     @given(st.text(alphabet=st.characters(blacklist_categories=("Cs",)), min_size=0, max_size=1000))
     def test_property_unicode_handling(self, content):
         """Property: Parser should handle unicode content correctly."""
+        assume(not _has_tag(content))
         text = f"<message>{content}</message>"
         result = parse_response(text)
 
         # Should extract unicode content
-        assert result == content.strip()
+        assert result == normalize_newlines(content.strip())
