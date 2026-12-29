@@ -30,9 +30,9 @@ from aws_cdk.aws_bedrock_agentcore_alpha import (
 from cdk_nag import NagPackSuppression, NagSuppressions
 from constructs import Construct
 
+from . import branch_env
 from .stack_constructs.agentcore_memory import AgentCoreMemory
 from .stack_constructs.agentcore_observability import AgentCoreObservability
-from .stack_constructs.ecr_constructs import ECRRepositoryConstruct
 from .stack_constructs.livekit_ecs_construct import LiveKitECSConstruct
 from .stack_constructs.message_buffering_construct import MessageBufferingConstruct
 from .stack_constructs.messaging_backend_construct import MessagingBackendConstruct
@@ -47,6 +47,9 @@ class BackendStack(Stack):
         construct_id: str,
         mcp_config_parameter: str = None,  # SSM parameter name for MCP configuration
         mcp_secrets: list = None,  # List of Secrets Manager secrets for MCP credentials
+        # Names of MCP credential secrets in another stack. Referencing them by name, not by a cross-stack
+        # export of the ARN, lets that stack replace a secret without an export update CloudFormation refuses.
+        mcp_secret_names: list[str] = None,
         messaging_topic: sns.ITopic = None,
         messaging_api_endpoint: str = None,
         messaging_client_secret: secretsmanager.ISecret = None,
@@ -57,18 +60,11 @@ class BackendStack(Stack):
 
         stack_name = Stack.of(self).stack_name
 
-        #######################
-        ### ECR REPOSITORY ####
-        #######################
-
-        # Create ECR repository for virtual-assistant-chat container
-        virtual_assistant_ecr = ECRRepositoryConstruct(
-            self,
-            "VirtualAssistantECR",
-            repository_name="virtual-assistant-chat",
-            max_image_count=10,
-            untagged_image_expiry_days=1,
-        )
+        if mcp_secret_names:
+            mcp_secrets = [*(mcp_secrets or [])] + [
+                secretsmanager.Secret.from_secret_name_v2(self, f"MCPSecret{i}", name)
+                for i, name in enumerate(mcp_secret_names)
+            ]
 
         #######################
         ### DOCKER RESOURCES ##
@@ -96,7 +92,7 @@ class BackendStack(Stack):
             self,
             "VirtualAssistantMemoryObservability",
             resource_arn=agentcore_memory.memory_arn,
-            resource_name="VirtualAssistantMemory",
+            resource_name=branch_env.prefixed("VirtualAssistantMemory"),
         )
 
         #######################
@@ -177,7 +173,8 @@ class BackendStack(Stack):
                 file="Dockerfile-chat",
                 platform=ecr_assets.Platform.LINUX_ARM64,
             ),
-            runtime_name="VirtualAssistantRuntime",
+            # Runtime names allow only letters, digits and "_".
+            runtime_name=branch_env.prefixed("VirtualAssistantRuntime", separator="_"),
             protocol_configuration=ProtocolType.HTTP,
             network_configuration=RuntimeNetworkConfiguration.using_public_network(),
             environment_variables=environment_variables,
@@ -189,7 +186,7 @@ class BackendStack(Stack):
             self,
             "VirtualAssistantObservability",
             resource_arn=agentcore_runtime.agent_runtime_arn,
-            resource_name="VirtualAssistantRuntime",
+            resource_name=branch_env.prefixed("VirtualAssistantRuntime"),
         )
 
         if bedrock_xacct_role:
@@ -248,7 +245,8 @@ class BackendStack(Stack):
 
             # Grant Secrets Manager access for all MCP secrets
             if mcp_secrets:
-                secret_arns = [secret.secret_arn for secret in mcp_secrets]
+                # A secret referenced by name has no full ARN; match the 6-character suffix Secrets Manager adds.
+                secret_arns = [secret.secret_full_arn or f"{secret.secret_arn}-??????" for secret in mcp_secrets]
                 agentcore_runtime.add_to_role_policy(
                     iam.PolicyStatement(
                         sid="MCPSecretsAccess",
@@ -375,6 +373,26 @@ class BackendStack(Stack):
                 )
             )
 
+            # Stable output names for tests and tools (the construct's own outputs carry its path in their IDs)
+            CfnOutput(
+                self,
+                "MessagingApiUrl",
+                value=messaging_backend.api.url,
+                description="Simulated messaging REST API URL",
+            )
+            CfnOutput(
+                self,
+                "MessagingUserPoolId",
+                value=messaging_backend.cognito.user_pool.user_pool_id,
+                description="Cognito user pool ID for messaging users",
+            )
+            CfnOutput(
+                self,
+                "MessagingUserPoolClientId",
+                value=messaging_backend.cognito.user_pool_client.user_pool_client_id,
+                description="Cognito app client ID for messaging users (no secret)",
+            )
+
             # Use messaging backend construct outputs for integration
             self._create_messaging_integration(
                 agentcore_runtime,
@@ -453,20 +471,6 @@ class BackendStack(Stack):
             "RegionName",
             value=self.region,
             export_name=f"{Stack.of(self).stack_name}RegionName",
-        )
-
-        CfnOutput(
-            self,
-            "VirtualAssistantECRRepositoryName",
-            value=virtual_assistant_ecr.repository_name,
-            description="ECR repository name for virtual-assistant-chat",
-        )
-
-        CfnOutput(
-            self,
-            "VirtualAssistantECRRepositoryURI",
-            value=virtual_assistant_ecr.repository_uri,
-            description="ECR repository URI for virtual-assistant-chat",
         )
 
         CfnOutput(

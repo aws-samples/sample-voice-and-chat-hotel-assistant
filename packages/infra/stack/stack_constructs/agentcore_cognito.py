@@ -11,9 +11,11 @@ Cognito integration patterns while providing JWT authorizer configuration.
 
 import re
 
-from aws_cdk import Aws, Duration, Names, Stack
+from aws_cdk import Aws, Duration, Names
 from aws_cdk import aws_cognito as cognito
 from constructs import Construct
+
+from ..branch_env import branch_removal_policy, cognito_domain_suffix
 
 
 class JWTAuthorizerConfig:
@@ -202,6 +204,8 @@ class AgentCoreCognitoUserPool(Construct):
             account_recovery=cognito.AccountRecovery.NONE
             if not props.enable_self_sign_up
             else cognito.AccountRecovery.EMAIL_ONLY,
+            # Branch environments delete the pool with the stack; otherwise CDK's default (RETAIN) applies.
+            removal_policy=branch_removal_policy(),
         )
 
     def _create_user_pool_client(self, props: AgentCoreCognitoUserPoolProps) -> None:
@@ -272,16 +276,7 @@ class AgentCoreCognitoUserPool(Construct):
         as it provides the OAuth2 token endpoints.
         """
         # Generate hash-based domain prefix that's globally unique and persistent
-        # (matching the TypeScript implementation)
-        import hashlib
-
-        stack_name = Stack.of(self).stack_name
-        account = Stack.of(self).account
-        region = Stack.of(self).region
-
-        hash_input = f"{stack_name}-{account}-{region}"
-        hash_value = hashlib.sha256(hash_input.encode()).hexdigest()[:8]
-        domain_prefix = f"agent-gateway-{hash_value}"
+        domain_prefix = f"agent-gateway-{cognito_domain_suffix(self)}"
 
         self.user_pool_domain = cognito.UserPoolDomain(
             self,

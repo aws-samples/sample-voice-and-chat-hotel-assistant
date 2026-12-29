@@ -53,6 +53,8 @@ class HotelAssistantMCPConstruct(Construct):
             "MCPServerImage",
             directory="../hotel-pms-simulation",
             file="Dockerfile-mcp",
+            # AgentCore Runtime runs arm64 images; without this an x86_64 host builds amd64.
+            platform=ecr_assets.Platform.LINUX_ARM64,
         )
         runtime_name = Names.unique_resource_name(self, separator="_", max_length=47)
 
