@@ -252,22 +252,36 @@ class HotelPMSStack(Stack):
 
         # Create single shared Secrets Manager secret for MCP credentials
         # Both Hotel Assistant MCP and Hotel PMS MCP use the same Cognito configuration
+        # The CI roles may read only secrets named <stack name>/...
         self._mcp_credentials_secret = self._create_mcp_secret(
-            "MCPCredentialsSecret",
+            "MCPCredentialsNamedSecret",
             self.api_construct.cognito_construct,
+            secret_name=self.mcp_credentials_secret_name,
         )
+        mcp_secrets = [self._mcp_credentials_secret]
+
+        # LEGACY, remove one release after the named secret shipped: the unnamed secret and the cross-stack
+        # export of its ARN. A VirtualAssistantStack deployed before then imports that export, and
+        # CloudFormation refuses to change or remove an export that another stack imports, so a plain
+        # `cdk deploy --all` upgrade needs both to stay until that stack has been updated. Branch environments
+        # are always created fresh and skip it.
+        if not branch_env.is_branch_env():
+            legacy_secret = self._create_mcp_secret("MCPCredentialsSecret", self.api_construct.cognito_construct)
+            self.export_value(legacy_secret.secret_arn)
+            mcp_secrets.append(legacy_secret)
 
         # Suppress CDK Nag warnings for MCP secret
-        NagSuppressions.add_resource_suppressions(
-            self._mcp_credentials_secret,
-            [
-                {
-                    "id": "AwsSolutions-SMG4",
-                    "reason": "MCP credentials secret does not require automatic rotation. "
-                    "Cognito client secrets are managed by Cognito and rotated through Cognito APIs.",
-                }
-            ],
-        )
+        for mcp_secret in mcp_secrets:
+            NagSuppressions.add_resource_suppressions(
+                mcp_secret,
+                [
+                    {
+                        "id": "AwsSolutions-SMG4",
+                        "reason": "MCP credentials secret does not require automatic rotation. "
+                        "Cognito client secrets are managed by Cognito and rotated through Cognito APIs.",
+                    }
+                ],
+            )
 
         # Generate MCP configuration JSON and store in SSM Parameter Store
         # Use custom resource to URL-encode the runtime ARN
@@ -576,12 +590,13 @@ class HotelPMSStack(Stack):
             export_name=f"{self.stack_name}-MCPCredentialsSecret",
         )
 
-    def _create_mcp_secret(self, id: str, cognito_construct) -> secretsmanager.Secret:
+    def _create_mcp_secret(self, id: str, cognito_construct, secret_name: str | None = None) -> secretsmanager.Secret:
         """
         Create Secrets Manager secret for MCP credentials.
 
         Args:
             id: Construct ID for the secret
+            secret_name: Secret name; None lets CloudFormation generate one
             cognito_construct: Cognito construct containing user pool and client
 
         Returns:
@@ -590,8 +605,7 @@ class HotelPMSStack(Stack):
         return secretsmanager.Secret(
             self,
             id,
-            # The CI roles may read only secrets named <stack name>/...
-            secret_name=self.mcp_credentials_secret_name,
+            secret_name=secret_name,
             secret_object_value={
                 "userPoolId": SecretValue.unsafe_plain_text(cognito_construct.user_pool.user_pool_id),
                 "clientId": SecretValue.unsafe_plain_text(cognito_construct.user_pool_client.user_pool_client_id),
