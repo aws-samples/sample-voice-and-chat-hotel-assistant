@@ -62,7 +62,7 @@ export const ChatInput = forwardRef<ChatInputRef, ChatInputProps>(
       { label: 'Amazon Nova 2 Lite', value: 'global.amazon.nova-2-lite-v1:0' },
 
       // Anthropic Claude Models (v3+)
-      { label: 'Claude 4.5 Haiku', value: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' },
+      { label: 'Claude 5.5 Haiku', value: 'global.anthropic.claude-haiku-5-5' },
       { label: 'Claude 4.6 Sonnet', value: 'global.anthropic.claude-sonnet-4-6' },
     ];
 
