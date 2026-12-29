@@ -30,7 +30,7 @@ def test_the_assistant_names_a_hotel(va_outputs, chat_user, assistant_id):
         token=token,
         body={"recipientId": assistant_id, "content": QUESTION, "conversationId": conversation},
     )
-    assert sent.status_code == 200, sent.text[:300]
+    assert sent.status_code == 201, sent.text[:300]
 
     names, answers = hotel_names(), []
     deadline = time.monotonic() + REPLY_TIMEOUT_S
