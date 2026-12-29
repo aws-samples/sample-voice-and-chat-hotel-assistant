@@ -47,7 +47,7 @@ describe('chatbot configuration', () => {
         expect(result.current).toEqual({
           awsRegion: 'us-east-1',
           messagingApiEndpoint: 'https://api.test.com',
-          hotelAssistantClientId: 'test-assistant-id',
+          virtualAssistantClientId: 'test-assistant-id',
         });
       });
     });
