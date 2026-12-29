@@ -99,7 +99,15 @@
       "options": {
         "command": "uv run pytest",
         "cwd": "packages/infra"
-      }
+      },
+      "dependsOn": [
+        "frontend:build",
+        "constructs:package:python",
+        "hotel-pms-simulation:package",
+        "hotel-pms-simulation:prepare-deployment-spec",
+        "virtual-assistant-messaging-lambda:package",
+        "chatbot-messaging-backend:package"
+      ]
     },
     "lint": {
       "executor": "nx:run-commands",
