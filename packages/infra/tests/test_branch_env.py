@@ -166,8 +166,32 @@ def test_secrets_named_by_stack(env, request):
     for key, purpose in (("pms", "mcp-credentials"), ("va", "messaging-machine-client")):
         stack, template = templates[key]
         template.has_resource_properties("AWS::SecretsManager::Secret", {"Name": f"{stack.stack_name}/{purpose}"})
-        for secret in template.find_resources("AWS::SecretsManager::Secret").values():
+
+
+def test_branch_env_has_only_named_secrets(pr9001):
+    for stack, template in pr9001.values():
+        secrets = template.find_resources("AWS::SecretsManager::Secret")
+        assert secrets
+        for secret in secrets.values():
             assert secret["Properties"]["Name"].startswith(f"{stack.stack_name}/")
+
+
+LEGACY_EXPORT = "ExportsOutputRefMCPCredentialsSecret650FEE4B9D8B5E63"
+
+
+def test_demo_keeps_legacy_mcp_secret_and_export(demo):
+    # A VirtualAssistantStack deployed before the named secret imports this export; see hotel_pms_stack.py.
+    _, pms = demo["pms"]
+    legacy = pms.find_resources("AWS::SecretsManager::Secret", {"Properties": {"Name": Match.absent()}})
+    assert list(legacy) == ["MCPCredentialsSecret650FEE4B"]
+    pms.has_output(LEGACY_EXPORT, {"Value": {"Ref": "MCPCredentialsSecret650FEE4B"}})
+    _, va = demo["va"]
+    assert "MCPCredentialsSecret650FEE4B" not in json.dumps(va.to_json())
+
+
+def test_branch_env_has_no_legacy_mcp_secret(pr9001):
+    _, pms = pr9001["pms"]
+    assert LEGACY_EXPORT not in pms.to_json().get("Outputs", {})
 
 
 def test_observability_log_groups_are_destroyed(demo):
