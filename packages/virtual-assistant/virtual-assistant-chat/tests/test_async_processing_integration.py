@@ -19,7 +19,7 @@ class TestAsyncProcessingUnit:
         return {
             "prompt": "Hello, I need help with my hotel reservation",
             "actorId": "user123",
-            "messageId": str(uuid.uuid4()),
+            "messageIds": [str(uuid.uuid4())],
             "conversationId": "user123#hotel-assistant",
             "modelId": "amazon.nova-lite-v1:0",
             "temperature": 0.2,
@@ -80,7 +80,7 @@ class TestAsyncProcessingUnit:
         valid_payload = {
             "prompt": "Hello, I need help with my reservation",
             "actorId": "user123",
-            "messageId": "msg-456",
+            "messageIds": ["msg-456"],
             "conversationId": "user123#hotel-assistant",
             "modelId": "amazon.nova-lite-v1:0",
             "temperature": 0.7,
@@ -89,7 +89,7 @@ class TestAsyncProcessingUnit:
         request = AgentCoreInvocationRequest.model_validate(valid_payload)
         assert request.prompt == "Hello, I need help with my reservation"
         assert request.actor_id == "user123"
-        assert request.message_id == "msg-456"
+        assert request.message_ids == ["msg-456"]
 
     def test_entrypoint_exception_handling(self, sample_payload, mock_context, mock_environment, mock_agent_module):
         """Test exception handling in the agent module."""

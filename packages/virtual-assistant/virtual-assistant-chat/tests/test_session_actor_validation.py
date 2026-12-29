@@ -39,9 +39,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -74,7 +74,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -97,9 +97,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -126,7 +126,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -141,7 +141,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="How are you?",
                 actor_id="test-actor-123",
-                message_id="test-msg-456",
+                message_ids=["test-msg-456"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -164,9 +164,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -193,7 +193,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -205,7 +205,7 @@ class TestSessionActorValidation:
                 await process_user_message(
                     user_message="How are you?",
                     actor_id="test-actor-123",
-                    message_id="test-msg-456",
+                    message_ids=["test-msg-456"],
                     conversation_id="test-conv-456",
                     model_id="test-model",
                     temperature=0.2,
@@ -228,9 +228,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -257,7 +257,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -269,7 +269,7 @@ class TestSessionActorValidation:
                 await process_user_message(
                     user_message="How are you?",
                     actor_id="different-actor-999",  # Different actor_id
-                    message_id="test-msg-456",
+                    message_ids=["test-msg-456"],
                     conversation_id="test-conv-456",
                     model_id="test-model",
                     temperature=0.2,
@@ -292,9 +292,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -321,7 +321,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -334,7 +334,7 @@ class TestSessionActorValidation:
                 await process_user_message(
                     user_message="How are you?",
                     actor_id="different-actor-999",  # Different actor_id
-                    message_id="test-msg-456",
+                    message_ids=["test-msg-456"],
                     conversation_id="test-conv-456",
                     model_id="test-model",
                     temperature=0.2,
@@ -364,9 +364,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -393,7 +393,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -412,7 +412,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="How are you?",
                 actor_id="test-actor-123",
-                message_id="test-msg-456",
+                message_ids=["test-msg-456"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -435,9 +435,9 @@ class TestSessionActorValidation:
         with (
             patch("virtual_assistant_chat.agent.platform_router", mock_platform_router),
             patch("virtual_assistant_chat.agent.create_session_manager") as mock_create_session_manager,
-            patch("virtual_assistant_chat.agent.get_bedrock_boto_session") as mock_get_bedrock_session,
-            patch("virtual_assistant_chat.agent.BedrockModel") as mock_bedrock_model,
-            patch("virtual_assistant_chat.agent.Agent") as mock_agent_class,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session") as mock_get_bedrock_session,
+            patch("virtual_assistant_chat.agent_factory.BedrockModel") as mock_bedrock_model,
+            patch("virtual_assistant_chat.agent_factory.Agent") as mock_agent_class,
             patch("virtual_assistant_chat.agent.config_manager") as mock_config_manager,
         ):
             # Mock the dependencies for agent creation
@@ -465,7 +465,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="Hello",
                 actor_id="test-actor-123",
-                message_id="test-msg-123",
+                message_ids=["test-msg-123"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -475,7 +475,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="How are you?",
                 actor_id="test-actor-123",
-                message_id="test-msg-456",
+                message_ids=["test-msg-456"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
@@ -485,7 +485,7 @@ class TestSessionActorValidation:
             await process_user_message(
                 user_message="What can you do?",
                 actor_id="test-actor-123",
-                message_id="test-msg-789",
+                message_ids=["test-msg-789"],
                 conversation_id="test-conv-456",
                 model_id="test-model",
                 temperature=0.2,
