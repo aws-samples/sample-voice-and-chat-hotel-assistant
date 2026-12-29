@@ -3,6 +3,7 @@
 """Tests for gate.py, env-name.sh and reap.py. Run: python3 -m unittest discover -s .github/scripts/tests"""
 
 import datetime as dt
+import fnmatch
 import io
 import json
 import os
@@ -400,8 +401,8 @@ class ReapTests(ReapBase, unittest.TestCase):
 # Real leftovers seen after destroying pr-9001 and pr-9002, plus neighbours the cleanup must not touch.
 LEFTOVER_PR1 = [
     f"/aws/lambda/pr-1-{PMS}-HotelPmsApiHandler22D02995-7K0zuK4Y9UOR",
-    "/aws/lambda/pr-1-VirtualAssistantS-AWS679f53fac002430cb0da5-fhMV3kH3c2u2",  # CloudFormation cut the stack name
     f"/aws/lambda/pr-1-{VA}-delete-processed-messages",
+    "/aws/vendedlogs/bedrock-agentcore/pr-1-HotelAssistantMCP",
     "/aws/bedrock-agentcore/runtimes/pr1HotelPmsStack_HotelAssistantMCP_7AE130A5-3wqzn65rNI-DEFAULT",
     "/aws/bedrock-agentcore/runtimes/pr_1_VirtualAssistantRuntime-POhaJSE6MY-DEFAULT",
 ]
@@ -412,6 +413,9 @@ NOT_PR1 = [
     f"/aws/lambda/{PMS}-HotelPmsApiHandler22D02995-DEMO",  # the demo
     "/aws/bedrock-agentcore/runtimes/HotelPmsStack_HotelAssistantMCP_1-DEFAULT",
     "/aws/lambda/pr-1-other-app-handler",
+    # cut by CloudFormation, outside the role's grant: left alone (see log_group_prefixes)
+    "/aws/lambda/pr-1-VirtualAssistantS-AWS679f53fac002430cb0da5-fhMV3kH3c2u2",
+    "/aws/vendedlogs/bedrock-agentcore/pr-12-HotelAssistantMCP",
 ]
 
 
@@ -442,7 +446,30 @@ class LeftoverLogGroupTests(ReapBase, unittest.TestCase):
         rc, aws, log = self.go(pr_env(1), [], argv=["--armed"], logs_denied=True, log_groups=LEFTOVER_PR1)
         self.assertEqual(rc, 0, log)
         self.assertEqual(deleted(aws), [f"pr-1-{VA}", f"pr-1-{PMS}"])
-        self.assertIn("WARNING could not delete the log groups of pr-1", log)
+        self.assertIn("WARNING could not list the log groups under /aws/lambda/pr-1-", log)
+
+    def test_prefixes_stay_inside_the_role_grant(self):
+        for n in (1, 9999999):
+            for prefix in reap.log_group_prefixes(n):
+                # any name under the prefix must match a granted pattern; the prefix plus a sample tail stands in
+                with self.subTest(prefix=prefix):
+                    self.assertTrue(any(fnmatch.fnmatchcase(prefix + "x-DEFAULT", g) for g in reap.LOG_GROUP_GRANTS))
+        for name in LEFTOVER_PR1:
+            self.assertTrue(any(fnmatch.fnmatchcase(name, g) for g in reap.LOG_GROUP_GRANTS), name)
+
+    def test_one_denied_delete_does_not_stop_the_rest(self):
+        class DenyOne(FakeAws):
+            def __call__(self, *args):
+                if args[:2] == ("logs", "delete-log-group") and args[3] == LEFTOVER_PR1[0]:
+                    self.calls.append(args)
+                    raise subprocess.CalledProcessError(254, "aws", stderr="AccessDeniedException")
+                return super().__call__(*args)
+
+        aws, logs = DenyOne(pr_env(1), log_groups=LEFTOVER_PR1), []
+        rc = reap.main(["--repo", REPO, "--armed", "--pr", "1"], aws=aws, prs=lambda r: set(), now=NOW, log=logs.append)
+        self.assertEqual(rc, 0)
+        self.assertEqual(aws.log_groups, [LEFTOVER_PR1[0]])
+        self.assertIn(f"WARNING could not delete log group {LEFTOVER_PR1[0]}", "\n".join(logs))
 
     def test_prefixes_end_in_a_non_digit(self):
         for prefix in reap.log_group_prefixes(1):
@@ -451,7 +478,7 @@ class LeftoverLogGroupTests(ReapBase, unittest.TestCase):
 
     def test_recheck_mutation(self):
         # without the startswith re-check, a listing that returns another environment's group would delete it
-        m = mutant("reap.py", "if name.startswith(prefix):", "if True:")
+        m = mutant("reap.py", "if not name.startswith(prefix):", "if False:")
 
         class Sloppy(FakeAws):
             def __call__(self, *args):

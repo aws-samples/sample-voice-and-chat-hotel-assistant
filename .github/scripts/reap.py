@@ -211,38 +211,55 @@ def delete_stack(name: str, aws=run_aws, log=print, sleep=time.sleep) -> bool:
     return False
 
 
+# The deploy role may delete log groups only under these patterns (github-cicd-bootstrap, branch role). Every prefix
+# log_group_prefixes returns must fall inside one of them; a test checks it.
+LOG_GROUP_GRANTS = (
+    "/aws/lambda/pr-*-HotelPmsStack-*",
+    "/aws/lambda/pr-*-VirtualAssistantStack-*",
+    "/aws/bedrock-agentcore/runtimes/pr*HotelPmsStack_*",
+    "/aws/bedrock-agentcore/runtimes/pr_*_VirtualAssistantRuntime-*",
+    "/aws/vendedlogs/bedrock-agentcore/pr-*",
+)
+
+
 def log_group_prefixes(n: int) -> list[str]:
     """Prefixes of the log groups that environment pr-<n> leaves behind after both stacks are deleted.
 
-    Lambda and the AgentCore runtimes create these at run time, outside the stacks. CloudFormation cuts a generated
-    function name's stack part (pr-9001-VirtualAssistantS-...), so a Lambda prefix keeps pr-<n>- plus the first five
-    letters of the stack suffix, as failed_buckets does. The runtime names come from the stack names with the dashes
-    dropped (pr<n>HotelPmsStack_...) or replaced by underscores (pr_<n>_VirtualAssistantRuntime-...). Each prefix ends
-    in a non-digit, so pr-1 never matches pr-12.
+    Lambda and the AgentCore runtimes create these at run time, outside the stacks. The runtime names come from the
+    stack names with the dashes dropped (pr<n>HotelPmsStack_...) or replaced by underscores
+    (pr_<n>_VirtualAssistantRuntime-...). Each prefix ends in a non-digit, so pr-1 never matches pr-12.
+    shortcut: CloudFormation cuts some generated function names to pr-<n>-VirtualAssistantS-..., which these
+    prefixes (and the role) do not cover; widen both together if those groups matter.
     """
     return [
-        *(f"/aws/lambda/pr-{n}-{suffix[:5]}" for suffix in STACKS),
+        *(f"/aws/lambda/pr-{n}-{suffix}-" for suffix in STACKS),
         f"/aws/bedrock-agentcore/runtimes/pr{n}HotelPmsStack_",
         f"/aws/bedrock-agentcore/runtimes/pr_{n}_VirtualAssistantRuntime-",
+        f"/aws/vendedlogs/bedrock-agentcore/pr-{n}-",
     ]
 
 
 def clean_log_groups(n: int, aws=run_aws, log=print) -> None:
     """Delete the leftover log groups of pr-<n>. Called only after both stacks are gone.
 
-    Never fails the run: the stacks, which are what cost money, are already deleted, and the deploy role may not yet
-    hold the logs permissions. A failure is logged as a warning and the next destroy or reaper run does not retry it.
+    Never fails the run: the stacks, which are what cost money, are already deleted, and the deploy role may lack a
+    logs permission. Each failure is logged as a warning and the rest still go; the next destroy or reaper run does
+    not retry them, because the environment has no stack left.
     """
-    try:
-        for prefix in log_group_prefixes(n):
+    for prefix in log_group_prefixes(n):
+        try:
             groups = aws("logs", "describe-log-groups", "--log-group-name-prefix", prefix).get("logGroups", [])
-            for name in (g.get("logGroupName", "") for g in groups):
-                if name.startswith(prefix):  # the API filters by prefix; check again before deleting
-                    aws("logs", "delete-log-group", "--log-group-name", name)
-                    log(f"reap: deleted log group {name}")
-    except subprocess.CalledProcessError as e:
-        log(f"reap: WARNING could not delete the log groups of pr-{n} (does the role have the logs permissions?): "
-            f"{mask((e.stderr or '').strip())}")
+        except subprocess.CalledProcessError as e:
+            log(f"reap: WARNING could not list the log groups under {prefix}: {mask((e.stderr or '').strip())}")
+            continue
+        for name in (g.get("logGroupName", "") for g in groups):
+            if not name.startswith(prefix):  # the API filters by prefix; check again before deleting
+                continue
+            try:
+                aws("logs", "delete-log-group", "--log-group-name", name)
+                log(f"reap: deleted log group {name}")
+            except subprocess.CalledProcessError as e:
+                log(f"reap: WARNING could not delete log group {name}: {mask((e.stderr or '').strip())}")
 
 
 def execute(item, aws=run_aws, log=print, sleep=time.sleep) -> bool:
