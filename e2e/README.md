@@ -26,6 +26,9 @@ uv run --project e2e pytest e2e -m "not model"     # skip the Bedrock calls
 uv run --project e2e pytest e2e -m offline         # no deployment needed
 ```
 
+To pick a profile, note that boto3 reads `AWS_DEFAULT_PROFILE` before `AWS_PROFILE` (the AWS CLI does the
+opposite), so when your shell sets `AWS_DEFAULT_PROFILE`, set it to the same profile.
+
 What the session reads and does:
 
 - Stack outputs `ApiEndpointUrl`, `GatewayUrl` and `CognitoDiscoveryUrl` (PMS) and `MessagingApiUrl`,
