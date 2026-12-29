@@ -1,0 +1,4 @@
+# Workflows and the CDK entry point control what CI deploys and with which AWS credentials;
+# changes need an owner review.
+/.github/ @aws-samples/pace-engineering @jstrunk @donatoaz
+/packages/infra/app.py @aws-samples/pace-engineering @jstrunk @donatoaz

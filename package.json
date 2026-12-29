@@ -27,6 +27,7 @@
     "deploy:diff:hotel-pms": "nx diff:hotel-pms infra",
     "deploy:destroy:nova-sonic": "nx destroy:nova-sonic infra",
     "deploy:destroy:hotel-pms": "nx destroy:hotel-pms infra",
+    "prepare": "lefthook install",
     "postinstall": "nx run-many -t install --projects=tag:python",
     "clean": "pnpm -r exec rm -rf node_modules && rm -rf node_modules && nx reset"
   },
@@ -52,9 +53,9 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "typescript-eslint": "^8.57.1",
     "eslint-plugin-react-refresh": "^0.4.20",
-    "husky": "^8.0.3",
     "jest": "^29.5.0",
     "jsdom": "^25.0.1",
+    "lefthook": "^2.3.3",
     "lint-staged": "^15.2.0",
     "nx": "21.3.10",
     "pnpm": "^10.29.0",
