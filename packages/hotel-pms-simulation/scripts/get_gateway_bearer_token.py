@@ -4,20 +4,22 @@
 
 """Get bearer token for MCP server testing.
 
-Usage: python get_bearer_token.py
+Usage: python get_gateway_bearer_token.py [--stack-name NAME]
 """
+
+import argparse
 
 import boto3
 import requests
 
 
-def get_bearer_token():
+def get_bearer_token(stack_name: str = "HotelPmsStack"):
     """Get bearer token for MCP server authentication."""
     # Get stack outputs
     cloudformation = boto3.client("cloudformation")
 
     try:
-        response = cloudformation.describe_stacks(StackName="HotelPmsStack")
+        response = cloudformation.describe_stacks(StackName=stack_name)
         stack = response["Stacks"][0]
         outputs = {
             output["OutputKey"]: output["OutputValue"]
@@ -73,4 +75,10 @@ def get_bearer_token():
 
 
 if __name__ == "__main__":
-    get_bearer_token()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--stack-name",
+        default="HotelPmsStack",
+        help="Hotel PMS stack name (default: HotelPmsStack)",
+    )
+    get_bearer_token(parser.parse_args().stack_name)

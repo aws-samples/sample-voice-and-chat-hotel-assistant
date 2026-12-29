@@ -26,6 +26,7 @@ from aws_cdk.aws_bedrock_agentcore_alpha import (
 from cdk_nag import NagSuppressions
 from constructs import Construct
 
+from . import branch_env
 from .stack_constructs.agentcore_gateway import AgentCoreGateway
 from .stack_constructs.agentcore_identity import AgentCoreIdentity
 from .stack_constructs.agentcore_observability import AgentCoreObservability
@@ -203,7 +204,7 @@ class HotelPMSStack(Stack):
             self,
             "HotelPMSGatewayObservability",
             resource_arn=self.agentcore_gateway.gateway_arn,
-            resource_name="HotelPMSGateway",
+            resource_name=branch_env.prefixed("HotelPMSGateway"),
         )
 
         # Create Knowledge Base with S3 Vectors
@@ -223,6 +224,7 @@ class HotelPMSStack(Stack):
                 "last_updated",
             ],
             s3_prefix="knowledge-base/",
+            documents_path=os.path.join(workspace_root, "hotel_data", "hotel-knowledge-base"),
             description="Hotel knowledge base using S3 Vectors for cost-effective document storage and retrieval",
         )
 
@@ -306,7 +308,9 @@ class HotelPMSStack(Stack):
         self._mcp_config_parameter = ssm.StringParameter(
             self,
             "MCPConfigParameter",
-            parameter_name="/hotel-assistant/mcp-config",
+            parameter_name=f"/hotel-assistant/{branch_env.env_name()}/mcp-config"
+            if branch_env.is_branch_env()
+            else "/hotel-assistant/mcp-config",
             string_value=mcp_config_json,
             description="MCP server configuration for virtual assistants",
             tier=ssm.ParameterTier.STANDARD,
@@ -474,6 +478,13 @@ class HotelPMSStack(Stack):
 
         CfnOutput(
             self,
+            "GatewayUrl",
+            value=f"{self.agentcore_gateway.gateway_url}/mcp",
+            description="AgentCore Gateway MCP endpoint URL",
+        )
+
+        CfnOutput(
+            self,
             "GatewaySpecsBucketName",
             value=self.gateway_specs_bucket.bucket_name,
             description="Shared S3 bucket for Gateway Target OpenAPI specs",
@@ -579,6 +590,8 @@ class HotelPMSStack(Stack):
         return secretsmanager.Secret(
             self,
             id,
+            # The CI roles may read only secrets named <stack name>/...
+            secret_name=f"{self.stack_name}/mcp-credentials",
             secret_object_value={
                 "userPoolId": SecretValue.unsafe_plain_text(cognito_construct.user_pool.user_pool_id),
                 "clientId": SecretValue.unsafe_plain_text(cognito_construct.user_pool_client.user_pool_client_id),

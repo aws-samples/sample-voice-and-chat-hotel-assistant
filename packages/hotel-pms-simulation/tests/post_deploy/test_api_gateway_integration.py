@@ -50,7 +50,9 @@ def setup_environment():
     cloudformation = boto3.client("cloudformation")
 
     try:
-        response = cloudformation.describe_stacks(StackName="HotelPmsStack")
+        response = cloudformation.describe_stacks(
+            StackName=os.environ.get("STACK_NAME", "HotelPmsStack")
+        )
         stack = response["Stacks"][0]
         outputs = {
             output["OutputKey"]: output["OutputValue"]

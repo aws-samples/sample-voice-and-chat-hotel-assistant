@@ -68,15 +68,15 @@
     "destroy": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "cdk destroy --all",
+        "command": "cdk destroy --all --force",
         "cwd": "packages/infra"
       },
       "configurations": {
         "virtual-assistant": {
-          "command": "cdk destroy VirtualAssistantStack"
+          "command": "cdk destroy VirtualAssistantStack --force"
         },
         "hotel-pms": {
-          "command": "cdk destroy HotelPmsStack"
+          "command": "cdk destroy HotelPmsStack --force"
         }
       }
     },

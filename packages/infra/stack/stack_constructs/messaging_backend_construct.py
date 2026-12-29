@@ -14,7 +14,6 @@ This construct encapsulates all messaging backend components including:
 - Secrets Manager for machine client credentials
 """
 
-import hashlib
 import os
 
 from aws_cdk import (
@@ -54,6 +53,7 @@ from aws_cdk import (
 from cdk_nag import NagSuppressions
 from constructs import Construct
 
+from ..branch_env import cognito_domain_suffix
 from .cognito_constructs import CognitoConstruct
 from .custom_resource_construct import CustomResourceConstruct
 from .s3_constructs import PACEBucket
@@ -500,9 +500,7 @@ class MessagingBackendConstruct(Construct):
 
         # Create User Pool Domain for OAuth endpoints
         # Create a hash-based domain prefix that's globally unique and persistent
-        hash_input = f"{stack_name}-{Stack.of(self).account}-{Stack.of(self).region}"
-        hash_value = hashlib.sha256(hash_input.encode()).hexdigest()[:8]
-        domain_prefix = f"chatbot-messaging-{hash_value}"
+        domain_prefix = f"chatbot-messaging-{cognito_domain_suffix(self)}"
 
         self.user_pool_domain = cognito.UserPoolDomain(
             self,
@@ -668,6 +666,8 @@ class MessagingBackendConstruct(Construct):
         self.machine_client_secret = secretsmanager.Secret(
             self,
             "ChatMessagingClientSecret",
+            # The CI roles may read only secrets named <stack name>/...
+            secret_name=f"{stack_name}/messaging-machine-client",
             description="Complete configuration for chatbot machine-to-machine authentication and API access",
             secret_object_value={
                 # API Configuration

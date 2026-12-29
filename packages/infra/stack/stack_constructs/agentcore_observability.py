@@ -34,6 +34,7 @@ Usage:
     # Identity observability is configured through Runtime/Gateway resources
 """
 
+from aws_cdk import RemovalPolicy
 from aws_cdk import aws_logs as logs
 from constructs import Construct
 
@@ -104,6 +105,8 @@ class AgentCoreObservability(Construct):
             "LogGroup",
             log_group_name=f"/aws/vendedlogs/bedrock-agentcore/{self._resource_name}",
             retention=self._log_retention,
+            # The name is fixed, so a retained group would block a later deploy of the same stack name.
+            removal_policy=RemovalPolicy.DESTROY,
         )
 
     def _create_delivery_sources(self) -> None:

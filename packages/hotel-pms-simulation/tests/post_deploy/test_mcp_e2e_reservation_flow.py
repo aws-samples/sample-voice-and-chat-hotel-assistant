@@ -28,6 +28,7 @@ Usage:
 """
 
 import logging
+import os
 from datetime import date, timedelta
 
 import boto3
@@ -50,7 +51,9 @@ def stack_outputs():
     cloudformation = boto3.client("cloudformation")
 
     try:
-        response = cloudformation.describe_stacks(StackName="HotelPmsStack")
+        response = cloudformation.describe_stacks(
+            StackName=os.environ.get("STACK_NAME", "HotelPmsStack")
+        )
         stack = response["Stacks"][0]
         outputs = {
             output["OutputKey"]: output["OutputValue"]
@@ -125,7 +128,9 @@ def access_token(gateway_config):
 def dynamodb_tables(stack_outputs):
     """Get DynamoDB table references."""
     cloudformation = boto3.client("cloudformation")
-    response = cloudformation.describe_stacks(StackName="HotelPmsStack")
+    response = cloudformation.describe_stacks(
+        StackName=os.environ.get("STACK_NAME", "HotelPmsStack")
+    )
     stack = response["Stacks"][0]
     outputs = {
         output["OutputKey"]: output["OutputValue"]
