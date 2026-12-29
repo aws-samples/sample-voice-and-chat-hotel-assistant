@@ -20,7 +20,7 @@ function TestWrapper() {
       <ChatInput
         ref={ref}
         onSendMessage={handleSendMessage}
-        modelId="us.anthropic.claude-3-5-haiku-20241022-v1:0"
+        modelId="global.anthropic.claude-haiku-5-5"
         temperature="0.2"
         onModelChange={handleModelChange}
         onTemperatureChange={handleTemperatureChange}
@@ -33,7 +33,7 @@ function TestWrapper() {
 describe('ChatInput', () => {
   const mockProps = {
     onSendMessage: vi.fn(),
-    modelId: 'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+    modelId: 'global.anthropic.claude-haiku-5-5',
     temperature: '0.2',
     onModelChange: vi.fn(),
     onTemperatureChange: vi.fn(),
@@ -224,7 +224,7 @@ describe('ChatInput', () => {
     const modelSelectButton = screen.getByRole('button', { name: /model/i });
 
     // The current selected model should be visible
-    expect(screen.getByText('Claude 3.5 Haiku')).toBeInTheDocument();
+    expect(screen.getByText('Claude 5.5 Haiku')).toBeInTheDocument();
 
     // Click to open dropdown
     fireEvent.click(modelSelectButton);
