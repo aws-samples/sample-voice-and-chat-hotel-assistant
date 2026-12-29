@@ -333,3 +333,12 @@ def test_mcp_image_is_arm64(demo):
     manifest = json.loads(Path(assembly.directory, f"{stack.artifact_id}.assets.json").read_text())
     platforms = {image["source"].get("platform") for image in manifest["dockerImages"].values()}
     assert platforms == {"linux/arm64"}
+
+
+def test_few_lambda_permissions_per_api(demo):
+    # Many permissions on one function fail to delete in parallel (Lambda 409), which blocks teardown.
+    for _, template in demo.values():
+        permissions = template.find_resources(
+            "AWS::Lambda::Permission", {"Properties": {"Principal": "apigateway.amazonaws.com"}}
+        )
+        assert 0 < len(permissions) <= 2, sorted(permissions)
