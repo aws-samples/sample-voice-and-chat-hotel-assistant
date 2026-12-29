@@ -75,16 +75,13 @@ BEDROCK_PRICING = {
     "us.amazon.nova-pro-v1:0": {"input": 0.80, "output": 3.20},  # Nova Pro (multiple SKUs, using standard)
     "us.amazon.nova-micro-v1:0": {"input": 0.035, "output": 0.14},  # Nova Micro (multiple SKUs, using standard)
     "us.amazon.nova-lite-v1:0": {"input": 0.06, "output": 0.24},  # Nova Lite (multiple SKUs, using standard)
-    
     # Claude models - verified pricing
     "us.anthropic.claude-3-haiku-20240307-v1:0": {"input": 0.25, "output": 1.25},  # Claude 3 Haiku
-    
     # Claude 3.5 Haiku and Claude Haiku 4.5 - using estimated pricing
     # Note: These models may use cross-region inference profiles with different pricing
     # Actual pricing should be verified for your specific model ID and region
     "us.anthropic.claude-3-5-haiku-20241022-v1:0": {"input": 0.80, "output": 4.00},  # Estimated
     "global.anthropic.claude-haiku-4-5-20251001-v1:0": {"input": 1.00, "output": 5.00},  # Estimated
-    
     # Judge model (Claude Sonnet 4.6) - estimated pricing
     "global.anthropic.claude-sonnet-4-6": {"input": 3.00, "output": 15.00},  # Estimated
 }
@@ -92,12 +89,12 @@ BEDROCK_PRICING = {
 
 def calculate_cost(model_id: str, input_tokens: int, output_tokens: int) -> float:
     """Calculate cost in USD for the given token usage.
-    
+
     Args:
         model_id: Bedrock model ID
         input_tokens: Number of input tokens
         output_tokens: Number of output tokens
-        
+
     Returns:
         Cost in USD
     """
@@ -105,6 +102,7 @@ def calculate_cost(model_id: str, input_tokens: int, output_tokens: int) -> floa
     input_cost = (input_tokens / 1_000_000) * pricing["input"]
     output_cost = (output_tokens / 1_000_000) * pricing["output"]
     return input_cost + output_cost
+
 
 TOOL_DESCRIPTIONS = {
     "hotel_assistant_mcp_query_hotel_knowledge": (
@@ -960,7 +958,7 @@ def make_multi_turn_task(model_id: str):
         user_message = case.input
         conversation_log: list[dict] = []
         conf_pattern = re.compile(r"CONF-\d+", re.IGNORECASE)
-        
+
         # Track per-turn metrics
         turn_metrics: list[dict] = []
         total_input_tokens = 0
@@ -971,9 +969,9 @@ def make_multi_turn_task(model_id: str):
             turn_start = time.time()
             agent_response = agent(user_message)
             turn_elapsed = time.time() - turn_start
-            
+
             agent_message = str(agent_response)
-            
+
             # Extract token usage for this turn from the latest invocation
             latest_invocation = agent_response.metrics.latest_agent_invocation
             turn_usage = latest_invocation.usage if latest_invocation else {}
@@ -981,25 +979,27 @@ def make_multi_turn_task(model_id: str):
             turn_output_tokens = turn_usage.get("outputTokens", 0)
             turn_total_tokens = turn_usage.get("totalTokens", 0)
             turn_cost = calculate_cost(model_id, turn_input_tokens, turn_output_tokens)
-            
+
             # Accumulate totals
             total_input_tokens += turn_input_tokens
             total_output_tokens += turn_output_tokens
             total_cost += turn_cost
-            
+
             # Record turn metrics
             turn_number = len(conversation_log) // 2 + 1
-            turn_metrics.append({
-                "turn": turn_number,
-                "elapsed_seconds": round(turn_elapsed, 3),
-                "token_usage": {
-                    "input_tokens": turn_input_tokens,
-                    "output_tokens": turn_output_tokens,
-                    "total_tokens": turn_total_tokens,
-                },
-                "cost_usd": round(turn_cost, 6),
-            })
-            
+            turn_metrics.append(
+                {
+                    "turn": turn_number,
+                    "elapsed_seconds": round(turn_elapsed, 3),
+                    "token_usage": {
+                        "input_tokens": turn_input_tokens,
+                        "output_tokens": turn_output_tokens,
+                        "total_tokens": turn_total_tokens,
+                    },
+                    "cost_usd": round(turn_cost, 6),
+                }
+            )
+
             conversation_log.append({"role": "agent", "message": agent_message})
 
             # Programmatic stop: if agent response contains a confirmation number,
@@ -1034,11 +1034,17 @@ def make_multi_turn_task(model_id: str):
                     "reasoning": user_result.structured_output.reasoning,
                 }
             )
-            logger.info(f"  [{case.name}] Turn {turn_number}: tokens={turn_total_tokens}, cost=${turn_cost:.6f}, time={turn_elapsed:.2f}s")
+            logger.info(
+                f"  [{case.name}] Turn {turn_number}: tokens={turn_total_tokens}, "
+                f"cost=${turn_cost:.6f}, time={turn_elapsed:.2f}s"
+            )
 
         elapsed = time.time() - start
         turns = len(conversation_log) // 2
-        logger.info(f"[{model_id}] Case {case.name} completed in {elapsed:.1f}s ({turns} turns, {total_input_tokens + total_output_tokens} tokens, ${total_cost:.6f})")
+        logger.info(
+            f"[{model_id}] Case {case.name} completed in {elapsed:.1f}s "
+            f"({turns} turns, {total_input_tokens + total_output_tokens} tokens, ${total_cost:.6f})"
+        )
 
         # Simulator data consistency check: compare what the simulator actually
         # provided against the actor profile in the test case metadata.
@@ -1082,34 +1088,34 @@ def make_multi_turn_task(model_id: str):
 
 def calculate_aggregate_metrics(run_dir: Path) -> dict:
     """Calculate aggregate cost and performance metrics from conversation logs.
-    
+
     Args:
         run_dir: Directory containing evaluation results
-        
+
     Returns:
         Dictionary mapping model_id to aggregate metrics
     """
     import glob
-    
+
     aggregate: dict = {}
-    
+
     # Load all conversation log files
     for log_file in glob.glob(str(run_dir / "*_conversations.json")):
         with open(log_file) as f:
             logs = json.load(f)
-        
+
         # Extract model_id from filename (e.g., "us_amazon_nova-micro-v1_0_conversations.json")
         model_label = Path(log_file).stem.replace("_conversations", "")
         model_id = model_label.replace("_", ".", 1).replace("_", ":", 1)  # Reverse the transformation
-        
+
         # Aggregate metrics across all test cases for this model
         total_turns = 0
         total_time = 0.0
         total_tokens = 0
         total_cost = 0.0
         turn_count = 0
-        
-        for case_name, case_data in logs.items():
+
+        for case_data in logs.values():
             # Single-turn cases
             if "elapsed_seconds" in case_data and "token_usage" in case_data:
                 total_time += case_data["elapsed_seconds"]
@@ -1117,7 +1123,7 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
                 total_tokens += usage.get("total_tokens", 0)
                 total_cost += case_data.get("cost_usd", 0.0)
                 turn_count += 1
-            
+
             # Multi-turn cases
             if "turn_metrics" in case_data:
                 for turn in case_data["turn_metrics"]:
@@ -1126,7 +1132,7 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
                     total_cost += turn["cost_usd"]
                     turn_count += 1
                 total_turns += case_data.get("turns", 0)
-        
+
         if turn_count > 0:
             aggregate[model_id] = {
                 "total_turns": turn_count,
@@ -1136,7 +1142,7 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
                 "total_cost_usd": total_cost,
                 "avg_cost_per_turn_usd": total_cost / turn_count,
             }
-    
+
     return aggregate
 
 
@@ -1300,7 +1306,7 @@ async def run_all_evaluations():
 
     # Calculate aggregate metrics from conversation logs
     aggregate_metrics = calculate_aggregate_metrics(run_dir)
-    
+
     # Save aggregate metrics
     metrics_file = run_dir / "aggregate_metrics.json"
     with open(metrics_file, "w") as f:
@@ -1323,7 +1329,7 @@ async def run_all_evaluations():
         conv_s = f"{conv:.2f}" if isinstance(conv, (int, float)) else "N/A"
         print(f"{model_id:<50} {out_s:>8} {traj_s:>8} {goal_s:>8} {conv_s:>8}")
     print(f"{'=' * 100}")
-    
+
     # Print cost and performance metrics
     print(f"\n{'=' * 100}")
     print("COST & PERFORMANCE METRICS")

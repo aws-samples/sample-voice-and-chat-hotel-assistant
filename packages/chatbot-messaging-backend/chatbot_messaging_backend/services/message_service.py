@@ -10,8 +10,6 @@ thin wrappers that handle HTTP concerns while delegating business logic to
 this service.
 """
 
-from typing import Optional
-
 from aws_lambda_powertools import Logger
 
 from ..models.message import Message, MessageStatus, create_message, generate_iso8601_timestamp
@@ -129,7 +127,7 @@ class MessageService:
         return stored_message
 
     def get_messages(
-        self, conversation_id: str, since_timestamp: Optional[str] = None, limit: int = 50
+        self, conversation_id: str, since_timestamp: str | None = None, limit: int = 50
     ) -> tuple[list[Message], bool]:
         """
         Get messages for a conversation with optional timestamp filtering.
@@ -205,7 +203,7 @@ class MessageService:
             )
             raise RuntimeError("Failed to retrieve messages") from e
 
-    def update_message_status(self, message_id: str, status: MessageStatus) -> Optional[Message]:
+    def update_message_status(self, message_id: str, status: MessageStatus) -> Message | None:
         """
         Update the status of an existing message.
 

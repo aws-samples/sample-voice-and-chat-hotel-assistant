@@ -4,9 +4,8 @@
 """Message data model and validation."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -221,15 +220,15 @@ def generate_iso8601_timestamp() -> str:
     Returns:
         Current UTC timestamp in ISO8601 format
     """
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def create_message(
     sender_id: str,
     recipient_id: str,
     content: str,
-    conversation_id: Optional[str] = None,
-    message_id: Optional[str] = None,
+    conversation_id: str | None = None,
+    message_id: str | None = None,
     status: MessageStatus = MessageStatus.SENT,
 ) -> Message:
     """Create a new message with generated timestamps and IDs.
