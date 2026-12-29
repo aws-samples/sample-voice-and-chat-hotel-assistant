@@ -591,7 +591,7 @@ class HotelPMSStack(Stack):
             self,
             id,
             # The CI roles may read only secrets named <stack name>/...
-            secret_name=f"{self.stack_name}/mcp-credentials",
+            secret_name=self.mcp_credentials_secret_name,
             secret_object_value={
                 "userPoolId": SecretValue.unsafe_plain_text(cognito_construct.user_pool.user_pool_id),
                 "clientId": SecretValue.unsafe_plain_text(cognito_construct.user_pool_client.user_pool_client_id),
@@ -690,6 +690,11 @@ class HotelPMSStack(Stack):
     def mcp_config_parameter(self) -> ssm.IStringParameter:
         """Get the MCP configuration SSM parameter."""
         return self._mcp_config_parameter
+
+    @property
+    def mcp_credentials_secret_name(self) -> str:
+        """Name of the MCP credentials secret; the CI roles may read only secrets named <stack name>/..."""
+        return f"{self.stack_name}/mcp-credentials"
 
     @property
     def mcp_credentials_secret(self) -> secretsmanager.ISecret:

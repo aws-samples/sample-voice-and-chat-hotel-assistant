@@ -35,7 +35,7 @@ def create_stacks(app: cdk.App, env: cdk.Environment | None = None) -> tuple[Hot
         env=env,
         # Pass MCP configuration from HotelPmsStack
         mcp_config_parameter=hotel_pms_stack.mcp_config_parameter.parameter_name,
-        mcp_secrets=[hotel_pms_stack.mcp_credentials_secret],
+        mcp_secret_names=[hotel_pms_stack.mcp_credentials_secret_name],
     )
 
     # Ensure proper stack dependencies

@@ -47,6 +47,9 @@ class BackendStack(Stack):
         construct_id: str,
         mcp_config_parameter: str = None,  # SSM parameter name for MCP configuration
         mcp_secrets: list = None,  # List of Secrets Manager secrets for MCP credentials
+        # Names of MCP credential secrets in another stack. Referencing them by name, not by a cross-stack
+        # export of the ARN, lets that stack replace a secret without an export update CloudFormation refuses.
+        mcp_secret_names: list[str] = None,
         messaging_topic: sns.ITopic = None,
         messaging_api_endpoint: str = None,
         messaging_client_secret: secretsmanager.ISecret = None,
@@ -56,6 +59,12 @@ class BackendStack(Stack):
         super().__init__(scope, construct_id, **kwargs)
 
         stack_name = Stack.of(self).stack_name
+
+        if mcp_secret_names:
+            mcp_secrets = [*(mcp_secrets or [])] + [
+                secretsmanager.Secret.from_secret_name_v2(self, f"MCPSecret{i}", name)
+                for i, name in enumerate(mcp_secret_names)
+            ]
 
         #######################
         ### DOCKER RESOURCES ##
@@ -236,7 +245,8 @@ class BackendStack(Stack):
 
             # Grant Secrets Manager access for all MCP secrets
             if mcp_secrets:
-                secret_arns = [secret.secret_arn for secret in mcp_secrets]
+                # A secret referenced by name has no full ARN; match the 6-character suffix Secrets Manager adds.
+                secret_arns = [secret.secret_full_arn or f"{secret.secret_arn}-??????" for secret in mcp_secrets]
                 agentcore_runtime.add_to_role_policy(
                     iam.PolicyStatement(
                         sid="MCPSecretsAccess",
