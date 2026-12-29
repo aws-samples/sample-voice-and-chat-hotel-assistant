@@ -42,6 +42,8 @@ def create_stacks(app: cdk.App, env: cdk.Environment | None = None) -> tuple[Hot
     backend_stack.add_dependency(hotel_pms_stack)
 
     branch_env.apply_env_tags(app)
+    if branch_env.is_branch_env():
+        cdk.Aspects.of(app).add(branch_env.OwnedLogGroups())
     cdk.Aspects.of(app).add(AwsSolutionsChecks())
     return hotel_pms_stack, backend_stack
 

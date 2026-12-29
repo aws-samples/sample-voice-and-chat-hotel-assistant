@@ -10,16 +10,10 @@ keywords = ["arn:aws", "account"]
 [[rules.allowlists]]
 description = "Test placeholder and AWS documentation example IDs"
 regexTarget = "secret"
-regexes = ['''^(000000000000|000000000001|111111111111|555555555555|123456789012)$''']
+regexes = ['''^(000000000000|000000000001|111111111111|555555555555|111122223333|123456789012)$''']
 
-# One narrow entry per finding: path AND value (or commit), never a path or a rule on its own.
-# The 2026-12-29 full-history scan of this repo found only the entry below.
-[[allowlists]]
-description = "Account ID in the WhatsApp message-buffer test fixture, as added by the initial release"
-condition = "AND"
-targetRules = ["aws-account-id"]
-commits = ["dfe1179d79346922ccdc95686420431ac1fcdade"]
-paths = ['''^packages/virtual-assistant/virtual-assistant-messaging-lambda/tests/test_message_buffer_handler_whatsapp\.py$''']
+# One narrow entry per fake secret: path AND value, never a path or a rule on its own.
+# The 2026-12-29 full-history scan of this repo (after the history rewrite) found nothing else to allowlist.
 
 [[allowlists]]
 description = "Fake AWS access key ID in the ai-review redaction test"

@@ -10,6 +10,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 
 import aws_cdk as cdk
@@ -100,6 +101,9 @@ def _physical_names(templates: dict) -> set[tuple[str, str, str]]:
         for key, value in resource.get("Properties", {}).items():
             if not (key.endswith("Name") or key == "Domain") or (rtype, key) in SHAREABLE_NAMES:
                 continue
+            rendered = json.dumps(value, sort_keys=True)
+            if isinstance(value, dict) and re.search(r'"Ref": "(?!AWS::)', rendered):
+                continue  # contains another resource's ID, so unique per environment
             if isinstance(value, str) or (isinstance(value, dict) and set(value) & {"Fn::Join", "Fn::Sub"}):
                 names.add((rtype, key, json.dumps(value, sort_keys=True)))
     return names
@@ -342,3 +346,27 @@ def test_few_lambda_permissions_per_api(demo):
             "AWS::Lambda::Permission", {"Properties": {"Principal": "apigateway.amazonaws.com"}}
         )
         assert 0 < len(permissions) <= 2, sorted(permissions)
+
+
+def test_branch_env_owns_lambda_and_api_log_groups(pr9001):
+    for _, template in pr9001.values():
+        functions = template.find_resources("AWS::Lambda::Function")
+        assert len(functions) > 3  # positive control
+        groups = template.find_resources("AWS::Logs::LogGroup")
+        for logical_id, function in functions.items():
+            ref = function["Properties"]["LoggingConfig"]["LogGroup"]["Ref"]
+            assert groups[ref]["DeletionPolicy"] == "Delete", logical_id
+        stages = template.find_resources("AWS::ApiGateway::Stage")
+        assert len(stages) == 1
+        for stage in stages.values():
+            name = json.dumps(
+                [g["Properties"].get("LogGroupName") for g in groups.values() if g["Properties"].get("LogGroupName")]
+            )
+            assert "API-Gateway-Execution-Logs_" in name
+            assert any(dep in groups and groups[dep]["DeletionPolicy"] == "Delete" for dep in stage["DependsOn"])
+
+
+def test_demo_adds_no_owned_log_groups(demo):
+    for _, template in demo.values():
+        assert template.find_resources("AWS::Lambda::Function")  # positive control
+        assert not [k for k in template.find_resources("AWS::Logs::LogGroup") if "OwnedLogGroup" in k]

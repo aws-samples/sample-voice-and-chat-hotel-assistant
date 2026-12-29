@@ -13,7 +13,11 @@ import hashlib
 import os
 import re
 
-from aws_cdk import RemovalPolicy, Stack, Tags, Token
+import jsii
+from aws_cdk import CfnResource, IAspect, RemovalPolicy, Stack, Tags, Token
+from aws_cdk import aws_apigateway as apigateway
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
 from constructs import IConstruct
 
 ENV_NAME_PATTERN = re.compile(r"^pr-(\d{1,7})$")
@@ -63,6 +67,42 @@ def cognito_domain_suffix(scope: IConstruct) -> str:
         else:
             salt = f"{stack.account}-{stack.region}"
     return hashlib.sha256(f"{stack.stack_name}-{salt}".encode()).hexdigest()[:8]
+
+
+@jsii.implements(IAspect)
+class OwnedLogGroups:
+    """Make the stack own the log groups that Lambda and API Gateway would otherwise create at run time.
+
+    Without this, every function leaves ``/aws/lambda/<name>`` and every stage with execution logging leaves
+    ``API-Gateway-Execution-Logs_<api id>/<stage>`` behind when the stack is deleted. Each function gets a
+    stack-owned log group through ``LoggingConfig.LogGroup``; each stage gets its execution log group created
+    under the name API Gateway uses, before the stage. Both are deleted with the stack.
+
+    shortcut: applied in branch environments only, so the demo's log groups and functions do not change; the
+    AgentCore Runtime log groups (``/aws/bedrock-agentcore/runtimes/<runtime name>-<id>-DEFAULT``) carry an ID
+    known only after creation, so teardown deletes them by prefix.
+    """
+
+    def visit(self, node: IConstruct) -> None:
+        if not isinstance(node, CfnResource) or node.node.try_find_child("OwnedLogGroup") is not None:
+            return
+        if node.cfn_resource_type == "AWS::Lambda::Function":
+            config = node.logging_config if isinstance(node, lambda_.CfnFunction) else None
+            if config is not None and getattr(config, "log_group", None):
+                return  # already logs to a group the stack owns
+            group = logs.CfnLogGroup(node, "OwnedLogGroup", retention_in_days=14)
+            node.add_property_override("LoggingConfig.LogGroup", group.ref)
+        elif node.cfn_resource_type == "AWS::ApiGateway::Stage" and isinstance(node, apigateway.CfnStage):
+            group = logs.CfnLogGroup(
+                node,
+                "OwnedLogGroup",
+                log_group_name=f"API-Gateway-Execution-Logs_{node.rest_api_id}/{node.stage_name}",
+                retention_in_days=14,
+            )
+        else:
+            return
+        group.apply_removal_policy(RemovalPolicy.DESTROY)
+        node.add_dependency(group)
 
 
 def apply_env_tags(scope: IConstruct) -> None:
