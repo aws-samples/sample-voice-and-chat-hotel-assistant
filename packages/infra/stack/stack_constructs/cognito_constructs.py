@@ -14,6 +14,8 @@ from aws_cdk import (
 from cdk_nag import NagPackSuppression, NagSuppressions
 from constructs import Construct
 
+from ..branch_env import branch_removal_policy
+
 
 class CognitoConstruct(Construct):
     """
@@ -44,6 +46,8 @@ class CognitoConstruct(Construct):
             ),
             feature_plan=cognito.FeaturePlan.PLUS,
             standard_threat_protection_mode=cognito.StandardThreatProtectionMode.FULL_FUNCTION,
+            # Branch environments delete the pool with the stack; otherwise CDK's default (RETAIN) applies.
+            removal_policy=branch_removal_policy(),
         )
 
         NagSuppressions.add_resource_suppressions(

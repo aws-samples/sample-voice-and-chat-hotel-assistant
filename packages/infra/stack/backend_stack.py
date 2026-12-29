@@ -30,9 +30,9 @@ from aws_cdk.aws_bedrock_agentcore_alpha import (
 from cdk_nag import NagPackSuppression, NagSuppressions
 from constructs import Construct
 
+from . import branch_env
 from .stack_constructs.agentcore_memory import AgentCoreMemory
 from .stack_constructs.agentcore_observability import AgentCoreObservability
-from .stack_constructs.ecr_constructs import ECRRepositoryConstruct
 from .stack_constructs.livekit_ecs_construct import LiveKitECSConstruct
 from .stack_constructs.message_buffering_construct import MessageBufferingConstruct
 from .stack_constructs.messaging_backend_construct import MessagingBackendConstruct
@@ -56,19 +56,6 @@ class BackendStack(Stack):
         super().__init__(scope, construct_id, **kwargs)
 
         stack_name = Stack.of(self).stack_name
-
-        #######################
-        ### ECR REPOSITORY ####
-        #######################
-
-        # Create ECR repository for virtual-assistant-chat container
-        virtual_assistant_ecr = ECRRepositoryConstruct(
-            self,
-            "VirtualAssistantECR",
-            repository_name="virtual-assistant-chat",
-            max_image_count=10,
-            untagged_image_expiry_days=1,
-        )
 
         #######################
         ### DOCKER RESOURCES ##
@@ -96,7 +83,7 @@ class BackendStack(Stack):
             self,
             "VirtualAssistantMemoryObservability",
             resource_arn=agentcore_memory.memory_arn,
-            resource_name="VirtualAssistantMemory",
+            resource_name=branch_env.prefixed("VirtualAssistantMemory"),
         )
 
         #######################
@@ -177,7 +164,8 @@ class BackendStack(Stack):
                 file="Dockerfile-chat",
                 platform=ecr_assets.Platform.LINUX_ARM64,
             ),
-            runtime_name="VirtualAssistantRuntime",
+            # Runtime names allow only letters, digits and "_".
+            runtime_name=branch_env.prefixed("VirtualAssistantRuntime", separator="_"),
             protocol_configuration=ProtocolType.HTTP,
             network_configuration=RuntimeNetworkConfiguration.using_public_network(),
             environment_variables=environment_variables,
@@ -189,7 +177,7 @@ class BackendStack(Stack):
             self,
             "VirtualAssistantObservability",
             resource_arn=agentcore_runtime.agent_runtime_arn,
-            resource_name="VirtualAssistantRuntime",
+            resource_name=branch_env.prefixed("VirtualAssistantRuntime"),
         )
 
         if bedrock_xacct_role:
@@ -375,6 +363,26 @@ class BackendStack(Stack):
                 )
             )
 
+            # Stable output names for tests and tools (the construct's own outputs carry its path in their IDs)
+            CfnOutput(
+                self,
+                "MessagingApiUrl",
+                value=messaging_backend.api.url,
+                description="Simulated messaging REST API URL",
+            )
+            CfnOutput(
+                self,
+                "MessagingUserPoolId",
+                value=messaging_backend.cognito.user_pool.user_pool_id,
+                description="Cognito user pool ID for messaging users",
+            )
+            CfnOutput(
+                self,
+                "MessagingUserPoolClientId",
+                value=messaging_backend.cognito.user_pool_client.user_pool_client_id,
+                description="Cognito app client ID for messaging users (no secret)",
+            )
+
             # Use messaging backend construct outputs for integration
             self._create_messaging_integration(
                 agentcore_runtime,
@@ -453,20 +461,6 @@ class BackendStack(Stack):
             "RegionName",
             value=self.region,
             export_name=f"{Stack.of(self).stack_name}RegionName",
-        )
-
-        CfnOutput(
-            self,
-            "VirtualAssistantECRRepositoryName",
-            value=virtual_assistant_ecr.repository_name,
-            description="ECR repository name for virtual-assistant-chat",
-        )
-
-        CfnOutput(
-            self,
-            "VirtualAssistantECRRepositoryURI",
-            value=virtual_assistant_ecr.repository_uri,
-            description="ECR repository URI for virtual-assistant-chat",
         )
 
         CfnOutput(

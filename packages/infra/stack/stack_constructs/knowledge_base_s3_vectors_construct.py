@@ -8,10 +8,12 @@ This construct creates a Bedrock Knowledge Base using native CloudFormation L1 c
 for cost-effective vector storage without requiring a separate vector database.
 """
 
-from aws_cdk import Names, Stack
+from aws_cdk import FileSystem, Names, Stack
 from aws_cdk import aws_bedrock as bedrock
 from aws_cdk import aws_iam as iam
+from aws_cdk import aws_s3_deployment as s3deploy
 from aws_cdk import aws_s3vectors as s3vectors
+from aws_cdk import custom_resources as cr
 from cdk_nag import NagSuppressions
 from constructs import Construct
 
@@ -270,6 +272,7 @@ class KnowledgeBase(Construct):
         construct_id: str,
         non_filterable_metadata_keys: list[str] | None = None,
         s3_prefix: str = "knowledge-base/",
+        documents_path: str | None = None,
         description: str = "Knowledge base using S3 Vectors for cost-effective document storage and retrieval",
         **kwargs,
     ):
@@ -285,6 +288,8 @@ class KnowledgeBase(Construct):
                                          Only specify keys here that should be stored but not filtered.
                                          Example: ["description", "raw_content"]
             s3_prefix: S3 prefix for document storage (default: "knowledge-base/")
+            documents_path: Local folder of documents (*.md and their *.metadata.json files), uploaded under
+                            s3_prefix on every deploy, followed by an ingestion job whenever its content changes
             description: Description for the knowledge base
             **kwargs: Additional keyword arguments
         """
@@ -337,6 +342,9 @@ class KnowledgeBase(Construct):
         # Grant Knowledge Base role access to document bucket
         self.document_bucket.grant_read(self.bedrock_kb.role)
 
+        if documents_path:
+            self._deploy_documents(documents_path, s3_prefix)
+
         # Add CDK Nag suppressions for IAM wildcard permissions on the document bucket access
         # This must be done after grant_read() creates the DefaultPolicy
         NagSuppressions.add_resource_suppressions(
@@ -350,6 +358,47 @@ class KnowledgeBase(Construct):
                 }
             ],
         )
+
+    def _deploy_documents(self, documents_path: str, s3_prefix: str) -> None:
+        """Upload the documents with the stack and start an ingestion job when they change."""
+        deployment = s3deploy.BucketDeployment(
+            self,
+            "DocumentsDeployment",
+            sources=[s3deploy.Source.asset(documents_path)],
+            destination_bucket=self.document_bucket,
+            destination_key_prefix=s3_prefix,
+        )
+
+        # The physical ID carries the documents' fingerprint, so a content change runs on_update and starts a
+        # new ingestion job. The job runs asynchronously; this resource does not wait for it to finish.
+        fingerprint = FileSystem.fingerprint(documents_path)
+        start_ingestion = cr.AwsSdkCall(
+            service="bedrock-agent",
+            action="StartIngestionJob",
+            parameters={
+                "knowledgeBaseId": self.knowledge_base_id,
+                "dataSourceId": self.data_source_id,
+                "description": f"Deployed documents {fingerprint[:12]}",
+            },
+            physical_resource_id=cr.PhysicalResourceId.of(f"ingestion-{fingerprint}"),
+        )
+        ingestion = cr.AwsCustomResource(
+            self,
+            "DocumentsIngestion",
+            on_create=start_ingestion,
+            on_update=start_ingestion,
+            policy=cr.AwsCustomResourcePolicy.from_statements(
+                [
+                    iam.PolicyStatement(
+                        actions=["bedrock:StartIngestionJob"],
+                        resources=[self.knowledge_base_arn],
+                    )
+                ]
+            ),
+            install_latest_aws_sdk=False,
+        )
+        ingestion.node.add_dependency(deployment)
+        ingestion.node.add_dependency(self.data_source)
 
     @property
     def bucket_name(self) -> str:

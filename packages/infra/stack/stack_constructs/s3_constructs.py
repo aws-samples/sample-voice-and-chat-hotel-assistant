@@ -11,23 +11,25 @@ from aws_cdk import (
 )
 from constructs import Construct
 
+from ..branch_env import is_branch_env
+
 
 class AccessLogsBucket(s3.Bucket):
     """Per-stack bucket for storing S3 access logs."""
 
-    _instances = {}  # Store instances per stack
-
     @classmethod
     def get_instance(cls, scope: Construct, construct_id: str = "AccessLogsBucket"):
         stack = Stack.of(scope)
-        stack_id = stack.stack_name
-
-        if stack_id not in cls._instances:
-            cls._instances[stack_id] = s3.Bucket(
+        existing = stack.node.try_find_child(construct_id)
+        if existing is None:
+            branch = is_branch_env()
+            existing = s3.Bucket(
                 stack,
                 construct_id,
                 versioned=True,
-                removal_policy=RemovalPolicy.RETAIN,  # Retain logs even if stack is destroyed
+                # Retain logs when the stack is destroyed, except in short-lived branch environments
+                removal_policy=RemovalPolicy.DESTROY if branch else RemovalPolicy.RETAIN,
+                auto_delete_objects=branch,
                 object_ownership=s3.ObjectOwnership.BUCKET_OWNER_PREFERRED,
                 block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
                 encryption=s3.BucketEncryption.S3_MANAGED,
@@ -39,7 +41,7 @@ class AccessLogsBucket(s3.Bucket):
                     ),
                 ],
             )
-        return cls._instances[stack_id]
+        return existing
 
 
 class PACEBucket(s3.Bucket):
