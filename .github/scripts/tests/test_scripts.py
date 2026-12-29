@@ -190,15 +190,26 @@ LOOKALIKE = stack(f"pr-7-{VA}-extra", env="pr-7", pr="7", age_days=400)
 
 
 class FakeAws:
-    def __init__(self, stacks, fail_wait=False):
+    def __init__(self, stacks, fail_wait=False, log_groups=(), logs_denied=False):
         self.stacks, self.calls, self.fail_wait = stacks, [], fail_wait
+        self.log_groups, self.logs_denied, self.gone = list(log_groups), logs_denied, set()
 
     def __call__(self, *args):
         self.calls.append(args)
+        if args[:2] == ("cloudformation", "delete-stack") and not self.fail_wait:
+            self.gone.add(args[args.index("--stack-name") + 1])
+        if args[0] == "logs" and self.logs_denied:
+            raise subprocess.CalledProcessError(254, "aws", stderr="An error occurred (AccessDeniedException)")
+        if args[:2] == ("logs", "describe-log-groups"):
+            prefix = args[args.index("--log-group-name-prefix") + 1]
+            return {"logGroups": [{"logGroupName": g} for g in self.log_groups if g.startswith(prefix)]}
+        if args[:2] == ("logs", "delete-log-group"):
+            self.log_groups.remove(args[args.index("--log-group-name") + 1])
+            return {}
         if args[:2] == ("cloudformation", "describe-stacks"):
             if "--stack-name" in args:  # like the CLI: one stack, or a ValidationError when it does not exist
                 name = args[args.index("--stack-name") + 1]
-                found = [s for s in self.stacks if s["StackName"] == name]
+                found = [s for s in self.stacks if s["StackName"] == name and name not in self.gone]
                 if not found:
                     raise subprocess.CalledProcessError(
                         254, "aws", stderr=f"An error occurred (ValidationError): Stack with id {name} does not exist"
@@ -211,7 +222,12 @@ class FakeAws:
 
     @property
     def mutating(self):
-        return [c for c in self.calls if c[:2] != ("cloudformation", "describe-stacks")]
+        reads = {("cloudformation", "describe-stacks"), ("logs", "describe-log-groups")}
+        return [c for c in self.calls if c[:2] not in reads]
+
+
+def deleted_log_groups(aws):
+    return [c[3] for c in aws.mutating if c[1] == "delete-log-group"]
 
 
 class ReapBase:
@@ -379,6 +395,79 @@ class ReapTests(ReapBase, unittest.TestCase):
         broke(("            return False\n        log(f\"reap: deleted {name}\")",
                "            continue\n        log(f\"reap: deleted {name}\")"),
               pr_env(1), [], fail_wait=True, check=lambda a: f"pr-1-{PMS}" in deleted(a))
+
+
+# Real leftovers seen after destroying pr-9001 and pr-9002, plus neighbours the cleanup must not touch.
+LEFTOVER_PR1 = [
+    f"/aws/lambda/pr-1-{PMS}-HotelPmsApiHandler22D02995-7K0zuK4Y9UOR",
+    "/aws/lambda/pr-1-VirtualAssistantS-AWS679f53fac002430cb0da5-fhMV3kH3c2u2",  # CloudFormation cut the stack name
+    f"/aws/lambda/pr-1-{VA}-delete-processed-messages",
+    "/aws/bedrock-agentcore/runtimes/pr1HotelPmsStack_HotelAssistantMCP_7AE130A5-3wqzn65rNI-DEFAULT",
+    "/aws/bedrock-agentcore/runtimes/pr_1_VirtualAssistantRuntime-POhaJSE6MY-DEFAULT",
+]
+NOT_PR1 = [
+    f"/aws/lambda/pr-12-{PMS}-HotelPmsApiHandler22D02995-AAAA",
+    "/aws/bedrock-agentcore/runtimes/pr12HotelPmsStack_HotelAssistantMCP_1-DEFAULT",
+    "/aws/bedrock-agentcore/runtimes/pr_12_VirtualAssistantRuntime-X-DEFAULT",
+    f"/aws/lambda/{PMS}-HotelPmsApiHandler22D02995-DEMO",  # the demo
+    "/aws/bedrock-agentcore/runtimes/HotelPmsStack_HotelAssistantMCP_1-DEFAULT",
+    "/aws/lambda/pr-1-other-app-handler",
+]
+
+
+class LeftoverLogGroupTests(ReapBase, unittest.TestCase):
+    def test_deleted_after_both_stacks_and_only_pr1(self):
+        rc, aws, log = self.go([*pr_env(1), *pr_env(12)], open_prs=[12], argv=["--armed"],
+                               log_groups=LEFTOVER_PR1 + NOT_PR1)
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(sorted(deleted_log_groups(aws)), sorted(LEFTOVER_PR1))
+        last_stack = max(i for i, c in enumerate(aws.mutating) if c[1] == "delete-stack")
+        first_group = min(i for i, c in enumerate(aws.mutating) if c[1] == "delete-log-group")
+        self.assertLess(last_stack, first_group)  # only after both stacks are gone
+
+    def test_pr_flag_cleans_too(self):
+        rc, aws, _ = self.go(pr_env(1), [], argv=["--armed", "--pr", "1"], log_groups=LEFTOVER_PR1 + NOT_PR1)
+        self.assertEqual((rc, sorted(deleted_log_groups(aws))), (0, sorted(LEFTOVER_PR1)))
+
+    def test_kept_when_a_stack_delete_fails(self):
+        rc, aws, _ = self.go(pr_env(1), [], argv=["--armed"], fail_wait=True, log_groups=LEFTOVER_PR1)
+        self.assertEqual((rc, deleted_log_groups(aws)), (1, []))
+        self.assertNotIn(("logs", "describe-log-groups"), [c[:2] for c in aws.calls])
+
+    def test_plan_only_touches_no_log_group(self):
+        _, aws, _ = self.go(pr_env(1), [], log_groups=LEFTOVER_PR1)
+        self.assertEqual(aws.mutating, [])
+
+    def test_missing_permission_is_a_warning(self):
+        rc, aws, log = self.go(pr_env(1), [], argv=["--armed"], logs_denied=True, log_groups=LEFTOVER_PR1)
+        self.assertEqual(rc, 0, log)
+        self.assertEqual(deleted(aws), [f"pr-1-{VA}", f"pr-1-{PMS}"])
+        self.assertIn("WARNING could not delete the log groups of pr-1", log)
+
+    def test_prefixes_end_in_a_non_digit(self):
+        for prefix in reap.log_group_prefixes(1):
+            self.assertFalse(prefix[-1].isdigit(), prefix)
+            self.assertIn("1", prefix)
+
+    def test_recheck_mutation(self):
+        # without the startswith re-check, a listing that returns another environment's group would delete it
+        m = mutant("reap.py", "if name.startswith(prefix):", "if True:")
+
+        class Sloppy(FakeAws):
+            def __call__(self, *args):
+                if args[:2] == ("logs", "describe-log-groups"):
+                    self.calls.append(args)
+                    return {"logGroups": [{"logGroupName": g} for g in self.log_groups]}
+                return super().__call__(*args)
+
+        for mod, expected in ((reap, sorted(LEFTOVER_PR1)), (m, None)):
+            aws, logs = Sloppy(pr_env(1), log_groups=LEFTOVER_PR1 + NOT_PR1), []
+            mod.main(["--repo", REPO, "--armed", "--pr", "1"], aws=aws, prs=lambda r: set(), now=NOW, log=logs.append)
+            got = sorted(set(deleted_log_groups(aws)))
+            if expected is not None:
+                self.assertEqual(got, expected)
+            else:
+                self.assertTrue(set(NOT_PR1) & set(got))  # the mutant deletes a neighbour, so the check matters
 
 
 class LateLogsAws(FakeAws):

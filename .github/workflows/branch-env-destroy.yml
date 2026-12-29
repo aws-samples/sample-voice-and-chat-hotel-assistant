@@ -83,6 +83,7 @@ jobs:
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
           mask-aws-account-id: true
       # reap.py --pr keeps an open PR's environment and deletes both stacks only when the round-trip tag
-      # guard passes for each.
+      # guard passes for each. Then it deletes the log groups Lambda and AgentCore left behind under the
+      # environment's own prefixes; without the logs permissions that is a warning, not a failure.
       - name: Destroy the environment
         run: python3 .github/scripts/reap.py --armed --pr "$PR" --repo "$GITHUB_REPOSITORY"
