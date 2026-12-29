@@ -27,7 +27,7 @@ class TestCognitoMcpClient:
     @pytest.fixture
     def mock_cognito_auth(self):
         """Mock CognitoAuth instance."""
-        with patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth_class:
+        with patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth_class:
             mock_auth_instance = MagicMock()
             mock_auth_class.return_value = mock_auth_instance
             yield mock_auth_instance
@@ -35,7 +35,7 @@ class TestCognitoMcpClient:
     @pytest.fixture
     def mock_streamablehttp_client(self):
         """Mock streamablehttp_client function."""
-        with patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client:
+        with patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client:
             # Create mock streams and callback
             mock_read_stream = AsyncMock()
             mock_write_stream = AsyncMock()
@@ -167,7 +167,7 @@ class TestCognitoMcpClient:
             region="us-east-1",
         )
 
-        with patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth_class:
+        with patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth_class:
             mock_auth_class.side_effect = auth_error
 
             with pytest.raises(CognitoAuthError) as exc_info:
@@ -187,7 +187,7 @@ class TestCognitoMcpClient:
         # Mock streamablehttp_client to raise an exception
         original_error = ValueError("Connection failed")
 
-        with patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client:
+        with patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client:
             mock_client.side_effect = original_error
 
             with pytest.raises(CognitoMCPClientError) as exc_info:
@@ -210,7 +210,7 @@ class TestCognitoMcpClient:
 
     def test_returns_streamablehttp_client_context_manager(self, mock_cognito_auth):
         """Test that the function returns the streamablehttp_client context manager directly."""
-        with patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client:
+        with patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client:
             mock_context_manager = MagicMock()
             mock_client.return_value = mock_context_manager
 
@@ -287,7 +287,7 @@ class TestCognitoMcpClient:
         # Mock CognitoAuth to raise a general exception
         original_error = RuntimeError("Unexpected error")
 
-        with patch("hotel_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth_class:
+        with patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth_class:
             mock_auth_class.side_effect = original_error
 
             with pytest.raises(CognitoMCPClientError) as exc_info:
