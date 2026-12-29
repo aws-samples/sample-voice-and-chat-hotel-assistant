@@ -147,6 +147,18 @@ def test_demo_keeps_fixed_names(demo):
         template.has_resource_properties("AWS::Logs::DeliverySource", {"Name": f"{name}-logs-source"})
 
 
+def test_delivery_names_fit_with_longest_env_name():
+    # CloudWatch Logs delivery source and destination names allow 60 characters.
+    templates = synth("pr-9999999")
+    names = [
+        resource["Properties"]["Name"]
+        for _, rtype, resource in _resources(templates)
+        if rtype in ("AWS::Logs::DeliverySource", "AWS::Logs::DeliveryDestination")
+    ]
+    assert len(names) == 16  # positive control: 4 resources x logs/traces x source/destination
+    assert max(len(name) for name in names) <= 60, names
+
+
 def test_branch_env_names(pr9001):
     _, pms = pr9001["pms"]
     _, va = pr9001["va"]

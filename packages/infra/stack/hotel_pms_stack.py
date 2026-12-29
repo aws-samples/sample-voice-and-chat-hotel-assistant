@@ -247,7 +247,11 @@ class HotelPMSStack(Stack):
             self,
             "HotelAssistantMCPObservability",
             resource_arn=self.mcp_server.runtime_arn,
-            resource_name=self.mcp_server.runtime_name,
+            # The runtime name is up to 47 characters, too long under a pr-<n>- prefix for the 60-character
+            # delivery names, so branch environments use a shorter name.
+            resource_name=branch_env.prefixed("HotelAssistantMCP")
+            if branch_env.is_branch_env()
+            else self.mcp_server.runtime_name,
         )
 
         # Create single shared Secrets Manager secret for MCP credentials
