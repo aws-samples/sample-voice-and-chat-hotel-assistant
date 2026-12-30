@@ -5,8 +5,9 @@
 A new version is taken only once it is DAYS old, but a version already in a lockfile is always kept, even when it
 is younger (a security update merged this week must not be undone). Both package managers need help with the
 second part:
-  - pnpm 12 fails the whole update when a locked entry is younger than minimumReleaseAge, so every locked
-    name@version goes into minimumReleaseAgeExclude.
+  - pnpm 10 (10.34, measured) downgrades a locked entry that is younger than minimumReleaseAge, so every locked
+    name@version goes into minimumReleaseAgeExclude (one "name@a || b" entry per name). pnpm 10 reads its global settings from the ini file
+    $XDG_CONFIG_HOME/pnpm/rc, not config.yaml, so pnpm-config prints that format.
   - uv's --exclude-newer also applies to locked versions and would downgrade them, so a package whose locked
     version is younger than the cutoff gets --exclude-newer-package up to that version's upload time. That
     exemption covers the whole package, so uv-verify then fails the update if any version that was not locked
@@ -17,7 +18,7 @@ other option), so the committed lockfile carries no cooldown setting for later `
 Reads lockfiles only (stdlib); runs no package code.
 
 usage:
-  deps-cooldown.py pnpm-config  --lock pnpm-lock.yaml --days N             prints a pnpm config.yaml
+  deps-cooldown.py pnpm-config  --lock pnpm-lock.yaml --days N             prints a pnpm rc (ini) file
   deps-cooldown.py uv-args      --lock uv.lock --cutoff 2026-01-01T00:00:00Z  prints one uv argument per line
   deps-cooldown.py uv-verify    --lock uv.lock --before old.lock --cutoff T  exit 1 if a new version is too young
   deps-cooldown.py strip-uv-options --lock uv.lock                         rewrites the file in place
@@ -25,7 +26,6 @@ usage:
 
 import argparse
 import datetime as dt
-import json
 import re
 import sys
 import tomllib
@@ -36,18 +36,22 @@ PNPM_KEY = re.compile(r"^  '?((?:@[^@/\s']+/)?[^@\s']+)@(\d[^:'\s(]*)")
 
 
 def pnpm_config(lock_text: str, days: int) -> str:
-    """config.yaml that sets the cooldown and exempts every name@version already in the lockfile."""
-    entries, section = [], None
+    """pnpm 10 global rc (ini) that sets the cooldown and exempts every name@version already in the lockfile."""
+    versions: dict[str, list[str]] = {}
+    section = None
     for line in lock_text.splitlines():
         if line and not line[0].isspace():
             section = line.rstrip().rstrip(":")
             continue
         if section == "packages" and (m := PNPM_KEY.match(line)):
-            entry = f"{m[1]}@{m[2]}"
-            if entry not in entries:
-                entries.append(entry)
-    lines = [f"minimumReleaseAge: {days * 24 * 60}", "minimumReleaseAgeExclude:"]
-    lines += [f"  - {json.dumps(e)}" for e in entries]  # JSON strings are valid YAML scalars
+            locked = versions.setdefault(m[1], [])
+            if m[2] not in locked:
+                locked.append(m[2])
+    # pnpm 10 applies only the first exclude entry that names a package (measured: with name@1.0.1 listed before
+    # name@1.0.2, a locked 1.0.2 is downgraded), so all locked versions of a name go in one "a || b" entry.
+    # npm package names and versions hold no ini metacharacters (= ; # [ quotes), so values need no quoting.
+    lines = [f"minimum-release-age={days * 24 * 60}"]
+    lines += [f"minimum-release-age-exclude[]={name}@{' || '.join(vs)}" for name, vs in versions.items()]
     return "\n".join(lines) + "\n"
 
 
