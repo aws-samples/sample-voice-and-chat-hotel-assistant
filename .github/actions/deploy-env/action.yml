@@ -95,6 +95,24 @@ runs:
         aws-region: ${{ inputs.region }}
         mask-aws-account-id: true
 
+    # The Dockerfiles pull their base images from public.ecr.aws. Anonymous pulls from the shared GitHub runners
+    # hit Amazon ECR Public's data limit (HTTP 429 "Data limit exceeded"); logged-in pulls use the account's own
+    # quota. ECR Public issues its tokens only in us-east-1, whatever the deploy region. A role provisioned before
+    # this step existed lacks the two permissions (documentation/cicd-roles.md): it gets a warning and pulls
+    # anonymously, as before; any other failure stops the deploy.
+    - name: Log Docker in to Amazon ECR Public
+      shell: bash
+      run: |
+        if ! token=$(aws ecr-public get-login-password --region us-east-1 2>"$RUNNER_TEMP/ecr-public.err"); then
+          if grep -q AccessDenied "$RUNNER_TEMP/ecr-public.err"; then
+            echo "::warning::The deploy role cannot get an Amazon ECR Public token; base images are pulled anonymously and may hit its data limit. Add the permissions in documentation/cicd-roles.md."
+            exit 0
+          fi
+          cat "$RUNNER_TEMP/ecr-public.err" >&2
+          exit 1
+        fi
+        docker login --username AWS --password-stdin public.ecr.aws <<<"$token"
+
     - name: Refuse a new branch environment at capacity
       if: inputs.pr != ''
       shell: bash
