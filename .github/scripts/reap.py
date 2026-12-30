@@ -16,13 +16,14 @@ Safety model, ported from the FdA reap-orphan-envs.sh:
   - REAP_MAX (default 5): more candidate environments than that means the listing is wrong, so act on nothing.
   - REAP_PER_RUN (default 2): at most that many environments are deleted per run, the rest wait for the next run.
     Two serial stack deletes take a while, and the role session lasts one hour.
-  - after both stacks are gone, the log groups Lambda and the AgentCore runtimes created outside the stacks are
-    deleted by prefixes built from the environment number and the stack names (log_group_prefixes). A failure
+  - after both stacks are gone, the log groups Lambda and the AgentCore runtimes created outside the stacks, and the
+    stack-named ones custom-resource providers recreate during the delete, are deleted by prefixes built from the environment number and the stack names (log_group_prefixes). A failure
     there, such as a missing logs permission, is a warning: the stacks are already gone.
 
 usage: reap.py [--armed | --plan-only] [--ttl-days N] [--repo OWNER/NAME] [--pr N]
        --pr N considers only the two stacks of pr-N (teardown after PR close), with the same guards; it still
-       refuses when PR N is open.
+       refuses when PR N is open. Armed, for a closed PR whose stacks are already gone, it deletes only the
+       environment's leftover log groups.
        reads GH_TOKEN and AWS credentials from the environment (aws CLI), GITHUB_REPOSITORY as default repo.
 exit:  0 ok; 1 guard refusal or a failed deletion; 2 usage
 """
@@ -219,13 +220,18 @@ LOG_GROUP_GRANTS = (
     "/aws/bedrock-agentcore/runtimes/pr*HotelPmsStack_*",
     "/aws/bedrock-agentcore/runtimes/pr_*_VirtualAssistantRuntime-*",
     "/aws/vendedlogs/bedrock-agentcore/pr-*",
+    "pr-*-HotelPmsStack-*",
+    "pr-*-VirtualAssistantStack-*",
 )
 
 
 def log_group_prefixes(n: int) -> list[str]:
     """Prefixes of the log groups that environment pr-<n> leaves behind after both stacks are deleted.
 
-    Lambda and the AgentCore runtimes create these at run time, outside the stacks. The runtime names come from the
+    Lambda and the AgentCore runtimes create most of these at run time, outside the stacks. The pr-<n>-<Stack>-...
+    groups are the stacks' own (OwnedLogGroup, no /aws/ prefix): the CDK custom-resource providers (BucketDeployment,
+    S3 auto-delete-objects, AwsCustomResource) write to them again while their delete handlers run, after
+    CloudFormation removed them, so they come back once the stack is gone. The runtime names come from the
     stack names with the dashes dropped (pr<n>HotelPmsStack_...) or replaced by underscores
     (pr_<n>_VirtualAssistantRuntime-...). Each prefix ends in a non-digit, so pr-1 never matches pr-12.
     shortcut: CloudFormation cuts some generated function names to pr-<n>-VirtualAssistantS-..., which these
@@ -236,6 +242,7 @@ def log_group_prefixes(n: int) -> list[str]:
         f"/aws/bedrock-agentcore/runtimes/pr{n}HotelPmsStack_",
         f"/aws/bedrock-agentcore/runtimes/pr_{n}_VirtualAssistantRuntime-",
         f"/aws/vendedlogs/bedrock-agentcore/pr-{n}-",
+        *(f"pr-{n}-{suffix}-" for suffix in STACKS),
     ]
 
 
@@ -243,8 +250,8 @@ def clean_log_groups(n: int, aws=run_aws, log=print) -> None:
     """Delete the leftover log groups of pr-<n>. Called only after both stacks are gone.
 
     Never fails the run: the stacks, which are what cost money, are already deleted, and the deploy role may lack a
-    logs permission. Each failure is logged as a warning and the rest still go; the next destroy or reaper run does
-    not retry them, because the environment has no stack left.
+    logs permission. Each failure is logged as a warning and the rest still go; the reaper does not retry them,
+    because the environment has no stack left; an armed `--pr N` rerun for a closed PR does.
     """
     for prefix in log_group_prefixes(n):
         try:
@@ -295,7 +302,13 @@ def main(argv=None, aws=run_aws, prs=open_pr_numbers, now=None, log=print, sleep
             return 2
         stacks = [s for name in env_stacks(args.pr) for s in describe_stack(name, aws) if s["StackName"] == name]
         if not stacks:
-            log(f"reap: no stack for PR {args.pr}; nothing to do")
+            # A rerun after both stacks are gone still clears the log groups left behind (including ones written
+            # after the first cleanup), but only armed and only for a closed PR.
+            if not armed or args.pr in prs(args.repo):
+                log(f"reap: no stack for PR {args.pr}; nothing to do")
+                return 0
+            log(f"reap: no stack for PR {args.pr}; deleting its leftover log groups")
+            clean_log_groups(args.pr, aws, log)
             return 0
     else:
         stacks = list_stacks(aws)

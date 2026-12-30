@@ -405,6 +405,10 @@ LEFTOVER_PR1 = [
     "/aws/vendedlogs/bedrock-agentcore/pr-1-HotelAssistantMCP",
     "/aws/bedrock-agentcore/runtimes/pr1HotelPmsStack_HotelAssistantMCP_7AE130A5-3wqzn65rNI-DEFAULT",
     "/aws/bedrock-agentcore/runtimes/pr_1_VirtualAssistantRuntime-POhaJSE6MY-DEFAULT",
+    # recreated by the custom-resource providers during the stack delete (seen on pr-83 and pr-87)
+    f"pr-1-{PMS}-CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756COwnedLogGroupC70E1B9F-X7OebtXB4byg",
+    f"pr-1-{PMS}-CustomS3AutoDeleteObjectsCustomResourceProviderHandlerOwnedLogGroupA9A85E86-uf4JGBmIBz8M",
+    f"pr-1-{VA}-AWS679f53fac002430cb0da5b7982bd2287OwnedLogGroup90DD8AD0-fIQSBrJ9AFCH",
 ]
 NOT_PR1 = [
     f"/aws/lambda/pr-12-{PMS}-HotelPmsApiHandler22D02995-AAAA",
@@ -416,6 +420,11 @@ NOT_PR1 = [
     # cut by CloudFormation, outside the role's grant: left alone (see log_group_prefixes)
     "/aws/lambda/pr-1-VirtualAssistantS-AWS679f53fac002430cb0da5-fhMV3kH3c2u2",
     "/aws/vendedlogs/bedrock-agentcore/pr-12-HotelAssistantMCP",
+    f"pr-12-{PMS}-CustomS3AutoDeleteObjectsCustomResourceProviderHandlerOwnedLogGroupA9A85E86-AAAA",
+    f"pr-12-{VA}-AWS679f53fac002430cb0da5b7982bd2287OwnedLogGroup90DD8AD0-AAAA",
+    f"{PMS}-CustomS3AutoDeleteObjectsCustomResourceProviderHandlerOwnedLogGroupA9A85E86-DEMO",  # the demo
+    f"{VA}-AWS679f53fac002430cb0da5b7982bd2287OwnedLogGroup90DD8AD0-DEMO",  # the demo
+    "pr-1-OtherStack-SomethingOwnedLogGroup-AAAA",
 ]
 
 
@@ -447,6 +456,19 @@ class LeftoverLogGroupTests(ReapBase, unittest.TestCase):
         self.assertEqual(rc, 0, log)
         self.assertEqual(deleted(aws), [f"pr-1-{VA}", f"pr-1-{PMS}"])
         self.assertIn("WARNING could not list the log groups under /aws/lambda/pr-1-", log)
+
+    def test_rerun_after_stacks_are_gone_cleans_only_this_env(self):
+        rc, aws, log = self.go([*DEMO], [], argv=["--armed", "--pr", "1"], log_groups=LEFTOVER_PR1 + NOT_PR1)
+        self.assertEqual((rc, sorted(deleted_log_groups(aws))), (0, sorted(LEFTOVER_PR1)), log)
+        self.assertNotIn("delete-stack", [c[1] for c in aws.mutating])
+
+    def test_rerun_leaves_an_open_prs_log_groups_alone(self):
+        rc, aws, _ = self.go([], [1], argv=["--armed", "--pr", "1"], log_groups=LEFTOVER_PR1)
+        self.assertEqual((rc, aws.mutating), (0, []))
+
+    def test_rerun_plan_only_touches_no_log_group(self):
+        rc, aws, _ = self.go([], [], argv=["--pr", "1"], log_groups=LEFTOVER_PR1)
+        self.assertEqual((rc, aws.mutating), (0, []))
 
     def test_prefixes_stay_inside_the_role_grant(self):
         for n in (1, 9999999):
