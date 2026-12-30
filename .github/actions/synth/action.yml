@@ -40,8 +40,12 @@ runs:
       id: synth
       shell: bash
       working-directory: ${{ inputs.source }}
+      # The synth target's dependencies run package tests that create boto3 clients at import, so they need a
+      # Region even without credentials (PR Build sets the same two at job level).
       env:
         CDK_DEFAULT_REGION: us-east-1
+        AWS_REGION: us-east-1
+        AWS_DEFAULT_REGION: us-east-1
       run: |
         unset BRANCH # the demo stacks have no branch prefix
         pnpm exec nx run infra:synth --output-style=stream
