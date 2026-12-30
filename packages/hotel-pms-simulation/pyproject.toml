@@ -27,7 +27,7 @@ dependencies = [
     "pg8000>=1.31.4",
     "scramp>=1.4.5",
     "fastmcp>=2.14.2",
-    "mcp>=1.3.2",
+    "mcp>=1.3.2,<2",  # mcp 2 removed mcp.server.FastMCP and streamablehttp_client
     "httpx>=0.28.1",
 ]
 

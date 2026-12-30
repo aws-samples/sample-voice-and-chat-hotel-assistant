@@ -4,13 +4,13 @@
 """Shared messaging models for hotel assistant components."""
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class MessageStatus(str, Enum):
+class MessageStatus(StrEnum):
     """Valid message status values - matches chatbot-messaging-backend."""
 
     SENT = "sent"

@@ -47,6 +47,17 @@ class AgentCoreRuntimeUrl(Construct):
             url_fn.role,
             [{"id": "AwsSolutions-IAM4", "reason": "Lambda uses AWS managed policy for CloudWatch logs"}],
         )
+        NagSuppressions.add_resource_suppressions_by_path(
+            stack,
+            f"/{stack.stack_name}/SingletonLambdaagentcoreruntimeurl/Resource",
+            [
+                {
+                    "id": "AwsSolutions-L1",
+                    "reason": "Python 3.14 like the other Lambda functions in this project; moving them all to "
+                    "a newer runtime is a separate change.",
+                }
+            ],
+        )
 
         # Custom resource to get URL-encoded runtime URL
         provider = cr.Provider(self, "Provider", on_event_handler=url_fn)

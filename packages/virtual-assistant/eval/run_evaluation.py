@@ -29,7 +29,7 @@ import logging
 import re
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
@@ -1275,7 +1275,7 @@ async def run_all_evaluations():
     # Pre-load config and system prompt so parallel workers reuse cached values
     await init_shared_config(cfn_outputs)
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     run_dir = RESULTS_DIR / timestamp
     run_dir.mkdir(parents=True, exist_ok=True)
 
