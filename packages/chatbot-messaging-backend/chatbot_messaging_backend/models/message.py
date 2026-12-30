@@ -5,12 +5,12 @@
 
 import uuid
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, field_validator
 
 
-class MessageStatus(str, Enum):
+class MessageStatus(StrEnum):
     """Valid message status values."""
 
     SENT = "sent"
