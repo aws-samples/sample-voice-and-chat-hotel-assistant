@@ -49,8 +49,10 @@ jobs:
           [ "$push" = true ] \
             || { echo "::error::The DEPS_UPDATE_TOKEN user has no write permission on $GITHUB_REPOSITORY."; exit 1; }
 
+      # main's tip when the job runs, not the triggering commit: a rerun or a queued run must resolve current manifests
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/heads/main
           persist-credentials: false
 
       # An open update PR may hold a fix in progress; a new one would compete with it. Only same-repository PRs
