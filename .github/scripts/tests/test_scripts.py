@@ -457,6 +457,19 @@ class LeftoverLogGroupTests(ReapBase, unittest.TestCase):
         self.assertEqual(deleted(aws), [f"pr-1-{VA}", f"pr-1-{PMS}"])
         self.assertIn("WARNING could not list the log groups under /aws/lambda/pr-1-", log)
 
+    def test_rerun_after_stacks_are_gone_cleans_only_this_env(self):
+        rc, aws, log = self.go([*DEMO], [], argv=["--armed", "--pr", "1"], log_groups=LEFTOVER_PR1 + NOT_PR1)
+        self.assertEqual((rc, sorted(deleted_log_groups(aws))), (0, sorted(LEFTOVER_PR1)), log)
+        self.assertNotIn("delete-stack", [c[1] for c in aws.mutating])
+
+    def test_rerun_leaves_an_open_prs_log_groups_alone(self):
+        rc, aws, _ = self.go([], [1], argv=["--armed", "--pr", "1"], log_groups=LEFTOVER_PR1)
+        self.assertEqual((rc, aws.mutating), (0, []))
+
+    def test_rerun_plan_only_touches_no_log_group(self):
+        rc, aws, _ = self.go([], [], argv=["--pr", "1"], log_groups=LEFTOVER_PR1)
+        self.assertEqual((rc, aws.mutating), (0, []))
+
     def test_prefixes_stay_inside_the_role_grant(self):
         for n in (1, 9999999):
             for prefix in reap.log_group_prefixes(n):
