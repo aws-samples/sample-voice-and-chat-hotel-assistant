@@ -405,6 +405,10 @@ LEFTOVER_PR1 = [
     "/aws/vendedlogs/bedrock-agentcore/pr-1-HotelAssistantMCP",
     "/aws/bedrock-agentcore/runtimes/pr1HotelPmsStack_HotelAssistantMCP_7AE130A5-3wqzn65rNI-DEFAULT",
     "/aws/bedrock-agentcore/runtimes/pr_1_VirtualAssistantRuntime-POhaJSE6MY-DEFAULT",
+    # recreated by the custom-resource providers during the stack delete (seen on pr-83 and pr-87)
+    f"pr-1-{PMS}-CustomCDKBucketDeployment8693BB64968944B69AAFB0CC9EB8756COwnedLogGroupC70E1B9F-X7OebtXB4byg",
+    f"pr-1-{PMS}-CustomS3AutoDeleteObjectsCustomResourceProviderHandlerOwnedLogGroupA9A85E86-uf4JGBmIBz8M",
+    f"pr-1-{VA}-AWS679f53fac002430cb0da5b7982bd2287OwnedLogGroup90DD8AD0-fIQSBrJ9AFCH",
 ]
 NOT_PR1 = [
     f"/aws/lambda/pr-12-{PMS}-HotelPmsApiHandler22D02995-AAAA",
@@ -416,6 +420,11 @@ NOT_PR1 = [
     # cut by CloudFormation, outside the role's grant: left alone (see log_group_prefixes)
     "/aws/lambda/pr-1-VirtualAssistantS-AWS679f53fac002430cb0da5-fhMV3kH3c2u2",
     "/aws/vendedlogs/bedrock-agentcore/pr-12-HotelAssistantMCP",
+    f"pr-12-{PMS}-CustomS3AutoDeleteObjectsCustomResourceProviderHandlerOwnedLogGroupA9A85E86-AAAA",
+    f"pr-12-{VA}-AWS679f53fac002430cb0da5b7982bd2287OwnedLogGroup90DD8AD0-AAAA",
+    f"{PMS}-CustomS3AutoDeleteObjectsCustomResourceProviderHandlerOwnedLogGroupA9A85E86-DEMO",  # the demo
+    f"{VA}-AWS679f53fac002430cb0da5b7982bd2287OwnedLogGroup90DD8AD0-DEMO",  # the demo
+    "pr-1-OtherStack-SomethingOwnedLogGroup-AAAA",
 ]
 
 

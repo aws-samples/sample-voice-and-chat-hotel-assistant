@@ -16,8 +16,8 @@ Safety model, ported from the FdA reap-orphan-envs.sh:
   - REAP_MAX (default 5): more candidate environments than that means the listing is wrong, so act on nothing.
   - REAP_PER_RUN (default 2): at most that many environments are deleted per run, the rest wait for the next run.
     Two serial stack deletes take a while, and the role session lasts one hour.
-  - after both stacks are gone, the log groups Lambda and the AgentCore runtimes created outside the stacks are
-    deleted by prefixes built from the environment number and the stack names (log_group_prefixes). A failure
+  - after both stacks are gone, the log groups Lambda and the AgentCore runtimes created outside the stacks, and the
+    stack-named ones custom-resource providers recreate during the delete, are deleted by prefixes built from the environment number and the stack names (log_group_prefixes). A failure
     there, such as a missing logs permission, is a warning: the stacks are already gone.
 
 usage: reap.py [--armed | --plan-only] [--ttl-days N] [--repo OWNER/NAME] [--pr N]
@@ -219,13 +219,18 @@ LOG_GROUP_GRANTS = (
     "/aws/bedrock-agentcore/runtimes/pr*HotelPmsStack_*",
     "/aws/bedrock-agentcore/runtimes/pr_*_VirtualAssistantRuntime-*",
     "/aws/vendedlogs/bedrock-agentcore/pr-*",
+    "pr-*-HotelPmsStack-*",
+    "pr-*-VirtualAssistantStack-*",
 )
 
 
 def log_group_prefixes(n: int) -> list[str]:
     """Prefixes of the log groups that environment pr-<n> leaves behind after both stacks are deleted.
 
-    Lambda and the AgentCore runtimes create these at run time, outside the stacks. The runtime names come from the
+    Lambda and the AgentCore runtimes create most of these at run time, outside the stacks. The pr-<n>-<Stack>-...
+    groups are the stacks' own (OwnedLogGroup, no /aws/ prefix): the CDK custom-resource providers (BucketDeployment,
+    S3 auto-delete-objects, AwsCustomResource) write to them again while their delete handlers run, after
+    CloudFormation removed them, so they come back once the stack is gone. The runtime names come from the
     stack names with the dashes dropped (pr<n>HotelPmsStack_...) or replaced by underscores
     (pr_<n>_VirtualAssistantRuntime-...). Each prefix ends in a non-digit, so pr-1 never matches pr-12.
     shortcut: CloudFormation cuts some generated function names to pr-<n>-VirtualAssistantS-..., which these
@@ -236,6 +241,7 @@ def log_group_prefixes(n: int) -> list[str]:
         f"/aws/bedrock-agentcore/runtimes/pr{n}HotelPmsStack_",
         f"/aws/bedrock-agentcore/runtimes/pr_{n}_VirtualAssistantRuntime-",
         f"/aws/vendedlogs/bedrock-agentcore/pr-{n}-",
+        *(f"pr-{n}-{suffix}-" for suffix in STACKS),
     ]
 
 
