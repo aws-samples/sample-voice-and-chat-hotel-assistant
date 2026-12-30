@@ -101,6 +101,10 @@ Both roles, each scoped to its own stacks (demo: `HotelPmsStack` and
   tag is one of the role's stacks, for the e2e test user.
 - `secretsmanager:GetSecretValue` on secrets named `<stack>/*` for the role's
   stacks.
+- `ecr-public:GetAuthorizationToken` and `sts:GetServiceBearerToken` on `*`
+  (neither supports resource scoping), so the deploy logs Docker in to
+  `public.ecr.aws` before it builds the images. Anonymous pulls from GitHub's
+  runners hit Amazon ECR Public's data limit.
 
 The branch role can also tear environments down:
 

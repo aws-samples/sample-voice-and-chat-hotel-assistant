@@ -95,6 +95,13 @@ runs:
         aws-region: ${{ inputs.region }}
         mask-aws-account-id: true
 
+    # The Dockerfiles pull their base images from public.ecr.aws. Anonymous pulls from the shared GitHub runners
+    # hit Amazon ECR Public's data limit (HTTP 429 "Data limit exceeded"); logged-in pulls use the account's own
+    # quota. ECR Public issues its tokens only in us-east-1, whatever the deploy region.
+    - name: Log Docker in to Amazon ECR Public
+      shell: bash
+      run: aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
+
     - name: Refuse a new branch environment at capacity
       if: inputs.pr != ''
       shell: bash
