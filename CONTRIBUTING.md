@@ -77,7 +77,9 @@ install yourself: `brew install gitleaks` on macOS, or the release tarball or `m
 Before pushing, scan the whole branch as PR Build does:
 
 ```bash
-git fetch origin +main:refs/remotes/origin/main && BASE=origin/main   # in a fork, use this repository as upstream
+# In a fork, use a remote for this repository (for example upstream) instead of origin.
+git fetch origin +main:refs/remotes/origin/main   # if this fails, the older origin/main scans more commits, not fewer
+BASE=origin/main
 gitleaks git --log-opts="-m $BASE..HEAD" --config .gitleaks.toml --redact --no-banner
 git log --format=%B "$BASE..HEAD" | gitleaks stdin --config .gitleaks.toml --redact --no-banner
 ```
