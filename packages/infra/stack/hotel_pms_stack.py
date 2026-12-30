@@ -65,6 +65,17 @@ class HotelPMSStack(Stack):
         self.dynamodb_construct.grant_read(self.lambda_function)
         self.dynamodb_construct.grant_write(self.lambda_function)
 
+        NagSuppressions.add_resource_suppressions(
+            self.lambda_function,
+            [
+                {
+                    "id": "AwsSolutions-L1",
+                    "reason": "Python 3.14, the version the hotel-pms-handler package is built for; moving the "
+                    "Lambda functions to a newer runtime is a separate change.",
+                }
+            ],
+        )
+
         # Suppress CDK-NAG warnings for Lambda function role
         NagSuppressions.add_resource_suppressions(
             self.lambda_function.role,
