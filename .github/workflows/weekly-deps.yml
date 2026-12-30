@@ -1,5 +1,5 @@
-# Every Monday, refreshes pnpm-lock.yaml and every uv.lock to the newest versions the manifests' ranges allow that
-# are at least COOLDOWN_DAYS old, opens a pull request on chore/weekly-deps-<date>, and waits for that PR's checks.
+# Every Monday, refreshes pnpm-lock.yaml and every uv.lock at a uv project or workspace root to the newest versions
+# the manifests' ranges allow that are at least COOLDOWN_DAYS old, opens a pull request on chore/weekly-deps-<date>, and waits for that PR's checks.
 # The deploy and e2e run in the usual PR pipeline (PR Build, then branch-env.yml), so this workflow holds no AWS
 # credentials and never builds the updated code itself. When the update, the build or the e2e fails, it opens (or
 # comments on) an issue that asks @aws-latam-pace-blueprint-maintainer to fix it.
@@ -147,7 +147,7 @@ jobs:
             commit -qm "chore(deps): refresh lockfiles"
           git push --force origin "$branch" # a closed PR from today may have left the branch
           url=$(gh pr create --base main --head "$branch" --title "chore(deps): weekly lockfile refresh" \
-            --body "Refreshes \`pnpm-lock.yaml\` and every \`uv.lock\` to the newest versions the ranges in package.json and pyproject.toml allow, taking only versions at least $COOLDOWN_DAYS days old. Opened by $RUN_URL.")
+            --body "Refreshes \`pnpm-lock.yaml\` and every \`uv.lock\` at a uv project or workspace root to the newest versions the ranges in package.json and pyproject.toml allow, taking only versions at least $COOLDOWN_DAYS days old. Opened by $RUN_URL.")
           echo "::notice::Opened $url"
           pr=${url##*/}
           [[ "$pr" =~ ^[1-9][0-9]*$ ]] || { echo "::error::could not read the PR number from '$url'"; exit 1; }

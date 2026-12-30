@@ -6,7 +6,7 @@ A new version is taken only once it is DAYS old, but a version already in a lock
 is younger (a security update merged this week must not be undone). Both package managers need help with the
 second part:
   - pnpm 10 (10.34, measured) downgrades a locked entry that is younger than minimumReleaseAge, so every locked
-    name@version goes into minimumReleaseAgeExclude. pnpm 10 reads its global settings from the ini file
+    name@version goes into minimumReleaseAgeExclude (one "name@a || b" entry per name). pnpm 10 reads its global settings from the ini file
     $XDG_CONFIG_HOME/pnpm/rc, not config.yaml, so pnpm-config prints that format.
   - uv's --exclude-newer also applies to locked versions and would downgrade them, so a package whose locked
     version is younger than the cutoff gets --exclude-newer-package up to that version's upload time. That
@@ -37,18 +37,21 @@ PNPM_KEY = re.compile(r"^  '?((?:@[^@/\s']+/)?[^@\s']+)@(\d[^:'\s(]*)")
 
 def pnpm_config(lock_text: str, days: int) -> str:
     """pnpm 10 global rc (ini) that sets the cooldown and exempts every name@version already in the lockfile."""
-    entries, section = [], None
+    versions: dict[str, list[str]] = {}
+    section = None
     for line in lock_text.splitlines():
         if line and not line[0].isspace():
             section = line.rstrip().rstrip(":")
             continue
         if section == "packages" and (m := PNPM_KEY.match(line)):
-            entry = f"{m[1]}@{m[2]}"
-            if entry not in entries:
-                entries.append(entry)
-    # npm package names and versions hold no ini metacharacters (= ; # [ quotes), so values need no quoting
+            locked = versions.setdefault(m[1], [])
+            if m[2] not in locked:
+                locked.append(m[2])
+    # pnpm 10 applies only the first exclude entry that names a package (measured: with name@1.0.1 listed before
+    # name@1.0.2, a locked 1.0.2 is downgraded), so all locked versions of a name go in one "a || b" entry.
+    # npm package names and versions hold no ini metacharacters (= ; # [ quotes), so values need no quoting.
     lines = [f"minimum-release-age={days * 24 * 60}"]
-    lines += [f"minimum-release-age-exclude[]={e}" for e in entries]
+    lines += [f"minimum-release-age-exclude[]={name}@{' || '.join(vs)}" for name, vs in versions.items()]
     return "\n".join(lines) + "\n"
 
 
