@@ -9,6 +9,9 @@ inputs:
   source:
     description: Directory holding the checkout to synthesize.
     required: true
+  livekit-secret-name:
+    description: Name of the Secrets Manager secret with the LiveKit settings; set adds the LiveKit voice agent.
+    default: ""
 
 outputs:
   assembly:
@@ -46,7 +49,14 @@ runs:
         CDK_DEFAULT_REGION: us-east-1
         AWS_REGION: us-east-1
         AWS_DEFAULT_REGION: us-east-1
+        LIVEKIT_SECRET_NAME: ${{ inputs.livekit-secret-name }}
       run: |
         unset BRANCH # the demo stacks have no branch prefix
-        pnpm exec nx run infra:synth --output-style=stream
+        context=()
+        if [ -n "$LIVEKIT_SECRET_NAME" ]; then
+          [[ "$LIVEKIT_SECRET_NAME" =~ ^[A-Za-z0-9/_+=.@-]{1,512}$ ]] || {
+            echo "::error::The LiveKit secret name is not a valid Secrets Manager name."; exit 1; }
+          context=(-c "livekit_secret_name=$LIVEKIT_SECRET_NAME")
+        fi
+        pnpm exec nx run infra:synth --output-style=stream -- "${context[@]}"
         echo "assembly=$PWD/packages/infra/cdk.out" >> "$GITHUB_OUTPUT"

@@ -1,6 +1,7 @@
 # Deploys the demo environment (stacks HotelPmsStack and VirtualAssistantStack, the same names a user's own
-# deployment gets) on every push to main and runs the e2e tests. LiveKit and EUM Social stay off: their context
-# is not set.
+# deployment gets) on every push to main and runs the e2e tests. The LiveKit voice agent (a VPC with a NAT
+# gateway and an ECS Fargate service) is added when the repository variable DEMO_LIVEKIT_SECRET_NAME names the
+# LiveKit secret; branch environments never get it. EUM Social stays off: its context is not set.
 #
 # The demo role trusts only jobs in the `demo` environment, whose deployment branch policy allows only
 # main, and only this workflow file on main (job_workflow_ref). The role ARN is a secret of the demo
@@ -34,6 +35,7 @@ jobs:
         uses: ./.github/actions/synth
         with:
           source: .
+          livekit-secret-name: ${{ vars.DEMO_LIVEKIT_SECRET_NAME }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cdk-out

@@ -22,8 +22,9 @@ account. This page is the contract those roles must meet.
 Store role ARNs as environment secrets, not variables: Actions logs print
 variables, and an ARN contains the account ID. Optional repository variables:
 `AWS_REGION` (default `us-east-1`), `OWNER_TAG` and `PURPOSE_TAG` (stack tags),
-and `BRANCH_ENV_REAPER_ARMED` (`true` lets the reaper delete; any other value
-keeps it plan-only).
+`BRANCH_ENV_REAPER_ARMED` (`true` lets the reaper delete; any other value
+keeps it plan-only), and `DEMO_LIVEKIT_SECRET_NAME` (the name of the LiveKit
+secret; set, the demo gets the LiveKit voice agent, branch environments never do).
 
 `DEPS_UPDATE_TOKEN` is a fine-grained personal access token for this repository
 only, with Contents and Pull requests read and write, owned by a machine user
