@@ -371,6 +371,13 @@ troubleshooting, see the WhatsApp Integration Guide
 
 ### Build and Deploy
 
+In a fresh account, set the X-Ray trace segment destination to CloudWatch Logs once before the first deploy, or
+the AgentCore observability setup fails:
+
+```bash
+aws xray update-trace-segment-destination --destination CloudWatchLogs
+```
+
 The entire build and deployment can be done with just a few commands:
 
 ```bash
