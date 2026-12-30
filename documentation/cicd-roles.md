@@ -101,9 +101,10 @@ Both roles, each scoped to its own stacks (demo: `HotelPmsStack` and
   tag is one of the role's stacks, for the e2e test user.
 - `secretsmanager:GetSecretValue` on secrets named `<stack>/*` for the role's
   stacks.
-- `ecr-public:GetAuthorizationToken` on `*`, and `sts:GetServiceBearerToken`
-  on `*` with `sts:AWSServiceName` equal to `ecr-public.amazonaws.com`
-  (neither action supports resource scoping), so the deploy logs Docker in to
+- `ecr-public:GetAuthorizationToken` and `sts:GetServiceBearerToken` on `*`,
+  as in the AWS managed `AmazonElasticContainerRegistryPublicReadOnly` policy
+  (neither action supports resource scoping, and a condition on
+  `sts:AWSServiceName` is denied in practice), so the deploy logs Docker in to
   `public.ecr.aws` before it builds the images. Anonymous pulls from GitHub's
   runners hit Amazon ECR Public's data limit. A role without them still
   deploys, with a warning, and pulls anonymously.
