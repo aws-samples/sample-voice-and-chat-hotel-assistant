@@ -39,11 +39,76 @@ To send us a pull request, please:
 GitHub provides additional document on [forking a repository](https://help.github.com/articles/fork-a-repo/) and
 [creating a pull request](https://help.github.com/articles/creating-a-pull-request/).
 
-### Secret scanning
+## Development flow
+
+This applies to every contributor, person or coding agent.
+
+### Branch names
+
+Name a branch by the kind of change: `feat/`, `fix/`, `chore/` (dependencies, tooling, CI), or `docs/`. A pull
+request that changes only Markdown (outside `hotel_data/`) or `documentation/` skips the branch environment.
+
+### Checks before you push
+
+Install the tools under Prerequisites in the [README](README.md), then run:
+
+```bash
+pnpm install
+pnpm exec nx run-many -t lint
+pnpm exec nx run-many -t test
+pnpm exec nx run infra:synth
+```
+
+The synth builds the Lambda packages and container images for arm64 in Docker, and runs cdk-nag
+(`AwsSolutionsChecks`). Changes under `.github/` or `e2e/` also run [CI checks](.github/workflows/ci-checks.yml).
+With credentials for a sandbox account you can deploy your own stacks (Build and Deploy in the README) and run the
+end-to-end tests ([e2e/README.md](e2e/README.md)). This is optional: the pull request runs them for you.
+
+### Security checks (SAST)
+
+Run these before you open a pull request and again before every push to it.
+
+#### Secret scanning
 
 Commits are scanned for secrets with [gitleaks](https://github.com/gitleaks/gitleaks) 8.19 or later, which you need to
 install yourself: `brew install gitleaks` on macOS, or the release tarball or `mise use -g gitleaks` on Linux.
 `pnpm install` installs the lefthook Git hooks, which run gitleaks on each commit and commit message.
+
+Before pushing, scan the whole branch as PR Build does:
+
+```bash
+git fetch origin +main:refs/remotes/origin/main && BASE=origin/main   # in a fork, use this repository as upstream
+gitleaks git --log-opts="-m $BASE..HEAD" --config .gitleaks.toml --redact --no-banner
+git log --format=%B "$BASE..HEAD" | gitleaks stdin --config .gitleaks.toml --redact --no-banner
+```
+
+#### Infrastructure checks
+
+The infra synth above runs cdk-nag; an unsuppressed `AwsSolutions` error fails it.
+
+Optionally, [Automated Security Helper (ASH)](https://github.com/awslabs/automated-security-helper) runs many
+scanners in one command. Write its output outside the repository:
+
+```bash
+uv tool install git+https://github.com/awslabs/automated-security-helper.git@v3.8.0
+ash dependencies install
+ash --mode local --output-dir /tmp/ash-output
+```
+
+### Pull requests
+
+Open the pull request to `main`, not as a draft. It is done when, on its latest commit:
+
+- **PR Build** (`build`) passes: secret scan, lint, tests and synth.
+- **Branch env: deploy + e2e** passes. For a same-repository PR by a user with write permission it deploys
+  `pr-<n>-HotelPmsStack` and `pr-<n>-VirtualAssistantStack` and runs the e2e tests. For other PRs a maintainer
+  starts it with `/deploy-env <full head sha>` and approves the run. The environment is destroyed when the PR
+  closes.
+- Both **AI review:** lanes have reported. They are advisory: fix each real finding with a new commit, or reply
+  with the reason it does not hold. A maintainer can rerun them with `/ai-review`.
+
+A person approves and merges every pull request. The CI roles and settings are described in
+[documentation/cicd-roles.md](documentation/cicd-roles.md).
 
 
 ## Finding contributions to work on
