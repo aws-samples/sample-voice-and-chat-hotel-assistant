@@ -86,7 +86,11 @@ class PnpmConfigTest(unittest.TestCase):
         out = dc.pnpm_config(PNPM_LOCK, 7)
         self.assertEqual(
             out.splitlines(),
-            ["minimumReleaseAge: 10080", "minimumReleaseAgeExclude:", '  - "@scope/pkg@2.0.1"', '  - "left-pad@1.3.0"'],
+            [
+                "minimum-release-age=10080",
+                "minimum-release-age-exclude[]=@scope/pkg@2.0.1",
+                "minimum-release-age-exclude[]=left-pad@1.3.0",
+            ],
         )
 
     def test_snapshot_and_importer_entries_are_not_read(self):
