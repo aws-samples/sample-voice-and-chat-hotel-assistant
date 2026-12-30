@@ -8,10 +8,12 @@ Run: python3 -m unittest discover -s .github/scripts/tests
 import importlib.util
 import os
 import pathlib
+import re
 import unittest
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[1]
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures"
+WORKFLOWS = SCRIPTS.parent / "workflows"
 
 
 def load(name: str, file: str):
@@ -129,6 +131,7 @@ class PrReportTests(unittest.TestCase):
             (files("documentation/diagrams/x.png"), True),
             (files("docs.md", prev="src/app.py"), False),  # a rename out of code is a code change
             ([], False),  # an empty PR is not "docs only"
+            (files("hotel_data/hotel-knowledge-base/policies.md"), False),  # knowledge-base documents deploy
         ]
         for listing, expected in cases:
             with self.subTest(listing=listing):
@@ -170,17 +173,88 @@ class PrReportTests(unittest.TestCase):
 
 class JunitCountsTests(unittest.TestCase):
     def test_recorded_pytest_report(self):
-        # recorded from `pytest e2e --junitxml` with no deployment: 1 offline test passed, 9 errored
+        # recorded from `pytest e2e --junitxml` against a deployed pr-67 (both stacks, model tests included)
         path = FIXTURES / "e2e-junit.xml"
         self.assertIn('name="pytest tests"', path.read_text())  # pytest's own wrapper, not a hand-written file
-        self.assertEqual(junit_counts.counts(str(path)), {"passed": 1, "failed": 9})
+        self.assertIn('name="test_the_assistant_names_a_hotel"', path.read_text())  # the chat test ran
+        self.assertEqual(junit_counts.counts(str(path)), {"passed": 34, "failed": 0})
 
     def test_missing_report_prints_nothing(self):
         self.assertIsNone(junit_counts.counts(str(FIXTURES / "missing.xml")))
 
 
-# The workflow permission invariants (branch-env.yml least privilege, no pull_request workflow writing checks)
-# arrive with those workflows in a later PR.
+def jobs(text: str) -> dict:
+    """Job name -> its block, for the top-level `jobs:` map."""
+    body = text.split("\njobs:\n", 1)[1]
+    parts = re.split(r"\n  ([a-z][a-z0-9-]*):\n", "\n" + body)
+    return dict(zip(parts[1::2], parts[2::2], strict=True))
+
+
+def permissions(block: str) -> dict:
+    m = re.search(r"\n    permissions:\n((?:      [a-z-]+: [a-z]+.*\n)+)", block + "\n")
+    return dict(re.findall(r"      ([a-z-]+): ([a-z]+)", m.group(1))) if m else {}
+
+
+class BranchEnvPermissionTests(unittest.TestCase):
+    TEXT = (WORKFLOWS / "branch-env.yml").read_text()
+
+    def test_workflow_default_is_no_permissions(self):
+        self.assertRegex(self.TEXT, r"\npermissions: \{\}\n")
+
+    def test_least_privilege_per_job(self):
+        perms = {name: permissions(block) for name, block in jobs(self.TEXT).items()}
+        self.assertEqual(set(perms), {"authorize", "deploy", "report"})  # positive control: the parser saw them
+        self.assertEqual(perms["deploy"].get("id-token"), "write")
+        for name, p in perms.items():
+            if p.get("id-token") == "write":
+                # the job with AWS credentials cannot write to the PR or its checks
+                for scope in ("checks", "statuses", "pull-requests"):
+                    self.assertNotEqual(p.get(scope), "write", f"{name}: {scope}")
+            self.assertNotEqual(p.get("statuses"), "write", name)  # the check run replaced the commit status
+        self.assertEqual(perms["report"], {"contents": "read", "checks": "write", "pull-requests": "write"})
+        self.assertEqual(perms["authorize"].get("checks"), "write")
+        self.assertNotEqual(perms["authorize"].get("pull-requests"), "write")
+        self.assertNotIn("id-token", perms["authorize"])
+
+    def test_parser_catches_a_widened_deploy_job(self):
+        deploy = jobs(self.TEXT)["deploy"]
+        self.assertEqual(deploy.count("      pull-requests: read\n"), 1)
+        perms = permissions(deploy.replace("      pull-requests: read\n", "      pull-requests: write\n"))
+        self.assertEqual(perms.get("pull-requests"), "write")  # so the least-privilege test would fail on it
+
+
+def pull_request_triggered(text: str) -> bool:
+    on = re.search(r"(?:^|\n)on:\n((?:  .*\n|\n)+)", text)
+    return bool(on and re.search(r"^  pull_request(_target)?:", on.group(1), re.MULTILINE))
+
+
+# The AI review lanes post their own "AI review: ..." checks from ai-review.yml, which GitHub runs only with a
+# read-only token for fork PRs; a same-repository author already has write access. Listed by name so any other
+# pull_request workflow that gains these scopes fails the test.
+CHECK_WRITERS_ALLOWED = {"ai-review.yml": {"checks"}}
+
+
+class NoPullRequestWorkflowWritesChecks(unittest.TestCase):
+    """A pull_request workflow must not be able to post (and so fake) the required branch env check."""
+
+    def test_no_pull_request_workflow_has_checks_or_statuses_write(self):
+        seen = []
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            text = path.read_text()
+            if not pull_request_triggered(text):
+                continue
+            seen.append(path.name)
+            for scope in ("checks", "statuses"):
+                if scope in CHECK_WRITERS_ALLOWED.get(path.name, set()):
+                    continue
+                self.assertNotRegex(text, rf"\n\s+{scope}: write", f"{path.name} grants {scope}: write")
+        self.assertIn("pr-build.yml", seen)  # positive control: the trigger detection found the PR workflows
+        self.assertNotIn("branch-env.yml", seen)  # it runs from main (workflow_run / workflow_dispatch)
+
+    def test_detection_catches_a_pull_request_workflow_writing_checks(self):
+        fake = "on:\n  pull_request:\n    types: [opened]\n\njobs:\n  x:\n    permissions:\n      checks: write\n"
+        self.assertTrue(pull_request_triggered(fake))
+        self.assertRegex(fake, r"\n\s+checks: write")
 
 
 if __name__ == "__main__":

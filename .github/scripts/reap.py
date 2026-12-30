@@ -16,6 +16,9 @@ Safety model, ported from the FdA reap-orphan-envs.sh:
   - REAP_MAX (default 5): more candidate environments than that means the listing is wrong, so act on nothing.
   - REAP_PER_RUN (default 2): at most that many environments are deleted per run, the rest wait for the next run.
     Two serial stack deletes take a while, and the role session lasts one hour.
+  - after both stacks are gone, the log groups Lambda and the AgentCore runtimes created outside the stacks are
+    deleted by prefixes built from the environment number and the stack names (log_group_prefixes). A failure
+    there, such as a missing logs permission, is a warning: the stacks are already gone.
 
 usage: reap.py [--armed | --plan-only] [--ttl-days N] [--repo OWNER/NAME] [--pr N]
        --pr N considers only the two stacks of pr-N (teardown after PR close), with the same guards; it still
@@ -208,13 +211,67 @@ def delete_stack(name: str, aws=run_aws, log=print, sleep=time.sleep) -> bool:
     return False
 
 
+# The deploy role may delete log groups only under these patterns (github-cicd-bootstrap, branch role). Every prefix
+# log_group_prefixes returns must fall inside one of them; a test checks it.
+LOG_GROUP_GRANTS = (
+    "/aws/lambda/pr-*-HotelPmsStack-*",
+    "/aws/lambda/pr-*-VirtualAssistantStack-*",
+    "/aws/bedrock-agentcore/runtimes/pr*HotelPmsStack_*",
+    "/aws/bedrock-agentcore/runtimes/pr_*_VirtualAssistantRuntime-*",
+    "/aws/vendedlogs/bedrock-agentcore/pr-*",
+)
+
+
+def log_group_prefixes(n: int) -> list[str]:
+    """Prefixes of the log groups that environment pr-<n> leaves behind after both stacks are deleted.
+
+    Lambda and the AgentCore runtimes create these at run time, outside the stacks. The runtime names come from the
+    stack names with the dashes dropped (pr<n>HotelPmsStack_...) or replaced by underscores
+    (pr_<n>_VirtualAssistantRuntime-...). Each prefix ends in a non-digit, so pr-1 never matches pr-12.
+    shortcut: CloudFormation cuts some generated function names to pr-<n>-VirtualAssistantS-..., which these
+    prefixes (and the role) do not cover; widen both together if those groups matter.
+    """
+    return [
+        *(f"/aws/lambda/pr-{n}-{suffix}-" for suffix in STACKS),
+        f"/aws/bedrock-agentcore/runtimes/pr{n}HotelPmsStack_",
+        f"/aws/bedrock-agentcore/runtimes/pr_{n}_VirtualAssistantRuntime-",
+        f"/aws/vendedlogs/bedrock-agentcore/pr-{n}-",
+    ]
+
+
+def clean_log_groups(n: int, aws=run_aws, log=print) -> None:
+    """Delete the leftover log groups of pr-<n>. Called only after both stacks are gone.
+
+    Never fails the run: the stacks, which are what cost money, are already deleted, and the deploy role may lack a
+    logs permission. Each failure is logged as a warning and the rest still go; the next destroy or reaper run does
+    not retry them, because the environment has no stack left.
+    """
+    for prefix in log_group_prefixes(n):
+        try:
+            groups = aws("logs", "describe-log-groups", "--log-group-name-prefix", prefix).get("logGroups", [])
+        except subprocess.CalledProcessError as e:
+            log(f"reap: WARNING could not list the log groups under {prefix}: {mask((e.stderr or '').strip())}")
+            continue
+        for name in (g.get("logGroupName", "") for g in groups):
+            if not name.startswith(prefix):  # the API filters by prefix; check again before deleting
+                continue
+            try:
+                aws("logs", "delete-log-group", "--log-group-name", name)
+                log(f"reap: deleted log group {name}")
+            except subprocess.CalledProcessError as e:
+                log(f"reap: WARNING could not delete log group {name}: {mask((e.stderr or '').strip())}")
+
+
 def execute(item, aws=run_aws, log=print, sleep=time.sleep) -> bool:
     """Delete the environment's stacks in order. Stop at the first failure: HotelPmsStack cannot be deleted while
-    VirtualAssistantStack still imports its exports, and trying would only hide the first error."""
+    VirtualAssistantStack still imports its exports, and trying would only hide the first error. Once both stacks
+    are gone, delete the log groups the environment left behind."""
     for name in item["stacks"]:
         if not delete_stack(name, aws, log, sleep):
             return False
         log(f"reap: deleted {name}")
+    if all(not describe_stack(name, aws) for name in env_stacks(item["pr"])):
+        clean_log_groups(item["pr"], aws, log)
     return True
 
 
