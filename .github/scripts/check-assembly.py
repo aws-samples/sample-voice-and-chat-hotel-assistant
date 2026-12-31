@@ -31,6 +31,9 @@ import sys
 STACK_TYPE = "aws:cloudformation:stack"
 ALLOWED_ARTIFACT_TYPES = {STACK_TYPE, "cdk:asset-manifest", "cdk:tree", "cdk:feature-flag-report"}
 FILE_SOURCE_KEYS = {"path", "packaging"}
+# aws-cdk-lib 2.280 writes `symlinks` on zip-directory assets. Only the value that makes cdk-assets reject symbolic
+# links leaving the asset directory is safe; FOLLOW_ALL would zip whatever an external link points to.
+FILE_SOURCE_OPTIONAL = {"symlinks": "FOLLOW_INTERNAL_REJECT_EXTERNAL"}
 IMAGE_SOURCE_KEYS = {"directory", "dockerFile", "dockerBuildArgs", "dockerBuildTarget", "platform", "cacheDisabled"}
 REFUSED_RESOURCE_TYPES = {
     "AWS::IAM::User",
@@ -193,9 +196,13 @@ def check_assets(assembly: pathlib.Path, rel: str) -> list[str]:
     ):
         for asset_id, asset in assets.get(kind, {}).items():
             source = asset.get("source", {})
-            extra = sorted(set(source) - allowed)
+            optional = FILE_SOURCE_OPTIONAL if kind == "files" else {}
+            extra = sorted(set(source) - allowed - set(optional))
             if extra:
                 problems.append(f"{rel}: {kind} {asset_id}: source keys {extra} are not allowed")
+            for key, value in optional.items():
+                if key in source and source[key] != value:
+                    problems.append(f"{rel}: {kind} {asset_id}: {key} {source[key]!r} is not allowed, only {value!r}")
             where = source.get(path_key)
             if not _inside(assembly, where):
                 problems.append(f"{rel}: {kind} {asset_id}: {path_key} {where!r} is missing or leaves the assembly")

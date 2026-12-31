@@ -166,6 +166,36 @@ class CheckAssemblyTest(unittest.TestCase):
                 p = self.problems(files={"x": {"source": source, "destinations": {}}})
                 self.assertTrue(any("leaves the assembly" in m for m in p), p)
 
+    def test_symlinks_rejecting_external_links_is_allowed(self):
+        # aws-cdk-lib 2.280 writes this on every zip-directory asset unless allowExternalSymlinks is set
+        source = {"path": "asset.abc", "packaging": "zip", "symlinks": "FOLLOW_INTERNAL_REJECT_EXTERNAL"}
+        self.assertEqual(self.problems(files={"abc": {"source": source, "destinations": {}}}), [])
+
+    def test_other_symlinks_values_are_refused(self):
+        for value in ("FOLLOW_ALL", "BLOCK_EXTERNAL", "follow_internal_reject_external", None, ["FOLLOW_ALL"]):
+            with self.subTest(value=value):
+                self.fresh()
+                source = {"path": "asset.abc", "packaging": "zip", "symlinks": value}
+                p = self.problems(files={"abc": {"source": source, "destinations": {}}})
+                self.assertTrue(any("symlinks" in m for m in p), p)
+
+    def test_symlinks_on_an_image_asset_is_refused(self):
+        source = {"directory": "asset.img", "symlinks": "FOLLOW_INTERNAL_REJECT_EXTERNAL"}
+        p = self.problems(images={"img": {"source": source, "destinations": {}}})
+        self.assertTrue(any("source keys ['symlinks']" in m for m in p), p)
+
+    def test_unknown_file_source_key_is_still_refused(self):
+        source = {"path": "asset.abc", "packaging": "zip", "symlinks": "FOLLOW_INTERNAL_REJECT_EXTERNAL", "x": 1}
+        p = self.problems(files={"abc": {"source": source, "destinations": {}}})
+        self.assertTrue(any("source keys ['x']" in m for m in p), p)
+
+    def test_symlinks_value_check_is_load_bearing(self):
+        source = {"path": "asset.abc", "packaging": "zip", "symlinks": "FOLLOW_ALL"}
+        write_assembly(self.root, files={"abc": {"source": source, "destinations": {}}})
+        self.assertTrue(check_assembly.check(self.root, STACKS), "positive control: the original refuses")
+        weak = mutant("if key in source and source[key] != value:", "if False:")
+        self.assertEqual(weak.check(self.root, STACKS), [], "mutant still refused")
+
     def test_dockerfile_outside_the_context_is_refused(self):
         p = self.problems(
             images={"x": {"source": {"directory": "asset.img", "dockerFile": "../../Dockerfile"}, "destinations": {}}}
