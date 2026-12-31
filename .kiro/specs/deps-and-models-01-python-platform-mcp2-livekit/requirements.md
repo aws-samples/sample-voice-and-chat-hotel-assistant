@@ -9,7 +9,7 @@ Move the four Python uv projects that share the mcp major line (`packages/virtua
 `packages/hotel-pms-simulation`, `packages/chatbot-messaging-backend`, `e2e`) to the newest dependency versions they
 can share: mcp 2, LiveKit 1.9.7 with Nova 2.5 Sonic for voice, fastmcp 4 for the hotel MCP server, and every other
 direct dependency at its latest compatible version. `packages/infra`'s own lock belongs to Unit 5 and is not touched,
-except the one ECS grant in `livekit_ecs_construct.py` that the voice model change needs.
+except the ECS grant and `BEDROCK_MODEL_ID` in `livekit_ecs_construct.py` that the voice model change needs.
 
 ## Measurements (2026-12-31, scratch copies under `/tmp/u01-measure`, uv 0.13.9, Python 3.13)
 

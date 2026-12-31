@@ -30,7 +30,9 @@ Local checks for every group: in each changed package, `uv run ruff check --fix 
 Approach: mcp 2's `streamable_http_client(url, *, http_client=...)` takes no `headers`, `auth` or
 `httpx_client_factory`; it takes a ready `httpx2.AsyncClient`. Build that client in `virtual-assistant-common` with
 the Cognito auth and retry behaviour, by moving `CognitoAuth` and `RetryHTTPClient` from `httpx` to `httpx2` (same
-class names). Keep the public `cognito_mcp_client(...)` signature so callers do not change.
+class names). Keep the public `cognito_mcp_client(...)` signature so callers do not change. A client passed to
+`streamable_http_client` replaces mcp's default one and its timeouts, so give every new `httpx2.AsyncClient` (here,
+in 2.1 and in 3.5) explicit connect and read timeouts that match today's `timeout` and `sse_read_timeout` values.
 
 - [ ] 1.1 Edit the workspace pyprojects: plain `bedrock-agentcore>=1.30.0` in `virtual-assistant-chat`;
   `livekit-agents[mcp]>=1.9.7,<2` and `livekit-plugins-aws[realtime]>=1.9.7` in `virtual-assistant-livekit` with the
@@ -102,7 +104,8 @@ Tool and prompt decorators keep their names.
 - [ ] 3.6 `uv lock --upgrade` in `packages/chatbot-messaging-backend`. _Requirements: 5.2_
 - [ ] 3.7 Run `uv lock --upgrade` once more in all four projects and write down each version cap still in force and
   the package that imposes it (expected: mcp <2.4 by strands-agents in the workspace; botocore <1.44.24 by
-  aiobotocore; aws-sdk-bedrock-runtime 0.12 by livekit-plugins-aws). _Requirements: 6.1, 6.2_
+  aiobotocore; aws-sdk-bedrock-runtime 0.12 by livekit-plugins-aws). If this changes a lock, repeat 2.5, 2.6, 2.7
+  and 3.4 so the PR's evidence matches the committed versions. _Requirements: 6.1, 6.2_
 - [ ] 3.8 Checkpoint: `pnpm exec nx run-many -t lint`, `pnpm exec nx run-many -t test`, `pnpm exec nx run
   infra:synth`, and the gitleaks branch scan from CONTRIBUTING.md all pass. Confirm no new `# noqa`, skipped test or
   widened cap without a reason. Commit and push the branch. _Requirements: 6.3_
