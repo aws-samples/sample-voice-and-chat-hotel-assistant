@@ -17,7 +17,7 @@ unit owns (`packages/virtual-assistant`, `packages/hotel-pms-simulation`, `packa
 **Bounded Context Rationale:** These four uv projects share the mcp major line: the chat agent, the voice agent and
 the e2e client all talk to the hotel MCP server, and `virtual-assistant-common` is shared by chat and voice. Moving
 mcp in one place and not the others breaks the client/server pair, so they move together. `packages/infra` has its
-own lock and is left to Unit 3.
+own lock and is left to Unit 5.
 
 **User Stories:**
 

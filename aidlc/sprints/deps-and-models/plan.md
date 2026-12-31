@@ -240,13 +240,16 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 Applies to every unit before it can be merged to main:
 
 - [ ] All user stories from the unit file are implemented
-- [ ] All NFRs from the unit file are met (with evidence)
+- [ ] All NFRs from the unit file that can be checked before merge are met (with evidence)
 - [ ] Unit tests written and passing
 - [ ] `build` and `Branch env: deploy + e2e` green on the PR's last commit; both AI review lanes reported and real
       findings fixed or answered
 - [ ] Secret scan run on the branch before opening the PR and before every push (CONTRIBUTING.md)
 - [ ] No regressions in dependent units
 - [ ] Branch rebased on latest main before merge
-- [ ] Demo checkpoint verified
+- [ ] Pre-merge parts of the demo checkpoint verified
 - [ ] Reviewed and merged by a person
+
+After merge, for units whose checkpoint or NFRs name a Demo deploy check (Units 1 and 5): run that check on the
+first Demo deploy and record the result in the unit's PR. A failure is fixed in a follow-up PR.
 - [ ] Outcome recorded in the unit's PR — before merging this unit, run unit-completion

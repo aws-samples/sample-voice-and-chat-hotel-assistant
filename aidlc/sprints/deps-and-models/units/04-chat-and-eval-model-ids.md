@@ -16,7 +16,7 @@ profile where one exists):
 | Amazon Ergo 1.0 | `global.amazon.ergo-1.0` | 1.00 / 3.00 |
 | Grok 4.7 | `global.xai.grok-4.7` | 2.00 / 6.00 |
 | Claude Sonnet 5.6 | `global.anthropic.claude-sonnet-5-6` | 2.00 / 10.00 |
-| Gemma (newest that answers) | Gemma 4 on Bedrock Mantle or `google.gemma-3-27b-it` | ~0.13 / 0.40 |
+| Gemma (newest that answers) | Gemma 4 on Bedrock Mantle (`google.gemma-4-26b-a4b`) or `google.gemma-3-27b-it` | 0.13 / 0.40 (Gemma 4 26B) or 0.23 / 0.38 (Gemma 3 27B); use the price of the model that ships |
 
 Changes: the demo picker (`ChatInput.tsx`) and its tests; every test fixture, README and `.env.example`
 that names a retired ID, found by `git grep` (at planning time: `ConversationStateManagement.test.tsx`,
