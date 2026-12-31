@@ -83,7 +83,7 @@ new knowledge e2e test) is green
 ### Unit 4: Chat and eval model IDs
 
 **File:** `aidlc/sprints/deps-and-models/units/04-chat-and-eval-model-ids.md`
-**Branch:** `feature/04-chat-and-eval-model-ids`
+**Branch:** `feat/deps-and-models-04-chat-and-eval-model-ids`
 **Description:** Picker, defaults, fixtures and docs on the sprint's model set; eval harness with the same set,
 prices, Haiku 5.5 simulator and two judges.
 **Key deliverables:**
@@ -183,7 +183,7 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 | 01 — Python platform | `feat/deps-and-models-01-python-platform-mcp2-livekit` |
 | 02 — JS majors | `feat/deps-and-models-02-js-majors-and-pnpm-overrides` |
 | 03 — Managed knowledge base | `feat/deps-and-models-03-managed-knowledge-base` |
-| 04 — Model IDs | `feature/04-chat-and-eval-model-ids` |
+| 04 — Model IDs | `feat/deps-and-models-04-chat-and-eval-model-ids` |
 | 05 — Python 3.15 | `feature/05-python-315-and-build-hygiene` |
 | 06 — Model eval | `feature/06-model-comparison-eval` |
 
