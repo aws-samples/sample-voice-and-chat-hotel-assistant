@@ -34,7 +34,7 @@ from .stack_constructs.agentcore_runtime_url import AgentCoreRuntimeUrl
 from .stack_constructs.hotel_assistant_mcp_construct import HotelAssistantMCPConstruct
 from .stack_constructs.hotel_pms_api_construct import HotelPmsApiConstruct
 from .stack_constructs.hotel_pms_dynamodb_construct import HotelPMSDynamoDBConstruct
-from .stack_constructs.knowledge_base_s3_vectors_construct import KnowledgeBase
+from .stack_constructs.knowledge_base_construct import KnowledgeBase
 from .stack_constructs.openapi_spec_s3_construct import OpenApiSpecS3Construct
 from .stack_constructs.s3_constructs import PACEBucket
 
@@ -218,25 +218,13 @@ class HotelPMSStack(Stack):
             resource_name=branch_env.prefixed("HotelPMSGateway"),
         )
 
-        # Create Knowledge Base with S3 Vectors
-        # Only hotel_id needs to be filterable for hotel-specific queries
-        # AMAZON_BEDROCK_TEXT and AMAZON_BEDROCK_METADATA must be non-filterable (Bedrock-managed fields)
-        # All other custom metadata fields are also non-filterable to stay under S3 Vectors 2048 byte limit
+        # Create the managed Knowledge Base
         self.knowledge_base = KnowledgeBase(
             self,
             "KnowledgeBase",
-            non_filterable_metadata_keys=[
-                "AMAZON_BEDROCK_TEXT",  # Bedrock-managed: document text content
-                "AMAZON_BEDROCK_METADATA",  # Bedrock-managed: system metadata
-                "hotel_name",
-                "document_type",
-                "language",
-                "category",
-                "last_updated",
-            ],
             s3_prefix="knowledge-base/",
             documents_path=os.path.join(workspace_root, "hotel_data", "hotel-knowledge-base"),
-            description="Hotel knowledge base using S3 Vectors for cost-effective document storage and retrieval",
+            description="Hotel documents in an Amazon Bedrock managed knowledge base",
         )
 
         # Create Hotel Assistant MCP Server

@@ -7,19 +7,16 @@ Each synth builds both stacks the way app.py does, without an account or region 
 """
 
 import hashlib
-import importlib.util
 import json
-import os
 import re
 from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
 from aws_cdk.assertions import Match, Template
+from conftest import synth
 
 from stack import branch_env
-
-INFRA_DIR = Path(__file__).resolve().parent.parent
 
 # Physical names that AWS does not require to be unique, so two environments may share them.
 SHAREABLE_NAMES = {
@@ -33,49 +30,6 @@ SHAREABLE_NAMES = {
     ("AWS::ApiGateway::Stage", "StageName"),  # unique per API only
     ("AWS::SNS::Topic", "DisplayName"),  # a label, not a name
 }
-
-
-def _load_app_module():
-    spec = importlib.util.spec_from_file_location("hotel_app", INFRA_DIR / "app.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def synth(branch: str | None, context: dict | None = None, env: cdk.Environment | None = None) -> dict:
-    """Synthesize both stacks with BRANCH set to ``branch`` (None = unset) and return their templates."""
-    saved = os.environ.get("BRANCH")
-    cwd = os.getcwd()
-    try:
-        if branch is None:
-            os.environ.pop("BRANCH", None)
-        else:
-            os.environ["BRANCH"] = branch
-        # Stack code resolves asset paths such as ../hotel-pms-simulation/dist relative to packages/infra.
-        os.chdir(INFRA_DIR)
-        base_context = json.loads((INFRA_DIR / "cdk.json").read_text())["context"]
-        app = cdk.App(context={**base_context, **(context or {})})
-        pms, va = _load_app_module().create_stacks(app, env)
-        return {
-            "pms": (pms, Template.from_stack(pms)),
-            "va": (va, Template.from_stack(va)),
-        }
-    finally:
-        os.chdir(cwd)
-        if saved is None:
-            os.environ.pop("BRANCH", None)
-        else:
-            os.environ["BRANCH"] = saved
-
-
-@pytest.fixture(scope="module")
-def demo():
-    return synth(None, {"owner": "fake-owner", "purpose": "fake-purpose"})
-
-
-@pytest.fixture(scope="module")
-def pr9001():
-    return synth("pr-9001", {"owner": "fake-owner", "purpose": "fake-purpose"})
 
 
 @pytest.fixture(scope="module")
@@ -326,9 +280,9 @@ def test_knowledge_base_documents_deploy_with_the_stack(demo):
         "Custom::CDKBucketDeployment", {"Properties": {"DestinationBucketKeyPrefix": "knowledge-base/"}}
     )
     assert len(deployments) == 1
-    ingestion = pms.find_resources("Custom::AWS")
-    calls = [json.dumps(r["Properties"].get("Create", "")) for r in ingestion.values()]
-    assert any("StartIngestionJob" in call for call in calls)
+    jobs = pms.find_resources("AWS::CloudFormation::CustomResource", {"Properties": {"Fingerprint": Match.any_value()}})
+    assert len(jobs) == 1
+    assert set(deployments) <= set(next(iter(jobs.values()))["DependsOn"])
 
 
 def test_mcp_image_is_arm64(demo):
