@@ -3,6 +3,11 @@
 # Licensed under the Amazon Software License  http://aws.amazon.com/asl/
 
 packages:
-  - 'packages/frontend'
-  - 'packages/load-test'
   - 'packages/demo'
+
+saveExact: true
+
+# These packages work without their install scripts, so pnpm does not run them.
+allowBuilds:
+  lefthook: false
+  nx: false

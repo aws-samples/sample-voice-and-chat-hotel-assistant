@@ -16,8 +16,8 @@ resource provisioning.
 ### Required Tools
 
 - **Python 3.13+**: For CDK infrastructure code
-- **Node.js 18+**: For frontend build and NX
-- **pnpm 8+**: Package manager
+- **Node.js 22.22.2+**: For frontend build and NX
+- **pnpm 10+**: Package manager
 - **Docker**: For WebSocket server containerization
 - **AWS CLI**: Configured with appropriate credentials
 - **AWS CDK**: Installed globally or via uv

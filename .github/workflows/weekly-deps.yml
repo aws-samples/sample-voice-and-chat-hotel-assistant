@@ -70,12 +70,10 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # the same pnpm major as PR Build. pnpm 11 and later no longer read package.json's "pnpm" field, which holds
-      # this repository's overrides, so a newer major would resolve a different tree.
+      # The pnpm version comes from packageManager in package.json, as in PR Build. The overrides live in
+      # pnpm-workspace.yaml.
       - if: steps.open.outputs.skip != 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: "10"
       - if: steps.open.outputs.skip != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -90,7 +88,7 @@ jobs:
       # No dependency code runs here (--ignore-scripts, --no-build), so nothing can tamper with the later token steps.
       # --no-save keeps package.json unchanged; the lockfile comes out the same as a fresh resolve without it.
       # The cooldown applies to new versions only: a version already locked is kept even when it is younger (see
-      # .github/scripts/deps-cooldown.py). The pnpm settings go in pnpm 10's global rc file outside the checkout, so
+      # .github/scripts/deps-cooldown.py). The pnpm settings go in pnpm's global config.yaml outside the checkout, so
       # no repository file other than the lockfiles changes.
       # A uv.lock inside a uv workspace member is never read or written by uv (it locks the workspace root), so it
       # is skipped: packages/virtual-assistant/virtual-assistant-messaging-lambda/uv.lock is such a leftover.
@@ -100,9 +98,9 @@ jobs:
           export XDG_CONFIG_HOME="$RUNNER_TEMP/xdg"
           mkdir -p "$XDG_CONFIG_HOME/pnpm"
           python3 .github/scripts/deps-cooldown.py pnpm-config --lock pnpm-lock.yaml --days "$COOLDOWN_DAYS" \
-            > "$XDG_CONFIG_HOME/pnpm/rc"
+            > "$XDG_CONFIG_HOME/pnpm/config.yaml"
           [ "$(pnpm config get minimumReleaseAge)" = "$((COOLDOWN_DAYS * 1440))" ] \
-            || { echo "::error::pnpm did not read the cooldown from $XDG_CONFIG_HOME/pnpm/rc"; exit 1; }
+            || { echo "::error::pnpm did not read the cooldown from $XDG_CONFIG_HOME/pnpm/config.yaml"; exit 1; }
           # timeout: a hung resolve fails the job, which opens the issue; hitting timeout-minutes would not
           timeout 300 pnpm update -r --no-save --lockfile-only --ignore-scripts
           cutoff=$(date -u -d "$COOLDOWN_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)

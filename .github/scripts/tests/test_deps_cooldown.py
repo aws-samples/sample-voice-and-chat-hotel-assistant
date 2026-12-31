@@ -90,16 +90,12 @@ class PnpmConfigTest(unittest.TestCase):
         self.assertEqual(
             out.splitlines(),
             [
-                "minimum-release-age=10080",
-                "minimum-release-age-exclude[]=@scope/pkg@2.0.1",
-                "minimum-release-age-exclude[]=left-pad@1.3.0 || 1.3.1",
+                "minimumReleaseAge: 10080",
+                "minimumReleaseAgeExclude:",
+                '  - "@scope/pkg@2.0.1"',
+                '  - "left-pad@1.3.0 || 1.3.1"',
             ],
         )
-
-    def test_versions_of_one_name_share_one_entry(self):
-        # pnpm 10 reads only the first exclude entry for a name, so a second line would leave 1.3.1 unprotected
-        out = dc.pnpm_config(PNPM_LOCK, 7)
-        self.assertEqual(sum(line.startswith("minimum-release-age-exclude[]=left-pad@") for line in out.splitlines()), 1)
 
     def test_snapshot_and_importer_entries_are_not_read(self):
         out = dc.pnpm_config(PNPM_LOCK, 1)

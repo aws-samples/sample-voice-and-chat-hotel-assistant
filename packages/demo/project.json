@@ -9,11 +9,12 @@
       "dependsOn": ["lint", "compile", "bundle", "test"]
     },
     "bundle": {
-      "executor": "@nx/vite:build",
-      "outputs": ["{options.outputPath}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/packages/demo/bundle"],
       "defaultConfiguration": "production",
       "options": {
-        "outputPath": "dist/packages/demo/bundle"
+        "command": "vite build --outDir ../../dist/packages/demo/bundle",
+        "cwd": "{projectRoot}"
       },
       "configurations": {
         "development": {
@@ -56,37 +57,7 @@
       }
     },
     "preview": {
-      "dependsOn": ["build"],
-      "executor": "@nx/vite:preview-server",
-      "defaultConfiguration": "development",
-      "options": {
-        "buildTarget": "@virtual-assistant/demo:build"
-      },
-      "configurations": {
-        "development": {
-          "buildTarget": "@virtual-assistant/demo:build:development"
-        },
-        "production": {
-          "buildTarget": "@virtual-assistant/demo:build:production"
-        }
-      }
-    },
-    "serve": {
-      "executor": "@nx/vite:dev-server",
-      "defaultConfiguration": "development",
-      "options": {
-        "buildTarget": "@virtual-assistant/demo:build"
-      },
-      "configurations": {
-        "development": {
-          "buildTarget": "@virtual-assistant/demo:build:development",
-          "hmr": true
-        },
-        "production": {
-          "buildTarget": "@virtual-assistant/demo:build:production",
-          "hmr": false
-        }
-      }
+      "dependsOn": ["build"]
     },
     "serve-static": {
       "executor": "@nx/web:file-server",
@@ -97,10 +68,10 @@
       }
     },
     "test": {
-      "executor": "@nx/vite:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "executor": "nx:run-commands",
       "options": {
-        "reportsDirectory": "../../coverage/packages/demo"
+        "command": "vitest run",
+        "cwd": "{projectRoot}"
       }
     }
   }

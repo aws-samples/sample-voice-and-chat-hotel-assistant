@@ -231,14 +231,15 @@ eliminating the need to implement MCP protocol yourself.
   [AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html).
 - Download and install Docker. Refer to
   [Docker](https://www.docker.com/products/docker-desktop/).
-- NodeJS >= 18.0.0. You can manage NodeJs versions with
+- NodeJS 22.22.2 or later. You can manage NodeJs versions with
   [nvm](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating)
   or [pnpm](https://pnpm.io/cli/env)
 - Python >= 3.13. You can manage Python versions with
   [uv](https://docs.astral.sh/uv/#python-versions).
 - uv >= 0.6.0. Refer to
   [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
-- pnpm >= 8.6.3. Refer to
+- pnpm >= 10, which switches to the version in `packageManager` in
+  `package.json`. Refer to
   [pnpm installation guide](https://pnpm.io/installation).
 
 ```shell
@@ -249,7 +250,7 @@ curl -fsSL https://get.pnpm.io/install.sh | sh -
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Install required tools and versions
-pnpm  env use --global 22
+pnpm runtime set node 22 -g
 uv python install 3.14
 
 # Install global packages

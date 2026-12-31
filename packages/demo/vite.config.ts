@@ -11,7 +11,7 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const licenseHeader = readFileSync(resolve(__dirname, '../../LICENSE_HEADER'), 'utf-8')
+const licenseHeader = readFileSync(resolve(import.meta.dirname, '../../LICENSE_HEADER'), 'utf-8')
   .trim()
   .split('\n')
   .map((line) => ` * ${line}`.trimEnd());
@@ -21,7 +21,7 @@ export default defineConfig({
   define: {
     global: {},
   },
-  root: __dirname,
+  root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/packages/demo',
   server: {
     port: 4200,
@@ -37,8 +37,8 @@ export default defineConfig({
   plugins: [
     react(),
     tanstackRouter({
-      routesDirectory: `${__dirname}/src/routes`,
-      generatedRouteTree: `${__dirname}/src/routeTree.gen.ts`,
+      routesDirectory: `${import.meta.dirname}/src/routes`,
+      generatedRouteTree: `${import.meta.dirname}/src/routeTree.gen.ts`,
       routeTreeFileHeader,
     }),
     tsconfigPaths(),
@@ -47,9 +47,6 @@ export default defineConfig({
     outDir: '../../dist/packages/demo',
     emptyOutDir: true,
     reportCompressedSize: true,
-    commonjsOptions: {
-      transformMixedEsModules: true,
-    },
   },
   test: {
     watch: false,

@@ -18,7 +18,7 @@ testing setup tailored to its technology stack.
 
 ```bash
 # Run frontend tests
-pnpm test                    # nx test frontend
+pnpm test                    # nx test @virtual-assistant/demo
 pnpm test --watch           # Watch mode
 pnpm test --coverage        # With coverage report
 ```
@@ -249,7 +249,7 @@ jobs:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
         with:
-          node-version: '18'
+          node-version: '22'
       - run: pnpm install
       - run: pnpm test --coverage
       - uses: codecov/codecov-action@v3
