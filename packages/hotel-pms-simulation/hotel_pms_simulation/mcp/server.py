@@ -56,21 +56,17 @@ async def query_hotel_knowledge(
         knowledge_base_id = os.environ.get("KNOWLEDGE_BASE_ID")
 
         # Build retrieval configuration
-        retrieval_config: dict[str, Any] = {
-            "vectorSearchConfiguration": {"numberOfResults": max_results}
-        }
+        search: dict[str, Any] = {"numberOfResults": max_results}
 
         # Add hotel_id filter if provided
         if hotel_ids:
-            retrieval_config["vectorSearchConfiguration"]["filter"] = {
-                "in": {"key": "hotel_id", "value": hotel_ids}
-            }
+            search["filter"] = {"in": {"key": "hotel_id", "value": hotel_ids}}
 
         # Query knowledge base
         response = bedrock_agent.retrieve(
             knowledgeBaseId=knowledge_base_id,
             retrievalQuery={"text": query},
-            retrievalConfiguration=retrieval_config,
+            retrievalConfiguration={"managedSearchConfiguration": search},
         )
 
         # Format results as a readable string for voice interaction
