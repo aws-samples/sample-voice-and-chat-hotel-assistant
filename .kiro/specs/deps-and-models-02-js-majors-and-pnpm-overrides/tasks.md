@@ -20,7 +20,8 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 ## Step 0: Baseline
 
 - [ ] 0.1 On main's tree, record for the PR: the demo bundle size (`pnpm exec nx run @virtual-assistant/demo:bundle`,
-  total size of `dist/packages/demo` assets), `pnpm audit --prod` and `pnpm audit` high and critical counts.
+  total size of `dist/packages/demo` assets), and the full JSON output of `pnpm audit --prod --json` and
+  `pnpm audit --json`, saved outside the repository so Step 4.3 can compare advisory IDs.
   _Requirements: NFR-2, NFR-3_
 
 ## Step 1: Jest removal, Nx 24, pnpm 12, engines and workflows
@@ -83,15 +84,16 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
   result for the PR. _Requirements: 6.2, 6.3, 6.4_
 - [ ] 4.2 If no override survives, remove the `overrides:` key from `pnpm-workspace.yaml`. _Requirements: 6.3_
 - [ ] 4.3 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`; `pnpm audit --prod` and
-  `pnpm audit` show no high or critical advisory missing from the Step 0 baseline; bundle size is within 10% of the
+  `pnpm audit` show no high or critical advisory ID missing from the Step 0 outputs; none of the 10 override
+  ranges matches a version in the final `pnpm-lock.yaml`, kept overrides aside; bundle size is within 10% of the
   baseline. _Requirements: NFR-2, NFR-3_
 
 ## After the tasks: the pull request
 
 These are not tasks, because they happen after the last commit a box could be ticked in.
 
-- The PR body gives the version table (before and after), the TypeScript 7 blocker, the override table (removed
-  with lockfile evidence, kept with the package that pulls the old version), the audit and bundle numbers, and a
+- The PR body gives the version table (before and after), the TypeScript 7 blocker if one remains, the override table (removed
+  with lockfile evidence, kept with the package that pulls the old version), the high and critical advisory IDs from both audits on main and on the branch, the bundle sizes, and a
   note asking the person who merges to check the next Demo deploy run for the `deploy-env` pnpm change.
   _Requirements: 1.3, 6.4, NFR-2, NFR-3, NFR-4_
 - The work is done when `build` and `Branch env: deploy + e2e` pass on the latest commit and both `AI review:`

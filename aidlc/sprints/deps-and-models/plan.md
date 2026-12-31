@@ -47,8 +47,9 @@ deploy); after merge, a person confirms Demo deploy is green and its ECS log sho
 
 **File:** `aidlc/sprints/deps-and-models/units/02-js-majors-and-pnpm-overrides.md`
 **Branch:** `feat/deps-and-models-02-js-majors-and-pnpm-overrides`
-**Description:** React 19, Vite 8, Vitest 5, Nx 24, TypeScript 7, ESLint 10, pnpm 12; Jest removed; each pnpm override
-removed unless still needed.
+**Description:** React 19, Vite 8, Vitest 5, Nx 24, the newest TypeScript that Nx and typescript-eslint accept (6.0.x
+when specced; TypeScript 7 is outside both peer ranges), ESLint 10, pnpm 12; Jest removed; each pnpm override removed
+unless still needed.
 **Key deliverables:**
 
 - demo builds, lints, type-checks and tests on the new majors
