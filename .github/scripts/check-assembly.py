@@ -196,6 +196,9 @@ def check_assets(assembly: pathlib.Path, rel: str) -> list[str]:
     ):
         for asset_id, asset in assets.get(kind, {}).items():
             source = asset.get("source", {})
+            if not isinstance(source, dict):
+                problems.append(f"{rel}: {kind} {asset_id}: source is not an object")
+                continue
             optional = FILE_SOURCE_OPTIONAL if kind == "files" else {}
             extra = sorted(set(source) - allowed - set(optional))
             if extra:

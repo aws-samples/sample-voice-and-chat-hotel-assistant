@@ -189,6 +189,14 @@ class CheckAssemblyTest(unittest.TestCase):
         p = self.problems(files={"abc": {"source": source, "destinations": {}}})
         self.assertTrue(any("source keys ['x']" in m for m in p), p)
 
+    def test_source_that_is_not_an_object_is_refused(self):
+        for source in (["symlinks"], "asset.abc", None):
+            with self.subTest(source=source):
+                self.fresh()
+                p = self.problems(files={"abc": {"source": source, "destinations": {}}})
+                self.assertTrue(any("source is not an object" in m for m in p), p)
+                self.assertEqual(check_assembly.main(["--assembly", str(self.root), *STACK_ARGS]), 1)
+
     def test_symlinks_value_check_is_load_bearing(self):
         source = {"path": "asset.abc", "packaging": "zip", "symlinks": "FOLLOW_ALL"}
         write_assembly(self.root, files={"abc": {"source": source, "destinations": {}}})
