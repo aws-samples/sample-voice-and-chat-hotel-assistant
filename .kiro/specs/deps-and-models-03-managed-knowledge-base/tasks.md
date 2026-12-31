@@ -80,7 +80,7 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
   as a draft. The PR body links this spec, includes the template diff summary, and says: branch envs are fresh
   deploys; the Demo deploy after merge upgrades the existing demo stacks and is the upgrade proof; the knowledge
   e2e test first runs in that Demo deploy; a person records both results on the PR. _Requirements: 4.2, NFRs_
-- [ ] 13. Checkpoint: on the PR's last commit, `build` and `Branch env: deploy + e2e` pass and both `AI review:`
+- [x] 13. Checkpoint: on the PR's last commit, `build` and `Branch env: deploy + e2e` pass and both `AI review:`
   lanes have reported. Fix each real finding with a new commit (gitleaks scan before each push), or reply with the
   reason it does not hold. If the branch env deploy fails in the ingestion resource, read the check's log, fix,
   and push; if `StartIngestionJob` is refused because the data source is not ready, add a bounded retry in
@@ -103,3 +103,7 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
 - Not confirmed: after a documents change times out at 30 minutes, the rollback starts another job on the same data
   source while the first may still run. If Bedrock refuses it with a conflict, the stack ends in
   `UPDATE_ROLLBACK_FAILED` and needs a continued rollback once the job finishes.
+- Branch env on 293438a: ingestion took 2 min 20 s with `GetObject` scoped to the prefix, and needed no retry in
+  `on_event`. The whole fresh deploy took 18 minutes, so the README's "~2.5 min" is corrected.
+- Not changed: an AI review finding that `test_knowledge.py` can accept a reply one poll after 120 s. The limit bounds
+  the wait, as in `test_chat.py`; it does not measure latency.

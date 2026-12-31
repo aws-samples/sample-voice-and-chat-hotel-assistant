@@ -382,7 +382,7 @@ The entire build and deployment can be done with just a few commands:
 ```bash
 pnpm install
 pnpm exec nx bootstrap infra     # First time only
-pnpm exec nx deploy infra        # Deploy to AWS (~2.5 min)
+pnpm exec nx deploy infra        # Deploy to AWS (a first deploy takes about 18 min)
 ```
 
 The deploy command will automatically trigger the necessary builds and then
