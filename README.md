@@ -62,7 +62,7 @@ with industry-specific integrations._
 
 You are responsible for the cost of the AWS services used while running this
 solution. As of December 2025, the cost for running this prototype with the
-default settings in the US East (N. Virginia) Region is approximately $342.97
+default settings in the US East (N. Virginia) Region is approximately $344.97
 per month for 500 voice calls and 500 chat conversations.
 
 The costs shown represent pricing without consideration of AWS free tier
@@ -82,12 +82,12 @@ with the default parameters in the US East (N. Virginia) Region for one month:
 
 | Component                         | Description                              | Cost [USD]  |
 | --------------------------------- | ---------------------------------------- | ----------- |
-| Backend Integration & Database    | Industry-specific tools + knowledge base | $7.74       |
+| Backend Integration & Database    | Industry-specific tools + knowledge base | $9.74       |
 | Virtual Assistant Voice (LiveKit) | AI voice processing infrastructure       | $292.89     |
 | Virtual Assistant Chat            | AI chat processing + simulated messaging | $42.34      |
-| **Total**                         |                                          | **$342.97** |
+| **Total**                         |                                          | **$344.97** |
 
-#### Backend Integration & Database - $7.74/month
+#### Backend Integration & Database - $9.74/month
 
 | AWS Service                               | Usage                             | Cost [USD] |
 | ----------------------------------------- | --------------------------------- | ---------- |
@@ -97,9 +97,9 @@ with the default parameters in the US East (N. Virginia) Region for one month:
 | AWS Lambda                                | Serverless compute                | $0.84      |
 | Bedrock AgentCore Gateway                 | Tool calling gateway              | $0.10      |
 | S3 Standard                               | Object storage                    | $0.06      |
-| Amazon Bedrock managed knowledge base            | 1 retrieval per conversation      | $1.00      |
+| Amazon Bedrock managed knowledge base            | 3 retrievals per conversation (3,000 calls) | $3.00      |
 | Amazon DynamoDB                                  | Hotel PMS data storage (6 tables) | $0.04      |
-| **Total**                                 |                                   | **$7.74**  |
+| **Total**                                 |                                   | **$9.74**  |
 
 #### Virtual Assistant Voice (LiveKit) - $284.63/month
 

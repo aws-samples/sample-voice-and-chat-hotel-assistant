@@ -94,8 +94,8 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
   bytes. The handler logs the full message.
 - `Custom::AWS` stays in the template: `Identity` uses it too, so its singleton Lambda is not removed. The ingestion
   resource of that type is.
-- The README cost table replaces the Titan row with the managed knowledge base at $1 per 1,000 retrievals, assuming one
-  retrieval per conversation. Storage ($5 per GB-month) is under $0.01 for these documents.
+- The README cost table replaces the Titan row with the managed knowledge base at $1 per 1,000 retrievals, assuming three
+  retrievals per conversation (owner estimate). Storage ($5 per GB-month) is under $0.01 for these documents.
 - The e2e test uses the fact the design suggests (chef Enrique Olvera); no file under `hotel_data/hotel_pms_data/`
   names him.
 - The MCP runtime depends on the ingestion resource, so an upgrade switches to the new knowledge base only after its
