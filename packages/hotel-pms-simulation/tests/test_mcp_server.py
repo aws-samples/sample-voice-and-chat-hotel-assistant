@@ -98,16 +98,9 @@ class TestQueryHotelKnowledge:
 
         assert call_kwargs["knowledgeBaseId"] == "test-kb-id"
         assert call_kwargs["retrievalQuery"]["text"] == "check-in time"
-        assert (
-            call_kwargs["retrievalConfiguration"]["vectorSearchConfiguration"][
-                "numberOfResults"
-            ]
-            == 5
-        )
-        assert (
-            "filter"
-            not in call_kwargs["retrievalConfiguration"]["vectorSearchConfiguration"]
-        )
+        assert call_kwargs["retrievalConfiguration"] == {
+            "managedSearchConfiguration": {"numberOfResults": 5}
+        }
 
         # Verify result is a formatted string
         assert isinstance(result, str)
@@ -140,19 +133,12 @@ class TestQueryHotelKnowledge:
 
         assert call_kwargs["knowledgeBaseId"] == "test-kb-id"
         assert call_kwargs["retrievalQuery"]["text"] == "amenities"
-        assert (
-            call_kwargs["retrievalConfiguration"]["vectorSearchConfiguration"][
-                "numberOfResults"
-            ]
-            == 3
-        )
-
-        # Verify filter was applied
-        filter_config = call_kwargs["retrievalConfiguration"][
-            "vectorSearchConfiguration"
-        ]["filter"]
-        assert filter_config["in"]["key"] == "hotel_id"
-        assert filter_config["in"]["value"] == hotel_ids
+        assert call_kwargs["retrievalConfiguration"] == {
+            "managedSearchConfiguration": {
+                "numberOfResults": 3,
+                "filter": {"in": {"key": "hotel_id", "value": hotel_ids}},
+            }
+        }
 
         # Verify result is a formatted string
         assert isinstance(result, str)
@@ -170,7 +156,7 @@ class TestQueryHotelKnowledge:
         # Verify max_results was passed correctly
         call_kwargs = mock_bedrock_client.retrieve.call_args.kwargs
         assert (
-            call_kwargs["retrievalConfiguration"]["vectorSearchConfiguration"][
+            call_kwargs["retrievalConfiguration"]["managedSearchConfiguration"][
                 "numberOfResults"
             ]
             == 10

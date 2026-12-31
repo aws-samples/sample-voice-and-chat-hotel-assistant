@@ -55,13 +55,13 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
 
 ## Step 2: MCP server `retrieve` on `managedSearchConfiguration`
 
-- [ ] 7. In `packages/hotel-pms-simulation/hotel_pms_simulation/mcp/server.py`, send
+- [x] 7. In `packages/hotel-pms-simulation/hotel_pms_simulation/mcp/server.py`, send
   `retrievalConfiguration={"managedSearchConfiguration": {"numberOfResults": max_results}}`, adding
   `filter: {"in": {"key": "hotel_id", "value": hotel_ids}}` only when `hotel_ids` is given. Keep the output format
   and error handling. Update `tests/test_mcp_server.py` to assert the new shape with and without `hotel_ids`, and
   that `vectorSearchConfiguration` is absent. The sidecars stay in their current form (measured in requirements.md).
   _Requirements: 3.1-3.4_
-- [ ] 8. Checkpoint: MCP server lint and tests pass. Commit.
+- [x] 8. Checkpoint: MCP server lint and tests pass. Commit.
 
 ## Step 3: knowledge e2e test, PR and branch env
 
