@@ -15,14 +15,26 @@ Requirements tested:
 import base64
 import json
 import os
+from contextlib import asynccontextmanager
 
 import boto3
 import httpx
+import httpx2
 import pytest
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import PaginatedRequestParams
 
 from virtual_assistant_common.mcp.config_manager import MCPConfigManager
+
+
+@asynccontextmanager
+async def open_mcp_streams(url, headers, timeout=30):
+    async with (
+        httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(timeout, read=300), follow_redirects=True) as client,
+        streamable_http_client(url, http_client=client, terminate_on_close=False) as streams,
+    ):
+        yield streams
 
 
 @pytest.mark.integration
@@ -248,12 +260,7 @@ class TestMultiMCPServerIntegration:
 
                 # Connect to MCP server
                 async with (
-                    streamablehttp_client(
-                        server_config.url,
-                        headers=headers,
-                        timeout=30,
-                        terminate_on_close=False,
-                    ) as (read_stream, write_stream, _),
+                    open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                     ClientSession(read_stream, write_stream) as session,
                 ):
                     # Initialize session
@@ -315,12 +322,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -378,12 +380,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=120,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers, timeout=120) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -442,12 +439,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -546,12 +538,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -703,12 +690,7 @@ class TestMultiMCPServerIntegration:
 
         try:
             async with (
-                streamablehttp_client(
-                    url=gateway_url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(gateway_url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Step 3: Initialize MCP session
@@ -722,9 +704,10 @@ class TestMultiMCPServerIntegration:
                 tools = []
                 while cursor:
                     next_cursor = cursor if type(cursor) is not bool else None
-                    list_tools_response = await session.list_tools(next_cursor)
+                    params = PaginatedRequestParams(cursor=next_cursor) if next_cursor else None
+                    list_tools_response = await session.list_tools(params=params)
                     tools.extend(list_tools_response.tools)
-                    cursor = list_tools_response.nextCursor
+                    cursor = list_tools_response.next_cursor
 
                 tool_names = [tool.name for tool in tools]
                 print(f"   ✅ Found {len(tools)} tools")
@@ -808,57 +791,57 @@ class TestMultiMCPServerIntegration:
         except Exception as e:
             pytest.fail(f"Failed to execute get_hotels tool via AgentCore Gateway: {e}")
 
-        async def _get_cognito_token(self, credentials: dict) -> str:
-            """
-            Get Cognito access token using client credentials flow.
+    async def _get_cognito_token(self, credentials: dict) -> str:
+        """
+        Get Cognito access token using client credentials flow.
 
-            Args:
-                credentials: Dictionary with userPoolId, clientId, clientSecret, region
+        Args:
+            credentials: Dictionary with userPoolId, clientId, clientSecret, region
 
-            Returns:
-                Access token string
-            """
-            try:
-                # Get Cognito domain from user pool
-                cognito_client = boto3.client("cognito-idp", region_name=credentials["region"])
-                user_pool_response = cognito_client.describe_user_pool(UserPoolId=credentials["userPoolId"])
-                domain = user_pool_response["UserPool"].get("Domain")
+        Returns:
+            Access token string
+        """
+        try:
+            # Get Cognito domain from user pool
+            cognito_client = boto3.client("cognito-idp", region_name=credentials["region"])
+            user_pool_response = cognito_client.describe_user_pool(UserPoolId=credentials["userPoolId"])
+            domain = user_pool_response["UserPool"].get("Domain")
 
-                if not domain:
-                    raise ValueError("Cognito User Pool does not have a domain configured")
+            if not domain:
+                raise ValueError("Cognito User Pool does not have a domain configured")
 
-                # Construct token endpoint
-                token_url = f"https://{domain}.auth.{credentials['region']}.amazoncognito.com/oauth2/token"
+            # Construct token endpoint
+            token_url = f"https://{domain}.auth.{credentials['region']}.amazoncognito.com/oauth2/token"
 
-                # Prepare client credentials
-                client_id = credentials["clientId"]
-                client_secret = credentials["clientSecret"]
-                credentials_str = f"{client_id}:{client_secret}"
-                encoded_credentials = base64.b64encode(credentials_str.encode()).decode()
+            # Prepare client credentials
+            client_id = credentials["clientId"]
+            client_secret = credentials["clientSecret"]
+            credentials_str = f"{client_id}:{client_secret}"
+            encoded_credentials = base64.b64encode(credentials_str.encode()).decode()
 
-                # Request access token using client credentials flow
-                response = httpx.post(
-                    token_url,
-                    headers={
-                        "Content-Type": "application/x-www-form-urlencoded",
-                        "Authorization": f"Basic {encoded_credentials}",
-                    },
-                    data={
-                        "grant_type": "client_credentials",
-                    },
-                    timeout=30.0,
-                )
+            # Request access token using client credentials flow
+            response = httpx.post(
+                token_url,
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Authorization": f"Basic {encoded_credentials}",
+                },
+                data={
+                    "grant_type": "client_credentials",
+                },
+                timeout=30.0,
+            )
 
-                if response.status_code != 200:
-                    raise ValueError(f"Failed to get access token: {response.status_code} - {response.text}")
+            if response.status_code != 200:
+                raise ValueError(f"Failed to get access token: {response.status_code} - {response.text}")
 
-                token_data = response.json()
-                access_token = token_data.get("access_token")
+            token_data = response.json()
+            access_token = token_data.get("access_token")
 
-                if not access_token:
-                    raise ValueError("No access token in response")
+            if not access_token:
+                raise ValueError("No access token in response")
 
-                return access_token
+            return access_token
 
-            except Exception as e:
-                raise ValueError(f"Could not obtain Cognito token: {e}") from e
+        except Exception as e:
+            raise ValueError(f"Could not obtain Cognito token: {e}") from e

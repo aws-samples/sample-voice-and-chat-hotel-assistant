@@ -10,7 +10,7 @@ using credentials loaded from environment variables.
 
 import os
 
-import httpx
+import httpx2
 import pytest
 
 from virtual_assistant_common.cognito_mcp.cognito_auth import CognitoAuth
@@ -166,7 +166,7 @@ class TestCognitoAuthIntegration:
 
         try:
             # Create httpx client with our auth
-            with httpx.Client(auth=auth, timeout=30.0) as client:
+            with httpx2.Client(auth=auth, timeout=30.0) as client:
                 # Make a test request to the MCP server
                 # This should automatically authenticate using our CognitoAuth
                 response = client.get(f"{mcp_url}/health")

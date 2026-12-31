@@ -33,13 +33,15 @@ These tests will FAIL (not skip) if:
 
 import base64
 import os
+from contextlib import asynccontextmanager
 
 import boto3
 import httpx
+import httpx2
 import pytest
 from livekit.agents import JobProcess
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 from virtual_assistant_common.mcp import (
     AssistantType,
     MCPConfigManager,
@@ -47,6 +49,15 @@ from virtual_assistant_common.mcp import (
 )
 
 from virtual_assistant_livekit.agent import prewarm
+
+
+@asynccontextmanager
+async def open_mcp_streams(url, headers, timeout=30):
+    async with (
+        httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(timeout, read=300), follow_redirects=True) as client,
+        streamable_http_client(url, http_client=client, terminate_on_close=False) as streams,
+    ):
+        yield streams
 
 
 @pytest.mark.integration
@@ -328,12 +339,7 @@ class TestAgentMCPInitialization:
 
                 # Connect to MCP server
                 async with (
-                    streamablehttp_client(
-                        server_config.url,
-                        headers=headers,
-                        timeout=30,
-                        terminate_on_close=False,
-                    ) as (read_stream, write_stream, _),
+                    open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                     ClientSession(read_stream, write_stream) as session,
                 ):
                     # Initialize session

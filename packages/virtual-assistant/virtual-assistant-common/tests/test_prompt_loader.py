@@ -63,7 +63,7 @@ def mock_client_manager():
 
     @asynccontextmanager
     async def fake_cognito_mcp_client(**_kwargs):
-        yield (None, None, None)
+        yield (None, None)
 
     class FakeSession:
         def __init__(self, *_args):

@@ -127,7 +127,7 @@ class TestAgentIntegration:
         ):
             try:
                 async with (
-                    hotel_pms_mcp_client() as (read_stream, write_stream, get_session_id),
+                    hotel_pms_mcp_client() as (read_stream, write_stream),
                     ClientSession(read_stream, write_stream) as session,
                 ):
                     await session.initialize()

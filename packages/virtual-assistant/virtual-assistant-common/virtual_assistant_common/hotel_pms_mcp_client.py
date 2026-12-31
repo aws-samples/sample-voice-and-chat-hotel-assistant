@@ -269,7 +269,6 @@ def hotel_pms_mcp_client(
         Async context manager that yields:
             - read_stream: Stream for reading messages from the server
             - write_stream: Stream for sending messages to the server
-            - get_session_id_callback: Function to retrieve the current session ID
 
     Raises:
         CognitoConfigError: If configuration is invalid or missing required fields
@@ -288,14 +287,14 @@ def hotel_pms_mcp_client(
     Example:
         ```python
         # High-level usage with ClientSession
-        async with hotel_pms_mcp_client() as (read_stream, write_stream, get_session_id):
+        async with hotel_pms_mcp_client() as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 tools = await session.list_tools()
                 # Use session...
 
         # Low-level usage with streams directly
-        async with hotel_pms_mcp_client() as (read_stream, write_stream, get_session_id):
+        async with hotel_pms_mcp_client() as (read_stream, write_stream):
             # Use streams directly...
         ```
     """

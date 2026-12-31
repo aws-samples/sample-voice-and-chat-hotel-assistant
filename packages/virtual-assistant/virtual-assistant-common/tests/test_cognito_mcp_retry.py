@@ -5,13 +5,16 @@
 Test retry logic for Cognito MCP client.
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from contextlib import asynccontextmanager
+from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from virtual_assistant_common.cognito_mcp.cognito_mcp_client import cognito_mcp_client
 from virtual_assistant_common.http import RetryHTTPClient, create_retry_http_client
+
+MODULE = "virtual_assistant_common.cognito_mcp.cognito_mcp_client"
 
 
 class TestRetryLogic:
@@ -21,11 +24,11 @@ class TestRetryLogic:
         """Test that RetryHTTPClient can be created."""
         client = create_retry_http_client()
         assert isinstance(client, RetryHTTPClient)
-        assert isinstance(client, httpx.AsyncClient)
+        assert isinstance(client, httpx2.AsyncClient)
 
     def test_create_retry_http_client_with_auth(self):
         """Test that RetryHTTPClient can be created with auth."""
-        auth = httpx.BasicAuth("user", "pass")
+        auth = httpx2.BasicAuth("user", "pass")
         client = create_retry_http_client(auth=auth)
         assert isinstance(client, RetryHTTPClient)
         assert client.auth == auth
@@ -38,35 +41,32 @@ class TestRetryLogic:
         assert client.headers["Authorization"] == "Bearer token"
 
     @pytest.mark.asyncio
-    async def test_cognito_mcp_client_creation(self):
-        """Test that cognito_mcp_client can be created successfully."""
+    async def test_cognito_mcp_client_uses_retry_client(self):
+        """Test that cognito_mcp_client hands a RetryHTTPClient to the transport."""
+        clients = []
+
+        @asynccontextmanager
+        async def fake_streamable_http_client(url, *, http_client, terminate_on_close):
+            clients.append(http_client)
+            yield ("read", "write")
+
         with (
             patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.CognitoAuth") as mock_auth,
-            patch("virtual_assistant_common.cognito_mcp.cognito_mcp_client.streamablehttp_client") as mock_client,
+            patch(f"{MODULE}.streamable_http_client", fake_streamable_http_client),
         ):
-            mock_auth.return_value = MagicMock()
-            mock_client.return_value = AsyncMock()
+            mock_auth.return_value = MagicMock(spec=httpx2.Auth)
 
-            # Create client (retry logic is now in the HTTP client)
-            client = cognito_mcp_client(
+            async with cognito_mcp_client(
                 url="https://test.example.com",
                 user_pool_id="test-pool",
                 client_id="test-client",
                 client_secret="test-secret",
-            )
+            ):
+                [retry_client] = clients
+                assert isinstance(retry_client, RetryHTTPClient)
+                assert not retry_client.is_closed
 
-            # The client should be created
-            assert client is not None
-
-            # Verify that streamablehttp_client was called with httpx_client_factory
-            mock_client.assert_called_once()
-            call_kwargs = mock_client.call_args[1]
-            assert "httpx_client_factory" in call_kwargs
-
-            # Test that the factory creates a RetryHTTPClient
-            factory = call_kwargs["httpx_client_factory"]
-            retry_client = factory()
-            assert isinstance(retry_client, RetryHTTPClient)
+        assert retry_client.is_closed
 
     @pytest.mark.asyncio
     async def test_retry_http_client_429_handling(self):
@@ -75,16 +75,16 @@ class TestRetryLogic:
         mock_response = MagicMock()
         mock_response.status_code = 429
         mock_response.headers = {"Retry-After": "1"}
-        mock_response.raise_for_status.side_effect = httpx.HTTPStatusError(
+        mock_response.raise_for_status.side_effect = httpx2.HTTPStatusError(
             "Too Many Requests", request=MagicMock(), response=mock_response
         )
 
         # Create RetryHTTPClient and mock the parent request method
         client = RetryHTTPClient()
 
-        with patch.object(httpx.AsyncClient, "request", return_value=mock_response) as mock_request:
+        with patch.object(httpx2.AsyncClient, "request", return_value=mock_response) as mock_request:
             # The request should raise HTTPStatusError due to 429, which will trigger retry
-            with pytest.raises(httpx.HTTPStatusError):
+            with pytest.raises(httpx2.HTTPStatusError):
                 await client.request("POST", "https://example.com/test")
 
             # Verify the parent request was called
@@ -101,7 +101,7 @@ class TestRetryLogic:
         # Create RetryHTTPClient and mock the parent request method
         client = RetryHTTPClient()
 
-        with patch.object(httpx.AsyncClient, "request", return_value=mock_response) as mock_request:
+        with patch.object(httpx2.AsyncClient, "request", return_value=mock_response) as mock_request:
             result = await client.request("GET", "https://example.com/test")
 
             # Should return the response without raising

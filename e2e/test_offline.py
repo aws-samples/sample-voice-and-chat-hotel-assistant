@@ -73,7 +73,7 @@ def test_a_hotel_name_matches_without_accents_or_case():
 
 
 def _result(text, is_error=False):
-    return SimpleNamespace(content=[SimpleNamespace(text=text)], isError=is_error)
+    return SimpleNamespace(content=[SimpleNamespace(text=text)], is_error=is_error)
 
 
 def test_tool_json_parses_the_first_text_block():
@@ -86,9 +86,9 @@ def test_tool_json_parses_the_first_text_block():
         _result('{"error": true, "error_code": "NOT_FOUND"}'),
         _result("OpenAPIClientException - 400"),
         _result('{"a": 1}', is_error=True),
-        SimpleNamespace(content=[], isError=False),
+        SimpleNamespace(content=[], is_error=False),
     ],
-    ids=["error body", "not json", "isError", "empty"],
+    ids=["error body", "not json", "is_error", "empty"],
 )
 def test_tool_json_fails_on_a_failed_call(result):
     with pytest.raises(AssertionError):

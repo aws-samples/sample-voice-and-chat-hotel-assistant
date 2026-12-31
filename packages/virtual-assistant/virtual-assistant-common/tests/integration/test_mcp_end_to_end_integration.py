@@ -90,28 +90,22 @@ class TestMCPEndToEndIntegration:
         print("\n🌐 Testing connection to AgentCore Gateway MCP server...")
 
         try:
-            async with cognito_mcp_client(
-                url=mcp_config["url"],
-                user_pool_id=mcp_config["user_pool_id"],
-                client_id=mcp_config["client_id"],
-                client_secret=mcp_config["client_secret"],
-                region=mcp_config["region"],
-                timeout=30.0,
-            ) as session:
-                # Test that we have a working MCP session
-                assert session is not None, "MCP session should be available"
-
+            async with (
+                cognito_mcp_client(
+                    url=mcp_config["url"],
+                    user_pool_id=mcp_config["user_pool_id"],
+                    client_id=mcp_config["client_id"],
+                    client_secret=mcp_config["client_secret"],
+                    region=mcp_config["region"],
+                    timeout=30.0,
+                ) as (read_stream, write_stream),
+                ClientSession(read_stream, write_stream) as session,
+            ):
+                await session.initialize()
                 print(f"✅ Successfully connected to AgentCore Gateway: {mcp_config['url']}")
-                print("✅ MCP session initialized and ready")
 
-                # Test basic MCP functionality by listing tools
-                try:
-                    await session.list_tools()
-                    print("✅ MCP server responded to list_tools request")
-                    print("✅ Server capabilities confirmed")
-                except Exception as e:
-                    print(f"⚠️  MCP server connected but list_tools failed: {e}")
-                    # Connection is still successful even if tools listing fails
+                await session.list_tools()
+                print("✅ MCP server responded to list_tools request")
 
         except CognitoAuthError as e:
             pytest.fail(f"Authentication failed during AgentCore Gateway connection: {e}")
@@ -136,7 +130,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=30.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 print("✅ MCP streams initialized")
 
                 # Create ClientSession from streams
@@ -182,7 +176,7 @@ class TestMCPEndToEndIntegration:
                 for tool in tools:
                     assert hasattr(tool, "name"), "Each tool should have a name"
                     assert hasattr(tool, "description"), "Each tool should have a description"
-                    assert hasattr(tool, "inputSchema"), "Each tool should have an input schema"
+                    assert hasattr(tool, "input_schema"), "Each tool should have an input schema"
 
                     print(f"✅ Tool '{tool.name}': {tool.description[:50]}...")
 
@@ -210,7 +204,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=30.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 print("✅ Step 1: Established authenticated MCP streams")
 
                 # Create ClientSession from streams
@@ -219,51 +213,15 @@ class TestMCPEndToEndIntegration:
                     print("✅ Step 2: MCP protocol initialized successfully")
 
                     # Step 3: List available tools
-                    tools_response = await session.list_tools()
-                tools = tools_response.tools
-                print(f"✅ Step 3: Retrieved {len(tools)} available tools")
+                    tools = (await session.list_tools()).tools
+                    print(f"✅ Step 3: Retrieved {len(tools)} available tools")
+                    assert "HotelPMS___get_hotels" in [tool.name for tool in tools]
 
-                # Step 4: Execute a simple tool call (get_hotels)
-                get_hotels_tool = None
-                for tool in tools:
-                    if tool.name == "HotelPMS___get_hotels":
-                        get_hotels_tool = tool
-                        break
-
-                if get_hotels_tool:
-                    try:
-                        call_result = await session.call_tool(name="HotelPMS___get_hotels", arguments={})
-
-                        assert call_result.content is not None, "Tool response should contain content"
-
-                        # Parse the tool response content
-                        content = call_result.content
-                        if isinstance(content, list) and len(content) > 0:
-                            # Check if it's text content with hotel data
-                            text_content = content[0].text if hasattr(content[0], "text") else str(content[0])
-                            if text_content:
-                                try:
-                                    # Try to parse as JSON to verify it contains hotel data
-                                    hotels_data = json.loads(text_content)
-                                    if isinstance(hotels_data, list) and len(hotels_data) > 0:
-                                        print(
-                                            f"✅ Step 4: Successfully executed get_hotels tool, "
-                                            f"found {len(hotels_data)} hotels"
-                                        )
-                                    else:
-                                        print("✅ Step 4: Successfully executed get_hotels tool (empty result)")
-                                except json.JSONDecodeError:
-                                    # Content might not be JSON, but tool executed successfully
-                                    print("✅ Step 4: Successfully executed get_hotels tool")
-                            else:
-                                print("✅ Step 4: Successfully executed get_hotels tool")
-                        else:
-                            print("✅ Step 4: Successfully executed get_hotels tool")
-                    except Exception as tool_error:
-                        print(f"⚠️  Step 4: get_hotels tool execution failed: {tool_error}")
-                        # Tool execution failure doesn't fail the overall test
-                else:
-                    print("⚠️  Step 4: get_hotels tool not available, skipping tool execution test")
+                    # Step 4: Execute a simple tool call (get_hotels)
+                    call_result = await session.call_tool(name="HotelPMS___get_hotels", arguments={})
+                    assert not call_result.is_error, f"get_hotels failed: {call_result.content}"
+                    assert call_result.content, "Tool response should contain content"
+                    print("✅ Step 4: Successfully executed get_hotels tool")
 
                 print("✅ Complete end-to-end flow successful!")
                 print("   - Authentication with Cognito ✓")
@@ -294,7 +252,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=30.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 print("✅ hotel_pms_mcp_client created streams successfully")
 
                 # Create ClientSession from streams
@@ -330,7 +288,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=10.0,  # Shorter timeout for faster test
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 # Try to create a session - this should fail with invalid URL
                 try:
                     async with ClientSession(read_stream, write_stream) as session:
@@ -356,7 +314,7 @@ class TestMCPEndToEndIntegration:
                 region=mcp_config["region"],
                 timeout=10.0,
                 sse_read_timeout=10.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 # Try to create a session - this should fail with invalid credentials
                 try:
                     async with ClientSession(read_stream, write_stream) as session:
@@ -393,7 +351,7 @@ class TestMCPEndToEndIntegration:
                     client_secret=mcp_config["client_secret"],
                     region=mcp_config["region"],
                     timeout=30.0,
-                ) as (read_stream, write_stream, get_session_id),
+                ) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 await session.initialize()
@@ -451,7 +409,7 @@ class TestMCPEndToEndIntegration:
                     client_secret=mcp_config["client_secret"],
                     region=mcp_config["region"],
                     timeout=30.0,
-                ) as (read_stream, write_stream, get_session_id),
+                ) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 await session.initialize()

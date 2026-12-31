@@ -6,9 +6,10 @@ requires-python = ">=3.13,<4"
 dependencies = [
     # HTTP client with authentication support
     "httpx>=0.25.0",
+    "httpx2>=2.18.4",
     "httpx-sse>=0.4.0",
     # MCP protocol support
-    "mcp>=1.0.0",
+    "mcp>=2.2",
     # Async utilities
     "anyio>=4.0.0",
     # AWS SDK for Cognito and Secrets Manager
