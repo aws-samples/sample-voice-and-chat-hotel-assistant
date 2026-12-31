@@ -52,10 +52,13 @@ deploy + e2e**, on the PR's head SHA:
 
 - `in_progress` while it deploys and tests;
 - `success` or `failure` after the e2e tests;
-- `action_required` when the author is a fork or has no write permission, until
-  a maintainer comments `/deploy-env <full head sha>` or uses **Run workflow**;
+- `action_required` when the author is a fork or has no write permission and
+  the PR has a deployable change, until a maintainer comments
+  `/deploy-env <full head sha>` or uses **Run workflow** (a docs-only PR gets
+  the docs-only success below with no start or approval);
 - `success` with "No deployable change: only docs changed" when every changed
-  file is `*.md` outside `hotel_data/` or under `documentation/`.
+  file is `*.md` outside `hotel_data/`, or under `documentation/`, `aidlc/`
+  (sprint plans) or `.kiro/specs/` (feature specs).
 
 To make it required, a repository admin adds a **separate** ruleset on `main`
 (this repository does not create rulesets) with the rule "Require status checks
