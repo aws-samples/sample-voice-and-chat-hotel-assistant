@@ -102,7 +102,7 @@ after merge, a person confirms the per-model e2e test in Demo deploy and dispatc
 ### Unit 5: Python 3.15 and build hygiene
 
 **File:** `aidlc/sprints/deps-and-models/units/05-python-315-and-build-hygiene.md`
-**Branch:** `feature/05-python-315-and-build-hygiene`
+**Branch:** `feat/deps-and-models-05-python-315-and-build-hygiene`
 **Description:** Images, Lambdas, bundling, CI and `.python-version` on 3.15; uv pinned in Dockerfiles;
 configure-aws-credentials v6.3.3; Dependabot for GitHub Actions, weekly; aws-cdk-lib refresh.
 **Key deliverables:**
@@ -184,7 +184,7 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 | 02 — JS majors | `feat/deps-and-models-02-js-majors-and-pnpm-overrides` |
 | 03 — Managed knowledge base | `feat/deps-and-models-03-managed-knowledge-base` |
 | 04 — Model IDs | `feat/deps-and-models-04-chat-and-eval-model-ids` |
-| 05 — Python 3.15 | `feature/05-python-315-and-build-hygiene` |
+| 05 — Python 3.15 | `feat/deps-and-models-05-python-315-and-build-hygiene` |
 | 06 — Model eval | `feature/06-model-comparison-eval` |
 
 ### Merge Sequence
