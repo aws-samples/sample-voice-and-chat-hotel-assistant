@@ -121,9 +121,11 @@ jobs:
         if: steps.gate.outputs.ok == 'true'
         env:
           PR: ${{ steps.gate.outputs.pr }}
+          SHA: ${{ steps.gate.outputs.head_sha }}
+        # Judge the pinned head's diff, not the PR's live file list: the check below is posted on this SHA.
         # A failed lookup must fail the step, not read as "not docs only": assign first, then check the value.
         run: |
-          only=$(python3 .github/scripts/pr-report.py docs-only --pr "$PR")
+          only=$(python3 .github/scripts/pr-report.py docs-only --pr "$PR" --sha "$SHA")
           [[ "$only" =~ ^(true|false)$ ]] || { echo "::error::docs-only check printed '$only'"; exit 1; }
           echo "only=$only" >> "$GITHUB_OUTPUT"
 

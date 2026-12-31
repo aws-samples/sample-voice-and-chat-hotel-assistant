@@ -105,8 +105,9 @@ Open the pull request to `main`, not as a draft. It is done when, on its latest 
 - **PR Build** (`build`) passes: secret scan, lint, tests and synth.
 - **Branch env: deploy + e2e** passes. For a same-repository PR by a user with write permission it deploys
   `pr-<n>-HotelPmsStack` and `pr-<n>-VirtualAssistantStack` and runs the e2e tests. For other PRs a maintainer
-  starts it with `/deploy-env <full head sha>` and approves the run. The environment is destroyed when the PR
-  closes.
+  starts it with `/deploy-env <full head sha>` and approves the run; a PR that changes only docs (see
+  [Branch names](#branch-names)) needs neither, because the check passes without a deploy. The environment is
+  destroyed when the PR closes.
 - Both **AI review:** lanes have reported. They are advisory: fix each real finding with a new commit, or reply
   with the reason it does not hold. A maintainer can rerun them with `/ai-review`.
 

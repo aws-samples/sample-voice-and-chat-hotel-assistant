@@ -140,7 +140,33 @@ class PrReportTests(unittest.TestCase):
         ]
         for listing, expected in cases:
             with self.subTest(listing=listing):
-                self.assertIs(pr_report.docs_only(REPO, "1", FakeGitHub(responses=[listing])), expected)
+                gh = FakeGitHub(responses=[{"base": {"ref": "main"}}, {"files": listing}])
+                self.assertIs(pr_report.docs_only(REPO, "1", SHA, gh), expected)
+                self.assertEqual(gh.calls[-1][1], f"/repos/{REPO}/compare/main...{SHA}")
+
+    def test_docs_only_judges_the_pinned_sha_not_a_later_head(self):
+        later = "b" * 40
+        diffs = {SHA: ["packages/infra/app.py"], later: ["packages/infra/app.py", "aidlc/sprints/s/handoff.json"]}
+        # the PR's live file list after a later push: only a plan file, which must not decide the pinned SHA
+        live = [{"filename": "aidlc/sprints/s/handoff.json"}]
+
+        def call(method, path, body=None):
+            if path.endswith("/pulls/1"):
+                return {"base": {"ref": "main"}}
+            if "/pulls/1/files" in path:
+                return live
+            return {"files": [{"filename": n} for n in diffs[path.rsplit("...", 1)[1]]]}
+
+        self.assertIs(pr_report.docs_only(REPO, "1", SHA, call), False)
+        diffs[SHA] = ["aidlc/sprints/s/plan.md"]
+        diffs[later] = ["aidlc/sprints/s/plan.md", "packages/infra/app.py"]
+        self.assertIs(pr_report.docs_only(REPO, "1", SHA, call), True)
+
+    def test_docs_only_refuses_a_truncated_or_unpinned_listing(self):
+        full = [{"filename": f"aidlc/{i}.md"} for i in range(pr_report.COMPARE_FILE_CAP)]
+        gh = FakeGitHub(responses=[{"base": {"ref": "main"}}, {"files": full}])
+        self.assertIs(pr_report.docs_only(REPO, "1", SHA, gh), False)  # 300 files may be a cut-short list
+        self.assertEqual(pr_report.main(["docs-only", "--pr", "1", "--sha", "HEAD"], call=FakeGitHub()), 1)
 
     def test_comment_is_created_once_then_updated_in_place(self):
         gh = FakeGitHub(comments=[{"id": 9, "body": "unrelated", "user": {"login": "someone"}}])

@@ -9,8 +9,9 @@ run URL, so nothing AWS returned (no account ID or ARN) reaches the PR.
 
 usage: pr-report.py check   --sha 40HEX --kind KIND [--env pr-N] [--passed N] [--failed N]
        pr-report.py comment --pr N --env pr-N --kind RESULT [--passed N] [--failed N] [--sha 40HEX]
-       pr-report.py docs-only --pr N        prints true when every changed file is *.md outside hotel_data/, or under
-                                            documentation/, aidlc/ or .kiro/specs/
+       pr-report.py docs-only --pr N --sha 40HEX
+                                            prints true when every file the PR's base...SHA diff changes is *.md
+                                            outside hotel_data/, or under documentation/, aidlc/ or .kiro/specs/
        (reads GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID)
 """
 
@@ -163,18 +164,23 @@ def is_docs(path: str) -> bool:
     return path.endswith(".md") or path.startswith(DOC_DIRS)
 
 
-def docs_only(repo: str, pr: str, call=gh) -> bool:
-    """True when the PR changes at least one file and every changed file (old and new name) is documentation."""
+COMPARE_FILE_CAP = 300  # the compare API lists at most 300 changed files, all on its first page
+
+
+def docs_only(repo: str, pr: str, sha: str, call=gh) -> bool:
+    """True when the diff from the PR's base to `sha` changes at least one file and every changed file (old and new
+    name) is documentation. It reads the pinned SHA, not the PR's live file list, which a later push can change."""
     if not PR_RE.match(str(pr)):
         raise ValueError("invalid PR number")
-    paths, page = [], 1
-    while True:
-        files = call("GET", f"/repos/{repo}/pulls/{pr}/files?per_page=100&page={page}")
-        for f in files:
-            paths += [f["filename"]] + ([f["previous_filename"]] if f.get("previous_filename") else [])
-        if len(files) < 100:
-            break
-        page += 1
+    if not SHA_RE.match(sha or ""):
+        raise ValueError("sha must be 40 lowercase hex characters")
+    base = urllib.parse.quote(call("GET", f"/repos/{repo}/pulls/{pr}")["base"]["ref"], safe="")
+    files = call("GET", f"/repos/{repo}/compare/{base}...{sha}").get("files") or []
+    if len(files) >= COMPARE_FILE_CAP:
+        return False  # the list may be cut short, so it cannot prove "docs only"
+    paths = []
+    for f in files:
+        paths += [f["filename"]] + ([f["previous_filename"]] if f.get("previous_filename") else [])
     return bool(paths) and all(is_docs(p) for p in paths)
 
 
@@ -193,6 +199,7 @@ def main(argv=None, call=gh) -> int:
     m.add_argument("--sha", default="")
     d = sub.add_parser("docs-only")
     d.add_argument("--pr", required=True)
+    d.add_argument("--sha", required=True)
     args = ap.parse_args(argv)
     repo = os.environ["GITHUB_REPOSITORY"]
     try:
@@ -202,7 +209,7 @@ def main(argv=None, call=gh) -> int:
             body = comment_body(args.env, args.kind, args.passed, args.failed, args.sha)
             upsert_comment(repo, args.pr, body, call)
         else:
-            print("true" if docs_only(repo, args.pr, call) else "false")
+            print("true" if docs_only(repo, args.pr, args.sha, call) else "false")
             return 0
     except ValueError as e:
         print(f"pr-report: refused: {e}", file=sys.stderr)
