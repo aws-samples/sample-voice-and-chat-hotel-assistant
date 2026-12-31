@@ -37,16 +37,16 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 - [x] 1.5 Move the 10 overrides unchanged from `package.json`'s `pnpm` field to `overrides:` in
   `pnpm-workspace.yaml` and delete the `pnpm` field, so pnpm 12 applies them until Step 4 prunes them. Regenerate
   `pnpm-lock.yaml` with pnpm 12. _Requirements: 6.1, 3.2_
-- [ ] 1.6 In `pr-build.yml`, `weekly-deps.yml`, `.github/actions/synth/action.yml` and
+- [x] 1.6 In `pr-build.yml`, `weekly-deps.yml`, `.github/actions/synth/action.yml` and
   `.github/actions/deploy-env/action.yml`, remove `version:` from each `pnpm/action-setup` step so it reads
   `packageManager`. Replace the comment at `weekly-deps.yml:73-74` with one saying the version comes from
   `packageManager` and the overrides live in `pnpm-workspace.yaml`. _Requirements: 3.2, 3.3, 3.5_
-- [ ] 1.7 Find where pnpm 12 reads global settings (measure with `pnpm config get minimumReleaseAge` against a
+- [x] 1.7 Find where pnpm 12 reads global settings (measure with `pnpm config get minimumReleaseAge` against a
   generated file). If it is no longer the ini file `$XDG_CONFIG_HOME/pnpm/rc`, change `deps-cooldown.py pnpm-config`
   and the `weekly-deps.yml` step to write the format and path pnpm 12 reads, update the docstring, and update
   `.github/scripts/tests/test_deps_cooldown.py`. Confirm that `pnpm update -r --no-save --lockfile-only
   --ignore-scripts` with that file keeps a locked version that is younger than the cooldown. _Requirements: 3.4_
-- [ ] 1.8 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`, the `.github/scripts` unit tests
+- [x] 1.8 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`, the `.github/scripts` unit tests
   and actionlint pass; `pnpm --version` matches `packageManager`; no `jest` package in any `package.json`.
 
 ## Step 2: React 19, Vite 8, Vitest 5, jsdom and Testing Library

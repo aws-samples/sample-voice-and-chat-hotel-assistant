@@ -29,8 +29,8 @@ Each entry gives the plan, what was found, and what was done.
    - Done: `deps-cooldown.py pnpm-config` prints that YAML and `weekly-deps.yml` writes it to `config.yaml`.
 6. **Node floor**
    - Plan: `engines.node` is `>=22`.
-   - Found: jsdom 31 needs Node 22.22.2 or later; the demo tests fail on 22.14.
-   - Done: kept `>=22` as decided, and the README states 22.22.2 for the demo tests.
+   - Found: Vite 8 needs Node 22.12 or later, and jsdom 31 needs 22.22.2; the demo tests fail on 22.14.
+   - Done: kept `>=22` as decided, and the README and deployment guide ask for 22.22.2.
 7. **`vite-tsconfig-paths` 6**
    - Found: its dependency `tsconfck` 3 is deprecated and declares a peer of TypeScript 5, so `pnpm peers check`
      reports TypeScript 6. Vite 8 can resolve tsconfig paths itself (`resolve.tsconfigPaths`).
@@ -38,5 +38,5 @@ Each entry gives the plan, what was found, and what was done.
 8. **Workflow files**
    - Found: the implementing agent's GitHub token has no `workflow` scope, so GitHub refuses its pushes that change
      `.github/workflows/`.
-   - Done: the `pr-build.yml` and `weekly-deps.yml` changes of tasks 1.6 and 1.7 are a patch in the PR body, tested
-     locally with actionlint. Tasks 1.6, 1.7 and 1.8 stay unticked until it is applied.
+   - Done: a maintainer pushed the `pr-build.yml` and `weekly-deps.yml` changes of tasks 1.6 and 1.7 from the patch in
+     the PR body (1ac99ff).
