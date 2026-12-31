@@ -3,9 +3,10 @@ useDefault = true
 
 [[rules]]
 id = "aws-account-id"
-description = "AWS account ID in an ARN or after an account key"
-regex = '''(?i)(?:arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:(\d{12}):|\b(?:aws_account(?:_id)?|account(?:_id)?)\b["']?\s*[:=]\s*["']?(\d{12})\b)'''
-keywords = ["arn:aws", "account"]
+description = "Possible AWS account ID: any standalone 12-digit number"
+# Intent: flag every 12-digit run, prose included, unless a digit, letter or _ touches it, or a ., + or - comes right before it (decimals, +phone numbers, UUID tails). The right edge is zero-width so the next ID's separator is not consumed. No keywords, so every line is checked.
+regex = '''(?:^|[^0-9A-Za-z_.+-])([0-9]{12})\b'''
+secretGroup = 1
 
 [[rules.allowlists]]
 description = "Test placeholder and AWS documentation example IDs"
@@ -23,8 +24,8 @@ paths = ['''^\.github/ai-review/tests/test_ai_review\.py$''']
 regexes = ['''^AKIAABCDEFGHIJKLMNOP$''']
 
 [[allowlists]]
-description = "Fake AWS access key ID in the gitleaks scan regression test"
+description = "Fake AWS access key ID and account ID in the gitleaks scan regression test"
 condition = "AND"
 regexTarget = "secret"
 paths = ['''^\.github/gitleaks/tests/test_gitleaks_scans\.py$''']
-regexes = ['''^AKIAABCDEFGHIJKLMNOP$''']
+regexes = ['''^(AKIAABCDEFGHIJKLMNOP|210987654321)$''']

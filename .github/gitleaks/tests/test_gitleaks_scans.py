@@ -15,6 +15,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CONFIG = REPO_ROOT / ".gitleaks.toml"
 FAKE_AWS_KEY = "AKIAABCDEFGHIJKLMNOP"
+FAKE_ACCOUNT_ID = "210987654321"
 
 
 def run(command, cwd, stdin=None):
@@ -103,6 +104,64 @@ class CommitMessageScanTest(GitleaksScanTestCase):
         code, output = gitleaks(self.repo, "stdin", stdin=messages)
         self.assertNotEqual(code, 0, output)
         self.assertIn("leaks found", output)
+
+
+class AccountIdRuleTest(unittest.TestCase):
+    """The aws-account-id rule flags any standalone 12-digit number, prose included."""
+
+    def setUp(self):
+        if shutil.which("gitleaks") is None:
+            self.skipTest("gitleaks is not on PATH")
+        self.cwd = tempfile.mkdtemp(prefix="gitleaks-account-id-test-")
+        self.addCleanup(shutil.rmtree, self.cwd, ignore_errors=True)
+
+    def scan(self, text):
+        # -v prints each finding with its RuleID.
+        return gitleaks(self.cwd, "stdin", "-v", stdin=text + "\n")
+
+    def test_flags_account_ids(self):
+        for text in [
+            f"Account {FAKE_ACCOUNT_ID} deploys the stacks.",
+            f"The role lives in {FAKE_ACCOUNT_ID}.",
+            f"arn:aws:iam::{FAKE_ACCOUNT_ID}:role/deploy",
+            f"account_id={FAKE_ACCOUNT_ID}",
+            f"{FAKE_ACCOUNT_ID}.dkr.ecr.us-east-1.amazonaws.com/repo",
+        ]:
+            with self.subTest(text=text):
+                code, output = self.scan(text)
+                self.assertNotEqual(code, 0, output)
+                self.assertIn("aws-account-id", output)
+
+    def test_flags_account_id_right_after_a_placeholder(self):
+        # A match must not consume the separator the next ID needs, or a
+        # placeholder in front of a real ID would hide it.
+        placeholder = "123456789012"
+        for text in [
+            f"{placeholder} {FAKE_ACCOUNT_ID}",
+            f"{placeholder},{FAKE_ACCOUNT_ID}",
+            f"{placeholder}\n{FAKE_ACCOUNT_ID}\n{placeholder}",
+            f"{placeholder}\n{placeholder}\n{FAKE_ACCOUNT_ID}\n{placeholder}",
+            f"{placeholder}\n{placeholder}\n{placeholder}\n{FAKE_ACCOUNT_ID}",
+        ]:
+            with self.subTest(text=text):
+                code, output = self.scan(text)
+                self.assertNotEqual(code, 0, output)
+                self.assertIn("aws-account-id", output)
+
+    def test_ignores_non_account_numbers(self):
+        for text in [
+            "arn:aws:iam::123456789012:role/example and 111122223333",
+            "Example IDs 000000000000 000000000001 111111111111 555555555555",
+            "WhatsApp number +521234567890",
+            "epoch ms 1798649330123 and epoch s 1798649330",
+            "conversation 550e8400-e29b-41d4-a716-446655440000",
+            f"sha deadbeef{FAKE_ACCOUNT_ID}cafe and base64 QUJD{FAKE_ACCOUNT_ID}RUZH",
+            f"version 1.{FAKE_ACCOUNT_ID} and id_{FAKE_ACCOUNT_ID}",
+        ]:
+            with self.subTest(text=text):
+                code, output = self.scan(text)
+                self.assertEqual(code, 0, output)
+                self.assertIn("no leaks found", output)
 
 
 if __name__ == "__main__":
