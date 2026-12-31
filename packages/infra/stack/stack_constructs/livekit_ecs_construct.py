@@ -259,7 +259,7 @@ class LiveKitECSConstruct(Construct):
             # Bedrock configuration
             "BEDROCK_MODEL_ID": "amazon.nova-2-5-sonic",
             "MODEL_TEMPERATURE": "0.0",
-            # Nova Sonic 2 configuration
+            # Nova 2.5 Sonic configuration
             # ENDPOINTING_SENSITIVITY controls turn-taking behavior:
             # - HIGH: ~300ms pause detection (fast but may interrupt)
             # - MEDIUM: ~500ms pause detection (balanced, recommended)

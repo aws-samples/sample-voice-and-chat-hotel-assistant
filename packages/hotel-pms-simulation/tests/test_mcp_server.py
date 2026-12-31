@@ -372,12 +372,15 @@ class TestMCPInterface:
         assert all(not prompt.arguments for prompt in prompts)
 
     def test_run_server_uses_stateless_http_on_all_interfaces(self):
-        with patch("hotel_pms_simulation.mcp.server.mcp.run") as mock_run:
+        # autospec rejects arguments that fastmcp's HTTP server does not take.
+        with patch(
+            "hotel_pms_simulation.mcp.server.mcp.run_http_async", autospec=True
+        ) as mock_run:
             run_server()
 
-        mock_run.assert_called_once_with(
-            transport="streamable-http",
-            host="0.0.0.0",
-            stateless_http=True,
-            show_banner=False,
-        )
+        mock_run.assert_awaited_once()
+        kwargs = mock_run.await_args.kwargs
+        assert kwargs["transport"] == "streamable-http"
+        assert kwargs["host"] == "0.0.0.0"
+        assert kwargs["stateless_http"] is True
+        assert kwargs["show_banner"] is False
