@@ -110,4 +110,5 @@ These are not tasks, because they happen after the last commit a box could be ti
 - 2.3: `generate-models` writes the same `api_models.py` for 3.15 as for 3.14, so the file has no diff.
 - 2.6, 3.3: `infra:synth` ran without Docker, because `cdk synth` only hashes the image assets. With the voice agent
   enabled, `cdk synth` needs an availability-zone lookup the sandbox role may not make; main fails there the same way.
-  Its cdk-nag report has no unsuppressed error, and the synth tests cover that variant.
+  Its cdk-nag report has no unsuppressed error, and the synth tests build that variant (without cdk-nag).
+- 2.5: see [divergences.md](divergences.md) for the `DeployTimeSubstitutedFile` suppressions and `MessageProcessorLambda`.

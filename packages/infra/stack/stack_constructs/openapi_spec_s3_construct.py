@@ -72,7 +72,7 @@ class OpenApiSpecS3Construct(Construct):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "The CDK DeployTimeSubstitutedFile construct sets this Lambda's runtime.",
+                    "reason": "DeployTimeSubstitutedFile is a CDK BucketDeployment, which sets its Lambda's runtime.",
                 }
             ],
             apply_to_children=True,

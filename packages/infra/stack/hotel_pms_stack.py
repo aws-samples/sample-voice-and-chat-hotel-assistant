@@ -344,7 +344,7 @@ class HotelPMSStack(Stack):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "The CDK DeployTimeSubstitutedFile construct sets this Lambda's runtime.",
+                    "reason": "DeployTimeSubstitutedFile is a CDK BucketDeployment, which sets its Lambda's runtime.",
                 }
             ],
         )
