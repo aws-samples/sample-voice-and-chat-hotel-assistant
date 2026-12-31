@@ -62,7 +62,7 @@ with industry-specific integrations._
 
 You are responsible for the cost of the AWS services used while running this
 solution. As of December 2025, the cost for running this prototype with the
-default settings in the US East (N. Virginia) Region is approximately $342.01
+default settings in the US East (N. Virginia) Region is approximately $342.97
 per month for 500 voice calls and 500 chat conversations.
 
 The costs shown represent pricing without consideration of AWS free tier
@@ -82,12 +82,12 @@ with the default parameters in the US East (N. Virginia) Region for one month:
 
 | Component                         | Description                              | Cost [USD]  |
 | --------------------------------- | ---------------------------------------- | ----------- |
-| Backend Integration & Database    | Industry-specific tools + knowledge base | $6.78       |
+| Backend Integration & Database    | Industry-specific tools + knowledge base | $7.74       |
 | Virtual Assistant Voice (LiveKit) | AI voice processing infrastructure       | $292.89     |
 | Virtual Assistant Chat            | AI chat processing + simulated messaging | $42.34      |
-| **Total**                         |                                          | **$342.01** |
+| **Total**                         |                                          | **$342.97** |
 
-#### Backend Integration & Database - $6.78/month
+#### Backend Integration & Database - $7.74/month
 
 | AWS Service                               | Usage                             | Cost [USD] |
 | ----------------------------------------- | --------------------------------- | ---------- |
@@ -96,10 +96,10 @@ with the default parameters in the US East (N. Virginia) Region for one month:
 | Amazon CloudWatch                         | Monitoring & logs                 | $1.00      |
 | AWS Lambda                                | Serverless compute                | $0.84      |
 | Bedrock AgentCore Gateway                 | Tool calling gateway              | $0.10      |
-| S3 Standard                               | Object storage & vector store     | $0.06      |
-| Amazon Bedrock - Amazon Titan Text Embeddings V2 | Text embeddings for RAG           | $0.04      |
+| S3 Standard                               | Object storage                    | $0.06      |
+| Amazon Bedrock managed knowledge base            | 1 retrieval per conversation      | $1.00      |
 | Amazon DynamoDB                                  | Hotel PMS data storage (6 tables) | $0.04      |
-| **Total**                                 |                                   | **$6.78**  |
+| **Total**                                 |                                   | **$7.74**  |
 
 #### Virtual Assistant Voice (LiveKit) - $284.63/month
 
@@ -279,7 +279,6 @@ The prototype requires these models:
 
 - Amazon Nova 2 Sonic (enabled by default)
 - Amazon Nova 2 Lite (enabled by default)
-- Amazon Titan Text Embeddings V2 (enabled by default)
 
 ### Configure LiveKit Project Secret
 

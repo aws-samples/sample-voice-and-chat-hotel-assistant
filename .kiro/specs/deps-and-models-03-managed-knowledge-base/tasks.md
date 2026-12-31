@@ -65,13 +65,13 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
 
 ## Step 3: knowledge e2e test, PR and branch env
 
-- [ ] 9. Add `e2e/test_knowledge.py` (`model` marker), built like `e2e/test_chat.py`: ask in Spanish who the chef
+- [x] 9. Add `e2e/test_knowledge.py` (`model` marker), built like `e2e/test_chat.py`: ask in Spanish who the chef
   of the Desierto restaurant at Paraíso Los Cabos is and pass when a reply contains `olvera` after `fold()`, within
   120 s. If you pick another fact, it must be in one hotel's documents and in no file under
   `hotel_data/hotel_pms_data/`; record the choice under Findings. Add the row to `e2e/README.md`, and an offline
   test for any new helper in `hotel_e2e.py`. _Requirements: 5.1-5.4_
-- [ ] 10. Checkpoint: `uv run --project e2e pytest e2e -m offline` passes. Commit.
-- [ ] 11. Compare main's template from task 1 with the branch's synthesized `HotelPmsStack.template.json` and write
+- [x] 10. Checkpoint: `uv run --project e2e pytest e2e -m offline` passes. Commit.
+- [x] 11. Compare main's template from task 1 with the branch's synthesized `HotelPmsStack.template.json` and write
   a summary of added, removed and modified logical IDs. Confirm `DocumentBucket` and `DocumentsDeployment` are
   unchanged and the old KB, data source, vector index, vector bucket and `Custom::AWS` ingestion are removed. If
   they are not, fix the construct IDs before going on. _Requirements: 1.4, 4.1, 4.2_
@@ -87,3 +87,14 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
   `on_event` and record it under Findings. _Requirements: 2, NFRs_
 
 ## Findings
+
+- `is_complete` also waits on `STOPPING`, a transient status the design does not list; the job then ends `STOPPED` and
+  fails the resource.
+- The error message is cut to 1,500 characters, because CloudFormation rejects a custom resource response over 4,096
+  bytes. The handler logs the full message.
+- `Custom::AWS` stays in the template: `Identity` uses it too, so its singleton Lambda is not removed. The ingestion
+  resource of that type is.
+- The README cost table replaces the Titan row with the managed knowledge base at $1 per 1,000 retrievals, assuming one
+  retrieval per conversation. Storage ($5 per GB-month) is under $0.01 for these documents.
+- The e2e test uses the fact the design suggests (chef Enrique Olvera); no file under `hotel_data/hotel_pms_data/`
+  names him.
