@@ -92,9 +92,11 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 
 These are not tasks, because they happen after the last commit a box could be ticked in.
 
-- The PR body gives the version table (before and after), the TypeScript 7 blocker if one remains, the override table (removed
-  with lockfile evidence, kept with the package that pulls the old version), the high and critical advisory IDs from both audits on main and on the branch, the bundle sizes, and a
-  note asking the person who merges to check the next Demo deploy run for the `deploy-env` pnpm change.
+- The PR body gives the version table (before and after), the TypeScript 7 blocker if one remains, the override
+  table (removed with lockfile evidence, kept with the package that pulls the old version), the `pnpm audit --prod`
+  and `pnpm audit` outputs for main and for the branch (in collapsed sections, with the high and critical advisory
+  IDs listed above them), the bundle sizes, and a note asking the person who merges to check the next Demo deploy
+  run for the `deploy-env` pnpm change.
   _Requirements: 1.3, 6.4, NFR-2, NFR-3, NFR-4_
 - The work is done when `build` and `Branch env: deploy + e2e` pass on the latest commit and both `AI review:`
   lanes have reported. Fix each real finding with a new commit, or reply on the PR with the reason it does not
