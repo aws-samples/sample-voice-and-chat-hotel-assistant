@@ -1,0 +1,13 @@
+# Weekly PRs for the GitHub Actions pinned by SHA in workflows and composite actions.
+# Package dependencies are refreshed by weekly-deps.yml instead.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+    # Same cooldown as weekly-deps.yml (COOLDOWN_DAYS).
+    cooldown:
+      default-days: 7

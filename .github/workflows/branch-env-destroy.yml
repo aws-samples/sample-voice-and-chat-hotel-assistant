@@ -76,7 +76,7 @@ jobs:
         env:
           ROLE: ${{ secrets.BRANCH_ENV_ROLE_ARN }}
         run: '[ -n "$ROLE" ] || { echo "::error::BRANCH_ENV_ROLE_ARN is not set on branch-env-auto."; exit 1; }'
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.BRANCH_ENV_ROLE_ARN }}
           role-session-name: destroy-pr-${{ needs.read-notice.outputs.pr }}-${{ github.run_id }}
