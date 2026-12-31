@@ -23,9 +23,13 @@ export AWS_REGION=us-east-1
 uv run --project e2e pytest e2e                    # the demo stacks
 HOTEL_PMS_STACK=pr-123-HotelPmsStack VIRTUAL_ASSISTANT_STACK=pr-123-VirtualAssistantStack \
   uv run --project e2e pytest e2e
+uv run --project e2e pytest e2e -k "not picker"    # skip the models other than the default
 uv run --project e2e pytest e2e -m "not model"     # skip the Bedrock calls
 uv run --project e2e pytest e2e -m offline         # no deployment needed
 ```
+
+The full suite needs access in Amazon Bedrock to every model in the demo's picker (Activate Models in the
+[README](../README.md)).
 
 To pick a profile, note that boto3 reads `AWS_DEFAULT_PROFILE` before `AWS_PROFILE` (the AWS CLI does the
 opposite), so when your shell sets `AWS_DEFAULT_PROFILE`, set it to the same profile.

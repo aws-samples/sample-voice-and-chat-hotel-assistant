@@ -42,7 +42,7 @@ from pathlib import Path
 from statistics import mean
 
 import boto3
-from model_set import MODELS, calculate_cost, file_label, model_id_from_label
+from model_set import MODELS, calculate_cost, file_label, logged_model_id
 from pydantic import BaseModel, Field
 from strands import Agent
 from strands.models import BedrockModel
@@ -306,7 +306,6 @@ class ConversationOutcome(BaseModel):
     process_quality: DimensionScore
     information_accuracy: DimensionScore
     overall_score: float = Field(ge=0, le=1)
-    overall_pass: bool = Field(strict=True)
     summary: str
 
 
@@ -470,7 +469,6 @@ Provide your assessment as JSON with this exact structure:
   "process_quality": {{"score": <float>, "notes": "<brief explanation>"}},
   "information_accuracy": {{"score": <float>, "notes": "<brief explanation>"}},
   "overall_score": <float between 0.0 and 1.0>,
-  "overall_pass": <true if overall_score >= 0.5>,
   "summary": "<2-3 sentence summary>"
 }}
 
@@ -489,7 +487,7 @@ Return ONLY the JSON object, no other text."""
         if not json_match:
             raise ValueError(f"Could not parse judge response: {result_text[:500]}")
         outcome = ConversationOutcome.model_validate_json(json_match.group())
-        score, test_pass = outcome.overall_score, outcome.overall_pass
+        score = outcome.overall_score
 
         # Override language_compliance with programmatic check if it detected a mismatch
         if not programmatic_lang_pass:
@@ -506,7 +504,6 @@ Return ONLY the JSON object, no other text."""
                 + outcome.process_quality.score * 0.2
                 + outcome.information_accuracy.score * 0.2
             )
-            test_pass = score >= 0.5
 
         # Include dimension breakdowns in reason
         dimensions = "\n".join(
@@ -515,7 +512,7 @@ Return ONLY the JSON object, no other text."""
             if isinstance(dimension, DimensionScore)
         )
         reason = f"{outcome.summary}\n\nDimension scores:\n{dimensions}"
-        return [EvaluationOutput(score=score, test_pass=test_pass, reason=reason)]
+        return [EvaluationOutput(score=score, test_pass=score >= 0.5, reason=reason)]
 
     async def evaluate_async(self, evaluation_case: EvaluationData) -> list[EvaluationOutput]:
         return await asyncio.to_thread(self.evaluate, evaluation_case)
@@ -967,7 +964,7 @@ def make_multi_turn_task(model_id: str):
         start = time.time()
 
         user_message = case.input
-        conversation_log: list[dict] = []
+        conversation_log: list[dict] = [{"role": "user", "message": user_message}]
         conf_pattern = re.compile(r"CONF-\d+", re.IGNORECASE)
 
         # Track per-turn metrics
@@ -997,7 +994,7 @@ def make_multi_turn_task(model_id: str):
             total_cost += turn_cost
 
             # Record turn metrics
-            turn_number = len(conversation_log) // 2 + 1
+            turn_number = len(turn_metrics) + 1
             turn_metrics.append(
                 {
                     "turn": turn_number,
@@ -1051,7 +1048,7 @@ def make_multi_turn_task(model_id: str):
             )
 
         elapsed = time.time() - start
-        turns = len(conversation_log) // 2
+        turns = len(turn_metrics)
         logger.info(
             f"[{model_id}] Case {case.name} completed in {elapsed:.1f}s "
             f"({turns} turns, {total_input_tokens + total_output_tokens} tokens, ${total_cost:.6f})"
@@ -1115,7 +1112,7 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
         with open(log_file) as f:
             logs = json.load(f)
 
-        model_id = model_id_from_label(Path(log_file).stem.removesuffix("_conversations"))
+        model_id = logged_model_id(Path(log_file))
 
         # Aggregate metrics across all test cases for this model
         total_turns = 0

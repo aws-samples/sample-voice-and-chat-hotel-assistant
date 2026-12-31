@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from model_set import model_id_from_label
+from model_set import logged_model_id
 
 EVALUATORS = ["OutputEvaluator", "TrajectoryEvaluator", "GoalSuccessRate", "ConversationOutcome"]
 
@@ -47,7 +47,7 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
         return analysis
 
     for conv_file in conversation_files:
-        model_id = model_id_from_label(conv_file.stem.removesuffix("_conversations"))
+        model_id = logged_model_id(conv_file)
 
         with open(conv_file) as f:
             logs = json.load(f)
@@ -155,6 +155,10 @@ def print_scores(summary: dict[str, Any]) -> None:
                 [evaluators.get(name, {}).get("judges", {}).get(judge, {}).get("overall_score") for name in EVALUATORS],
             )
 
+    for model_id, evaluators in sorted(summary.items()):
+        for error in evaluators.get("errors", []):
+            print(f"\nERROR {model_id}: {error}")
+
 
 def print_analysis(analysis: dict[str, Any]) -> None:
     """Print formatted analysis results."""
@@ -236,15 +240,18 @@ def main():
     # Analyze results
     analysis = analyze_results(results_dir)
 
-    if not analysis:
+    summary_file = results_dir / "summary.json"
+    summary = json.loads(summary_file.read_text()) if summary_file.exists() else {}
+
+    if not analysis and not summary:
         print("No data to analyze")
         sys.exit(1)
 
     # Print analysis
-    print_analysis(analysis)
-    summary_file = results_dir / "summary.json"
-    if summary_file.exists():
-        print_scores(json.loads(summary_file.read_text()))
+    if analysis:
+        print_analysis(analysis)
+    if summary:
+        print_scores(summary)
 
     # Save detailed analysis
     output_file = results_dir / "metrics_analysis.json"

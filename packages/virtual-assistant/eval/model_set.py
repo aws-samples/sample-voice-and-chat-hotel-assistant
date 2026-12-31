@@ -3,6 +3,8 @@
 
 """The models the evaluation covers, with their Bedrock prices."""
 
+import json
+from pathlib import Path
 from typing import NamedTuple
 
 
@@ -38,6 +40,7 @@ def file_label(model_id: str) -> str:
     return model_id.replace(":", "_").replace(".", "_")
 
 
-def model_id_from_label(label: str) -> str:
-    """Reverse file_label; a label outside the set is returned as is."""
-    return next((m for m in MODELS if file_label(m) == label), label)
+def logged_model_id(log_file: Path) -> str:
+    """The model of a <label>_conversations.json file, from the <label>.json results next to it."""
+    results_file = log_file.with_name(log_file.name.replace("_conversations", ""))
+    return json.loads(results_file.read_text())["model_id"]
