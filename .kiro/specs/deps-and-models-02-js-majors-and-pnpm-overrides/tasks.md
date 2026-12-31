@@ -65,16 +65,16 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 
 ## Step 3: TypeScript, ESLint 10 and the remaining bumps
 
-- [ ] 3.1 Move `typescript` to the newest version inside both Nx 24's and typescript-eslint's peer range (6.0.x
+- [x] 3.1 Move `typescript` to the newest version inside both Nx 24's and typescript-eslint's peer range (6.0.x
   when measured). Re-read both ranges first; if TypeScript 7 is now accepted by both, take it. Record the blocking
   ranges for the PR. _Requirements: 1.3, 1.6_
-- [ ] 3.2 Move `eslint` and `@eslint/js` to 10, `eslint-plugin-react-hooks` to 7, `eslint-plugin-react-refresh` to
+- [x] 3.2 Move `eslint` and `@eslint/js` to 10, `eslint-plugin-react-hooks` to 7, `eslint-plugin-react-refresh` to
   0.5 and `typescript-eslint` to its newest 8.x. Fix `eslint.config.js` and the code for any new rule errors.
   _Requirements: 1.1_
-- [ ] 3.3 Move `aws-cdk` to the newest 2.x (2.1153.0 or newer) and the other direct dependencies to their newest
+- [x] 3.3 Move `aws-cdk` to the newest 2.x (2.1153.0 or newer) and the other direct dependencies to their newest
   versions in range or within their current major (`@cloudscape-design/*`, `@tanstack/*`, `axios`, `prettier`,
   `prettier-plugin-tailwindcss`, `react-oidc-context`, `lefthook`, remark/rehype). _Requirements: 1.4_
-- [ ] 3.4 Checkpoint: lint, test, demo `compile` and `bundle`, and `infra:synth` pass.
+- [x] 3.4 Checkpoint: lint, test, demo `compile` and `bundle`, and `infra:synth` pass.
 
 ## Step 4: Prune the overrides
 
