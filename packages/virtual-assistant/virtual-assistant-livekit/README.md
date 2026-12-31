@@ -107,12 +107,16 @@ Secrets Manager. Copy `.env.example` to `.env` and configure:
 # AWS Configuration
 AWS_REGION=us-east-1                    # AWS region for all services
 BEDROCK_REGION=us-east-1                # Bedrock region (defaults to AWS_REGION)
-BEDROCK_MODEL_ID=amazon.nova-2-5-sonic      # Nova 2.5 Sonic model identifier
 MODEL_TEMPERATURE=0.0                   # Response randomness (0.0-1.0)
 
 # Logging and Monitoring
 LOG_LEVEL=INFO                          # Logging level (DEBUG, INFO, WARN, ERROR)
 ```
+
+The voice model is fixed in `virtual_assistant_livekit/agent.py`
+(`RealtimeModel.with_nova_sonic_2_5`). The agent does not read the
+`BEDROCK_MODEL_ID` variable that the ECS task sets, so changing it does not
+switch models.
 
 #### LiveKit Configuration
 
@@ -210,7 +214,6 @@ aws secretsmanager create-secret \
 
    # AWS credentials for Bedrock
    export AWS_REGION=us-east-1
-   export BEDROCK_MODEL_ID=amazon.nova-2-5-sonic
    ```
 
 3. **Install Dependencies**:

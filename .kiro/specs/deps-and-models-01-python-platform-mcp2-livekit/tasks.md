@@ -109,7 +109,7 @@ Tool and prompt decorators keep their names.
 - [x] 3.8 Checkpoint: `pnpm exec nx run-many -t lint`, `pnpm exec nx run-many -t test`, `pnpm exec nx run
   infra:synth`, and the gitleaks branch scan from CONTRIBUTING.md all pass. Confirm no new `# noqa`, skipped test or
   widened cap without a reason. Commit and push the branch. _Requirements: 6.3_
-- [ ] 3.9 Open the PR to `main` (not a draft). In the body: the caps list (3.7), the arm64 image result (2.6), the
+- [x] 3.9 Open the PR to `main` (not a draft). In the body: the caps list (3.7), the arm64 image result (2.6), the
   Nova 2.5 Sonic call (2.7), the interop result (3.4), and the post-merge checks for a person (Demo deploy green; ECS
   logs show the voice agent connecting and the Nova 2.5 Sonic session opening). Run the gitleaks scan before every
   push. Wait for `build` and `Branch env: deploy + e2e` on the last commit and for both `AI review:` lanes; fix each

@@ -791,57 +791,57 @@ class TestMultiMCPServerIntegration:
         except Exception as e:
             pytest.fail(f"Failed to execute get_hotels tool via AgentCore Gateway: {e}")
 
-        async def _get_cognito_token(self, credentials: dict) -> str:
-            """
-            Get Cognito access token using client credentials flow.
+    async def _get_cognito_token(self, credentials: dict) -> str:
+        """
+        Get Cognito access token using client credentials flow.
 
-            Args:
-                credentials: Dictionary with userPoolId, clientId, clientSecret, region
+        Args:
+            credentials: Dictionary with userPoolId, clientId, clientSecret, region
 
-            Returns:
-                Access token string
-            """
-            try:
-                # Get Cognito domain from user pool
-                cognito_client = boto3.client("cognito-idp", region_name=credentials["region"])
-                user_pool_response = cognito_client.describe_user_pool(UserPoolId=credentials["userPoolId"])
-                domain = user_pool_response["UserPool"].get("Domain")
+        Returns:
+            Access token string
+        """
+        try:
+            # Get Cognito domain from user pool
+            cognito_client = boto3.client("cognito-idp", region_name=credentials["region"])
+            user_pool_response = cognito_client.describe_user_pool(UserPoolId=credentials["userPoolId"])
+            domain = user_pool_response["UserPool"].get("Domain")
 
-                if not domain:
-                    raise ValueError("Cognito User Pool does not have a domain configured")
+            if not domain:
+                raise ValueError("Cognito User Pool does not have a domain configured")
 
-                # Construct token endpoint
-                token_url = f"https://{domain}.auth.{credentials['region']}.amazoncognito.com/oauth2/token"
+            # Construct token endpoint
+            token_url = f"https://{domain}.auth.{credentials['region']}.amazoncognito.com/oauth2/token"
 
-                # Prepare client credentials
-                client_id = credentials["clientId"]
-                client_secret = credentials["clientSecret"]
-                credentials_str = f"{client_id}:{client_secret}"
-                encoded_credentials = base64.b64encode(credentials_str.encode()).decode()
+            # Prepare client credentials
+            client_id = credentials["clientId"]
+            client_secret = credentials["clientSecret"]
+            credentials_str = f"{client_id}:{client_secret}"
+            encoded_credentials = base64.b64encode(credentials_str.encode()).decode()
 
-                # Request access token using client credentials flow
-                response = httpx.post(
-                    token_url,
-                    headers={
-                        "Content-Type": "application/x-www-form-urlencoded",
-                        "Authorization": f"Basic {encoded_credentials}",
-                    },
-                    data={
-                        "grant_type": "client_credentials",
-                    },
-                    timeout=30.0,
-                )
+            # Request access token using client credentials flow
+            response = httpx.post(
+                token_url,
+                headers={
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Authorization": f"Basic {encoded_credentials}",
+                },
+                data={
+                    "grant_type": "client_credentials",
+                },
+                timeout=30.0,
+            )
 
-                if response.status_code != 200:
-                    raise ValueError(f"Failed to get access token: {response.status_code} - {response.text}")
+            if response.status_code != 200:
+                raise ValueError(f"Failed to get access token: {response.status_code} - {response.text}")
 
-                token_data = response.json()
-                access_token = token_data.get("access_token")
+            token_data = response.json()
+            access_token = token_data.get("access_token")
 
-                if not access_token:
-                    raise ValueError("No access token in response")
+            if not access_token:
+                raise ValueError("No access token in response")
 
-                return access_token
+            return access_token
 
-            except Exception as e:
-                raise ValueError(f"Could not obtain Cognito token: {e}") from e
+        except Exception as e:
+            raise ValueError(f"Could not obtain Cognito token: {e}") from e

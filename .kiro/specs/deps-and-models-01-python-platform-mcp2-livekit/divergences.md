@@ -43,3 +43,10 @@
 - **Found:** The dev dependency `bedrock-agentcore-starter-toolkit` stays at 0.3.3 (0.3.15 is out), as on `main`. Newer
   versions need a `botocore[crt]` whose `awscrt` conflicts with the `smithy-http<0.7` that livekit-plugins-aws brings.
 - **Done:** Left as is and listed in the PR.
+
+## Nothing reads `BEDROCK_MODEL_ID` in the voice agent
+
+- **Plan:** Set the ECS task's `BEDROCK_MODEL_ID` to `amazon.nova-2-5-sonic` and keep the Nova 2 Sonic grant for rollback.
+- **Found:** The agent picks the model in code and has never read the variable, so changing it does not roll back.
+- **Done:** The variable is set as planned. The LiveKit README no longer lists it as a setting and says where the model is
+  chosen. A rollback changes the factory call in `agent.py`.
