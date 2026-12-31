@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT-0
 
 """
-CognitoAuth implementation for httpx.Auth interface.
+CognitoAuth implementation for httpx2.Auth interface.
 
 This module provides OAuth2 client credentials flow authentication
 for Cognito user pools with automatic token refresh and caching.
@@ -15,7 +15,7 @@ import time
 from collections.abc import Generator
 from dataclasses import dataclass
 
-import httpx
+import httpx2
 
 from .exceptions import CognitoAuthError, TokenRefreshError
 
@@ -40,16 +40,14 @@ class TokenInfo:
         return time.time() >= (self.expires_at - buffer_seconds)
 
 
-class CognitoAuth(httpx.Auth):
+class CognitoAuth(httpx2.Auth):
     """
-    httpx.Auth implementation for Cognito OAuth2 client credentials flow.
+    httpx2.Auth implementation for Cognito OAuth2 client credentials flow.
 
     This class handles automatic token acquisition, caching, and refresh
     for Cognito user pools using the OAuth2 client credentials flow.
     It implements exponential backoff retry logic for authentication failures.
     """
-
-    requires_response_body = True
 
     def __init__(
         self,
@@ -82,11 +80,11 @@ class CognitoAuth(httpx.Auth):
         self._token: TokenInfo | None = None
         self._token_endpoint: str | None = None
 
-    def auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response]:
+    def auth_flow(self, request: httpx2.Request) -> Generator[httpx2.Request, httpx2.Response]:
         """
-        httpx.Auth flow implementation.
+        httpx2.Auth flow implementation.
 
-        This method is called by httpx for each request that needs authentication.
+        This method is called by httpx2 for each request that needs authentication.
         It ensures a valid token is available and adds the Authorization header.
 
         Args:
@@ -177,7 +175,7 @@ class CognitoAuth(httpx.Auth):
             logger.debug(f"Discovering token endpoint from: {oidc_config_url}")
 
             # Fetch the OpenID Connect configuration
-            with httpx.Client(timeout=self.timeout) as client:
+            with httpx2.Client(timeout=self.timeout) as client:
                 response = client.get(oidc_config_url)
 
                 if response.status_code != 200:
@@ -206,7 +204,7 @@ class CognitoAuth(httpx.Auth):
                 logger.info(f"Discovered token endpoint: {token_endpoint}")
                 return token_endpoint
 
-        except httpx.RequestError as e:
+        except httpx2.RequestError as e:
             raise CognitoAuthError(
                 f"Network error during OIDC discovery: {e}",
                 user_pool_id=self.user_pool_id,
@@ -261,7 +259,7 @@ class CognitoAuth(httpx.Auth):
                 data = {"grant_type": "client_credentials"}
 
                 # Make the token request using synchronous client
-                with httpx.Client(timeout=self.timeout) as client:
+                with httpx2.Client(timeout=self.timeout) as client:
                     response = client.post(token_endpoint, headers=headers, data=data)
 
                 # Handle response
@@ -320,7 +318,7 @@ class CognitoAuth(httpx.Auth):
                 # Re-raise CognitoAuthError (from 4xx responses) without modification
                 raise
 
-            except httpx.RequestError as e:
+            except httpx2.RequestError as e:
                 # Network/connection errors - retry with backoff
                 last_exception = CognitoAuthError(
                     f"Network error during token acquisition: {e}",

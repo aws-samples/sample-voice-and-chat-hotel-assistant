@@ -175,14 +175,16 @@ class LiveKitECSConstruct(Construct):
         # Grant access to MCP secret for task role (needed at runtime)
         self._mcp_config_secret.grant_read(self._task_role)
 
-        # Grant access to both Nova Sonic 1 and Nova Sonic 2 models for gradual migration
-        # Nova Sonic 1 (legacy) - kept for rollback capability
+        # Nova Sonic 1 and Nova 2 Sonic (previous models) - kept for rollback
         nova_sonic_1_model = BedrockFoundationModel("amazon.nova-sonic-v1:0")
         nova_sonic_1_model.grant_invoke(self._task_role)
 
-        # Nova Sonic 2 (current) - primary model for voice agent
         nova_sonic_2_model = BedrockFoundationModel("amazon.nova-2-sonic-v1:0")
         nova_sonic_2_model.grant_invoke(self._task_role)
+
+        # Nova 2.5 Sonic (current) - primary model for voice agent
+        nova_sonic_2_5_model = BedrockFoundationModel("amazon.nova-2-5-sonic")
+        nova_sonic_2_5_model.grant_invoke(self._task_role)
 
         # Add CloudWatch permissions for custom metrics
         self._task_role.add_to_policy(
@@ -255,7 +257,7 @@ class LiveKitECSConstruct(Construct):
         # Prepare environment variables
         environment_vars = {
             # Bedrock configuration
-            "BEDROCK_MODEL_ID": "amazon.nova-2-sonic-v1:0",
+            "BEDROCK_MODEL_ID": "amazon.nova-2-5-sonic",
             "MODEL_TEMPERATURE": "0.0",
             # Nova Sonic 2 configuration
             # ENDPOINTING_SENSITIVITY controls turn-taking behavior:

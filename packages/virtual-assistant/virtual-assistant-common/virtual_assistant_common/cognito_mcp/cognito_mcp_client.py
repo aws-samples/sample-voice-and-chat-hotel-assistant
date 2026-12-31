@@ -5,15 +5,16 @@
 Cognito MCP client factory function.
 
 This module provides the cognito_mcp_client async context manager function
-that creates authenticated MCP clients using the standard streamablehttp_client interface.
+that creates authenticated MCP clients using the standard streamable_http_client interface.
 Includes retry logic with exponential backoff for handling rate limiting (429 errors).
 """
 
 import logging
+from contextlib import asynccontextmanager
 from datetime import timedelta
 
-import httpx
-from mcp.client.streamable_http import streamablehttp_client
+import httpx2
+from mcp.client.streamable_http import streamable_http_client
 
 from ..http import create_retry_http_client
 from .cognito_auth import CognitoAuth
@@ -22,8 +23,14 @@ from .exceptions import CognitoAuthError, CognitoMCPClientError
 logger = logging.getLogger(__name__)
 
 
-# Retry logic is implemented in RetryHTTPClient from virtual_assistant_common.http
-# which is used via httpx_client_factory parameter
+@asynccontextmanager
+async def _open_streams(url: str, http_client: httpx2.AsyncClient, terminate_on_close: bool):
+    # streamable_http_client does not close a client passed to it.
+    async with (
+        http_client,
+        streamable_http_client(url, http_client=http_client, terminate_on_close=terminate_on_close) as streams,
+    ):
+        yield streams
 
 
 def cognito_mcp_client(
@@ -40,11 +47,11 @@ def cognito_mcp_client(
     """
     Create an authenticated MCP client using Cognito OAuth2 authentication with retry logic.
 
-    This function wraps the standard streamablehttp_client with Cognito authentication
+    This function wraps the standard streamable_http_client with Cognito authentication
     and adds exponential backoff retry logic with jitter for handling rate limiting (HTTP 429) and
     server errors (5xx) that can occur during HTTP requests.
 
-    The retry logic is implemented by overriding the httpx.AsyncClient.send() method in RetryHTTPClient,
+    The retry logic is implemented by overriding the httpx2.AsyncClient.send() method in RetryHTTPClient,
     which intercepts responses before the MCP library calls response.raise_for_status(). This allows
     us to retry on HTTP error status codes without monkey patching.
 
@@ -69,7 +76,6 @@ def cognito_mcp_client(
         Async context manager that yields:
             - read_stream: Stream for reading messages from the server
             - write_stream: Stream for sending messages to the server
-            - get_session_id_callback: Function to retrieve the current session ID
 
     Raises:
         CognitoAuthError: If authentication setup fails
@@ -82,7 +88,7 @@ def cognito_mcp_client(
             user_pool_id="us-east-1_example",
             client_id="example_client_id",
             client_secret="example_secret",
-        ) as (read_stream, write_stream, get_session_id):
+        ) as (read_stream, write_stream):
             # Use the MCP client...
         ```
     """
@@ -97,25 +103,13 @@ def cognito_mcp_client(
         )
 
         # Create timeout object for HTTP client
-        http_timeout = httpx.Timeout(
+        http_timeout = httpx2.Timeout(
             timeout.total_seconds() if isinstance(timeout, timedelta) else timeout,
             read=sse_read_timeout.total_seconds() if isinstance(sse_read_timeout, timedelta) else sse_read_timeout,
         )
 
-        # Return the streamablehttp_client with retry-enabled HTTP client
-        return streamablehttp_client(
-            url=url,
-            headers=headers,
-            timeout=timeout,
-            sse_read_timeout=sse_read_timeout,
-            terminate_on_close=terminate_on_close,
-            auth=auth,
-            httpx_client_factory=lambda **kwargs: create_retry_http_client(
-                headers=kwargs.get("headers"),
-                timeout=kwargs.get("timeout", http_timeout),
-                auth=kwargs.get("auth"),
-            ),
-        )
+        http_client = create_retry_http_client(headers=headers, timeout=http_timeout, auth=auth)
+        return _open_streams(url, http_client, terminate_on_close)
 
     except CognitoAuthError:
         # Re-raise CognitoAuthError without modification

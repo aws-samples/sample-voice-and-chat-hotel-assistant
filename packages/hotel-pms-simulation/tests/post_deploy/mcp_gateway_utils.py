@@ -5,9 +5,10 @@
 
 import json
 
+import httpx2
 import requests
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 
 def fetch_access_token(
@@ -58,10 +59,14 @@ async def call_mcp_tool_via_gateway(
     """
     headers = {"Authorization": f"Bearer {access_token}"}
 
-    async with streamablehttp_client(
-        url=gateway_url,
-        headers=headers,
-    ) as (read_stream, write_stream, _):
+    timeout = httpx2.Timeout(30, read=300)
+    async with (
+        httpx2.AsyncClient(headers=headers, timeout=timeout) as http_client,
+        streamable_http_client(gateway_url, http_client=http_client) as (
+            read_stream,
+            write_stream,
+        ),
+    ):
         async with ClientSession(read_stream, write_stream) as session:
             # Initialize MCP session
             await session.initialize()

@@ -6,7 +6,8 @@ requires-python = ">=3.13,<4"
 readme = "README.md"
 dependencies = [
     "boto3>=1.42.0",
-    "mcp>=1.25.0,<2",  # 2.x replaced streamablehttp_client(headers=...)
+    "httpx2>=2.18.4",
+    "mcp>=2.3",
     "pytest>=9.0.3",
     "requests>=2.33.0",
 ]

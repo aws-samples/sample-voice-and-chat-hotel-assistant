@@ -12,9 +12,10 @@ import string
 import time
 import unicodedata
 
+import httpx2
 import requests
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 HOTELS_CSV = REPO / "hotel_data" / "hotel_pms_data" / "hotels.csv"
@@ -69,7 +70,7 @@ def hotels_named_in(text: str, names: list[str]) -> list[str]:
 def tool_json(result) -> dict:
     """The JSON body of an MCP tool result; raises with the text when the call failed or the body is not JSON."""
     texts = [c.text for c in (getattr(result, "content", None) or []) if getattr(c, "text", None)]
-    if getattr(result, "isError", False) or not texts:
+    if result.is_error or not texts:
         raise AssertionError(f"tool call failed: {texts or result}")
     try:
         body = json.loads(texts[0])
@@ -97,8 +98,10 @@ def call_gateway(gateway_url: str, token: str, steps):
     """Open one MCP session on the Gateway and run `await steps(session)` in it."""
 
     async def run():
+        headers = {"Authorization": f"Bearer {token}"}
         async with (
-            streamablehttp_client(gateway_url, headers={"Authorization": f"Bearer {token}"}) as (read, write, _),
+            httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(30, read=300)) as http_client,
+            streamable_http_client(gateway_url, http_client=http_client) as (read, write),
             ClientSession(read, write) as session,
         ):
             await session.initialize()

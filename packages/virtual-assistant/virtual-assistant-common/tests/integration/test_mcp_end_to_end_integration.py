@@ -136,7 +136,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=30.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 print("✅ MCP streams initialized")
 
                 # Create ClientSession from streams
@@ -182,7 +182,7 @@ class TestMCPEndToEndIntegration:
                 for tool in tools:
                     assert hasattr(tool, "name"), "Each tool should have a name"
                     assert hasattr(tool, "description"), "Each tool should have a description"
-                    assert hasattr(tool, "inputSchema"), "Each tool should have an input schema"
+                    assert hasattr(tool, "input_schema"), "Each tool should have an input schema"
 
                     print(f"✅ Tool '{tool.name}': {tool.description[:50]}...")
 
@@ -210,7 +210,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=30.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 print("✅ Step 1: Established authenticated MCP streams")
 
                 # Create ClientSession from streams
@@ -294,7 +294,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=30.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 print("✅ hotel_pms_mcp_client created streams successfully")
 
                 # Create ClientSession from streams
@@ -330,7 +330,7 @@ class TestMCPEndToEndIntegration:
                 client_secret=mcp_config["client_secret"],
                 region=mcp_config["region"],
                 timeout=10.0,  # Shorter timeout for faster test
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 # Try to create a session - this should fail with invalid URL
                 try:
                     async with ClientSession(read_stream, write_stream) as session:
@@ -356,7 +356,7 @@ class TestMCPEndToEndIntegration:
                 region=mcp_config["region"],
                 timeout=10.0,
                 sse_read_timeout=10.0,
-            ) as (read_stream, write_stream, get_session_id):
+            ) as (read_stream, write_stream):
                 # Try to create a session - this should fail with invalid credentials
                 try:
                     async with ClientSession(read_stream, write_stream) as session:
@@ -393,7 +393,7 @@ class TestMCPEndToEndIntegration:
                     client_secret=mcp_config["client_secret"],
                     region=mcp_config["region"],
                     timeout=30.0,
-                ) as (read_stream, write_stream, get_session_id),
+                ) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 await session.initialize()
@@ -451,7 +451,7 @@ class TestMCPEndToEndIntegration:
                     client_secret=mcp_config["client_secret"],
                     region=mcp_config["region"],
                     timeout=30.0,
-                ) as (read_stream, write_stream, get_session_id),
+                ) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 await session.initialize()

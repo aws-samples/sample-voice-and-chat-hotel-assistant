@@ -15,14 +15,26 @@ Requirements tested:
 import base64
 import json
 import os
+from contextlib import asynccontextmanager
 
 import boto3
 import httpx
+import httpx2
 import pytest
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import PaginatedRequestParams
 
 from virtual_assistant_common.mcp.config_manager import MCPConfigManager
+
+
+@asynccontextmanager
+async def open_mcp_streams(url, headers, timeout=30):
+    async with (
+        httpx2.AsyncClient(headers=headers, timeout=httpx2.Timeout(timeout, read=300), follow_redirects=True) as client,
+        streamable_http_client(url, http_client=client, terminate_on_close=False) as streams,
+    ):
+        yield streams
 
 
 @pytest.mark.integration
@@ -248,12 +260,7 @@ class TestMultiMCPServerIntegration:
 
                 # Connect to MCP server
                 async with (
-                    streamablehttp_client(
-                        server_config.url,
-                        headers=headers,
-                        timeout=30,
-                        terminate_on_close=False,
-                    ) as (read_stream, write_stream, _),
+                    open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                     ClientSession(read_stream, write_stream) as session,
                 ):
                     # Initialize session
@@ -315,12 +322,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -378,12 +380,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=120,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers, timeout=120) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -442,12 +439,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -546,12 +538,7 @@ class TestMultiMCPServerIntegration:
 
             # Connect to MCP server
             async with (
-                streamablehttp_client(
-                    server_config.url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(server_config.url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Initialize session
@@ -703,12 +690,7 @@ class TestMultiMCPServerIntegration:
 
         try:
             async with (
-                streamablehttp_client(
-                    url=gateway_url,
-                    headers=headers,
-                    timeout=30,
-                    terminate_on_close=False,
-                ) as (read_stream, write_stream, _),
+                open_mcp_streams(gateway_url, headers) as (read_stream, write_stream),
                 ClientSession(read_stream, write_stream) as session,
             ):
                 # Step 3: Initialize MCP session
@@ -722,9 +704,10 @@ class TestMultiMCPServerIntegration:
                 tools = []
                 while cursor:
                     next_cursor = cursor if type(cursor) is not bool else None
-                    list_tools_response = await session.list_tools(next_cursor)
+                    params = PaginatedRequestParams(cursor=next_cursor) if next_cursor else None
+                    list_tools_response = await session.list_tools(params=params)
                     tools.extend(list_tools_response.tools)
-                    cursor = list_tools_response.nextCursor
+                    cursor = list_tools_response.next_cursor
 
                 tool_names = [tool.name for tool in tools]
                 print(f"   ✅ Found {len(tools)} tools")

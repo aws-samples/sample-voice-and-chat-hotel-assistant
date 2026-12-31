@@ -9,6 +9,7 @@ import inspect
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
+import httpx2
 import pytest
 from livekit.agents import mcp
 
@@ -67,18 +68,24 @@ class TestCognitoMCPServer:
         calls = []
 
         @asynccontextmanager
-        async def fake_streamablehttp_client(**kwargs):
-            calls.append(kwargs)
-            yield ("read", "write", lambda: None)
+        async def fake_streamable_http_client(url, *, http_client, terminate_on_close):
+            assert not http_client.is_closed
+            calls.append((url, http_client, terminate_on_close))
+            yield ("read", "write")
 
-        with patch("virtual_assistant_livekit.hotel_pms_mcp_server.streamablehttp_client", fake_streamablehttp_client):
+        with patch(
+            "virtual_assistant_livekit.hotel_pms_mcp_server.streamable_http_client", fake_streamable_http_client
+        ):
             async with server.client_streams() as streams:
-                assert streams[:2] == ("read", "write")
+                assert streams == ("read", "write")
 
-        assert calls[0]["url"] == "https://mcp.example.com/mcp"
-        assert calls[0]["headers"]["Authorization"] == "Bearer token-1"
-        assert calls[0]["headers"]["X-Custom"] == "1"
-        assert calls[0]["terminate_on_close"] is False
+        [(url, http_client, terminate_on_close)] = calls
+        assert url == "https://mcp.example.com/mcp"
+        assert http_client.headers["Authorization"] == "Bearer token-1"
+        assert http_client.headers["X-Custom"] == "1"
+        assert http_client.timeout == httpx2.Timeout(30, read=300)
+        assert terminate_on_close is False
+        assert http_client.is_closed
         # The caller's headers are not modified
         assert server.headers == {"X-Custom": "1"}
 

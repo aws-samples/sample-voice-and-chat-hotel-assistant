@@ -116,7 +116,7 @@ class TestChatAgentMCPInitialization:
                     creds = config_manager.get_credentials(server_config.authentication.secret_arn)
 
                     # Create connection managed by exit stack
-                    read_stream, write_stream, _ = await exit_stack.enter_async_context(
+                    read_stream, write_stream = await exit_stack.enter_async_context(
                         cognito_mcp_client(
                             url=server_config.url,
                             user_pool_id=creds["userPoolId"],
@@ -183,7 +183,7 @@ class TestChatAgentMCPInitialization:
                         client_secret=creds["clientSecret"],
                         region=creds["region"],
                         headers=server_config.headers,
-                    ) as (read_stream, write_stream, _),
+                    ) as (read_stream, write_stream),
                     ClientSession(read_stream, write_stream) as session,
                 ):
                     # Initialize session
@@ -247,7 +247,7 @@ class TestChatAgentMCPInitialization:
                     creds = config_manager.get_credentials(server_config.authentication.secret_arn)
 
                     # Create connection that persists for session lifetime
-                    read_stream, write_stream, _ = await mcp_exit_stack.enter_async_context(
+                    read_stream, write_stream = await mcp_exit_stack.enter_async_context(
                         cognito_mcp_client(
                             url=server_config.url,
                             user_pool_id=creds["userPoolId"],
@@ -313,7 +313,7 @@ class TestChatAgentMCPInitialization:
 
             # Phase 2: Enter connection context
             print("\n   Phase 2: Enter connection context...")
-            read_stream, write_stream, _ = await exit_stack.enter_async_context(
+            read_stream, write_stream = await exit_stack.enter_async_context(
                 cognito_mcp_client(
                     url=server_config.url,
                     user_pool_id=creds["userPoolId"],
@@ -367,7 +367,7 @@ class TestChatAgentMCPInitialization:
             for server_name, server_config in servers_config.items():
                 creds = config_manager.get_credentials(server_config.authentication.secret_arn)
 
-                read_stream, write_stream, _ = await mcp_exit_stack.enter_async_context(
+                read_stream, write_stream = await mcp_exit_stack.enter_async_context(
                     cognito_mcp_client(
                         url=server_config.url,
                         user_pool_id=creds["userPoolId"],

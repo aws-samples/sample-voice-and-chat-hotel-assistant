@@ -95,7 +95,7 @@ class PromptLoader:
                         client_secret=creds["clientSecret"],
                         region=creds["region"],
                         headers=server_config.headers,
-                    ) as (read_stream, write_stream, _),
+                    ) as (read_stream, write_stream),
                     ClientSession(read_stream, write_stream) as session,
                 ):
                     await session.initialize()
