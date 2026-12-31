@@ -1,0 +1,76 @@
+# Runs the model comparison eval (packages/virtual-assistant/eval/run_evaluation.py) against the demo stacks,
+# HotelPmsStack and VirtualAssistantStack, and uploads eval/results/<timestamp>/ as a workflow artifact.
+#
+# The run spends Bedrock tokens in the demo account and deletes the eval's own test reservations from the demo
+# reservations table before it starts. It shares the `demo` concurrency group with demo-deploy.yml, so it never
+# runs while the demo deploys or runs its e2e tests.
+#
+# It assumes the demo role, so that role's trust policy must accept this workflow file on main
+# (job_workflow_ref) and the role needs the eval's grants; documentation/cicd-roles.md lists both. The role
+# session lasts one hour, which bounds the run.
+name: Model eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Comma-separated model IDs to evaluate (empty: the harness's whole model set)"
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  eval:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: demo
+    concurrency:
+      group: demo
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+
+      # All installs finish before credentials are assumed.
+      - name: Install the eval dependencies
+        working-directory: packages/virtual-assistant
+        run: uv sync --frozen --package virtual-assistant-chat
+
+      - name: Assume the demo role
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.DEMO_ROLE_ARN }}
+          role-session-name: model-eval-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          mask-aws-account-id: true
+
+      - name: Run the eval
+        working-directory: packages/virtual-assistant
+        env:
+          MODELS: ${{ inputs.models }}
+        run: |
+          if [ -n "$MODELS" ]; then
+            uv run --frozen --no-sync python eval/run_evaluation.py --models "$MODELS"
+          else
+            uv run --frozen --no-sync python eval/run_evaluation.py
+          fi
+
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-eval-${{ github.run_id }}
+          path: packages/virtual-assistant/eval/results/
+          retention-days: 30
+          if-no-files-found: warn

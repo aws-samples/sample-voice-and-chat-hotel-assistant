@@ -22,7 +22,7 @@ and includes:
   configured)
 - **Authentication**: Amazon Cognito User Pool and Identity Pool
 - **Compute**: Amazon ECS with AWS Fargate for LiveKit voice agents (optional)
-- **Storage**: Amazon DynamoDB for hotel data + S3 Vectors for knowledge base
+- **Storage**: Amazon DynamoDB for hotel data + an Amazon Bedrock managed knowledge base
 - **Messaging**: Optional WhatsApp integration via EUM Social
 - **Monitoring**: CloudWatch logs and metrics
 

@@ -86,10 +86,7 @@ class HotelAssistantMCPConstruct(Construct):
         self.runtime.add_to_role_policy(
             iam.PolicyStatement(
                 sid="KnowledgeBaseAccess",
-                actions=[
-                    "bedrock:Retrieve",
-                    "bedrock:RetrieveAndGenerate",
-                ],
+                actions=["bedrock:Retrieve"],
                 resources=[knowledge_base_arn],
             )
         )

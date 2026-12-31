@@ -50,7 +50,7 @@ Rather than implementing a monolithic integration, we deploy two specialized MCP
 servers that provide distinct capabilities:
 
 **Hotel Assistant MCP Server** provides knowledge base access and system
-prompts. This server queries the S3 Vectors knowledge base for hotel
+prompts. This server queries the managed knowledge base for hotel
 documentation and generates context-aware system prompts with dynamic
 information like current date and available hotels. The server implements the
 MCP prompt primitive, allowing agents to request prompts by type (chat, voice,
@@ -243,7 +243,7 @@ operating hours and service availability, and multilingual content support in
 Spanish. This enables the assistant to provide detailed information about hotel
 facilities and services beyond basic operational data, without requiring a
 separate vector database infrastructure. See architecture.md for Amazon Bedrock
-Knowledge Bases configuration and S3 Vectors implementation.
+Knowledge Bases configuration.
 
 ### API Integration Pattern
 

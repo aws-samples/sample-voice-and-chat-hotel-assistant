@@ -267,12 +267,10 @@ logic.
    - Encryption at rest using AWS managed keys
 
 2. **Intelligent Knowledge Base**:
-   - [Amazon Bedrock Knowledge Bases](https://aws.amazon.com/bedrock/knowledge-bases/)
-     with [S3 Vectors](https://github.com/cdklabs/cdk-s3-vectors) provides
-     cost-effective semantic search
-   - S3-based vector storage eliminates need for separate vector database
-     infrastructure
-   - Amazon Titan Text Embeddings v2 generates vector embeddings
+   - An [Amazon Bedrock managed knowledge base](https://aws.amazon.com/bedrock/knowledge-bases/)
+     provides semantic search
+   - Bedrock manages the vector storage, embedding model and reranker, so there
+     is no separate vector database infrastructure
    - RAG (Retrieval Augmented Generation) delivers accurate, contextual
      responses
    - **Hotel Example**: Hotel policies, amenities, and service information
@@ -365,11 +363,10 @@ logic.
 
 1. Agent sends query to Hotel Assistant MCP server
 2. MCP server calls Bedrock Knowledge Base with query text
-3. Bedrock generates embeddings using Titan Text Embeddings v2
-4. S3 Vectors performs semantic search across hotel documentation
-5. Relevant documents return to Bedrock for context
-6. Bedrock generates response using RAG with Claude
-7. Response returns through MCP server to agent
+3. Bedrock embeds the query with its service-managed embedding model
+4. The managed knowledge base searches the hotel documentation and reranks results
+5. MCP server returns the matching excerpts to the agent
+6. The agent's model writes the answer from them
 
 See technical_approach.md for software design patterns including multi-modal
 architecture, MCP integration patterns, and dynamic prompt loading.
