@@ -40,7 +40,7 @@ class VirtualAssistant(Agent):
     """Industry-agnostic virtual assistant agent with multi-language greeting support.
 
     This agent extends the base Agent class to provide a native greeting
-    using Nova Sonic 2's "speak first" capability via the on_enter() hook.
+    using Nova 2.5 Sonic's "speak first" capability via the on_enter() hook.
     The greeting is configurable and supports automatic language detection
     for multi-language interactions.
     """
@@ -63,7 +63,7 @@ class VirtualAssistant(Agent):
     async def on_enter(self):
         """Called when agent enters the room - greet the user.
 
-        This method uses Nova Sonic 2's native "speak first" capability
+        This method uses Nova 2.5 Sonic's native "speak first" capability
         to deliver a greeting without requiring audio input workarounds.
         The greeting uses the configured greeting text with automatic
         language detection for subsequent interactions.
@@ -226,12 +226,12 @@ async def entrypoint(ctx: JobContext):
         endpointing_sensitivity = "MEDIUM"
 
     # Log model configuration
-    logger.info(f"Using Nova Sonic 2 with voice=tiffany, turn_detection={endpointing_sensitivity}")
+    logger.info(f"Using Nova 2.5 Sonic with voice=tiffany, turn_detection={endpointing_sensitivity}")
     logger.debug(f"Model configuration: temperature={model_temperature}, tool_choice=auto")
 
-    # Create AgentSession with Nova Sonic 2 model
+    # Create AgentSession with Nova 2.5 Sonic model
     session = AgentSession(
-        llm=RealtimeModel.with_nova_sonic_2(
+        llm=RealtimeModel.with_nova_sonic_2_5(
             voice="tiffany",
             temperature=model_temperature,
             turn_detection=endpointing_sensitivity,

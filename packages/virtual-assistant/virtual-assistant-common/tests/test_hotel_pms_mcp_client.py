@@ -420,16 +420,13 @@ class TestHotelPmsMcpClient:
     def mock_cognito_mcp_client(self):
         """Mock the cognito_mcp_client function."""
         with patch("virtual_assistant_common.hotel_pms_mcp_client.cognito_mcp_client") as mock:
-            # Create mock streams and callback
+            # Create mock streams
             mock_read_stream = AsyncMock()
             mock_write_stream = AsyncMock()
-            mock_get_session_id = MagicMock(return_value="session123")
 
             # Create a proper async context manager mock
             async_context_mock = AsyncMock()
-            async_context_mock.__aenter__ = AsyncMock(
-                return_value=(mock_read_stream, mock_write_stream, mock_get_session_id)
-            )
+            async_context_mock.__aenter__ = AsyncMock(return_value=(mock_read_stream, mock_write_stream))
             async_context_mock.__aexit__ = AsyncMock(return_value=None)
 
             # Make the mock return the async context manager

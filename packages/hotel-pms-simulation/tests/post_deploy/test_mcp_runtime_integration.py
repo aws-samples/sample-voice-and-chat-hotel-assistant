@@ -22,9 +22,10 @@ from urllib.parse import quote
 
 import boto3
 import httpx
+import httpx2
 import pytest
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 
 @pytest.fixture(scope="session")
@@ -196,14 +197,18 @@ class TestMCPRuntimeDeployment:
                 "Content-Type": "application/json",
             }
 
-            # Connect to MCP server using streamablehttp_client
+            # Connect to MCP server using streamable_http_client
             print("   Connecting to MCP server...")
-            async with streamablehttp_client(
-                mcp_server_info["runtime_url"],
-                headers=headers,
-                timeout=30,  # Reduced timeout
-                terminate_on_close=False,
-            ) as (read_stream, write_stream, _):
+            async with (
+                httpx2.AsyncClient(
+                    headers=headers, timeout=httpx2.Timeout(30, read=300)
+                ) as http_client,
+                streamable_http_client(
+                    mcp_server_info["runtime_url"],
+                    http_client=http_client,
+                    terminate_on_close=False,
+                ) as (read_stream, write_stream),
+            ):
                 print("   Connected, creating session...")
                 async with ClientSession(read_stream, write_stream) as session:
                     # Initialize the session
@@ -253,12 +258,16 @@ class TestMCPRuntimeDeployment:
                 "Content-Type": "application/json",
             }
 
-            async with streamablehttp_client(
-                mcp_server_info["runtime_url"],
-                headers=headers,
-                timeout=120,
-                terminate_on_close=False,
-            ) as (read_stream, write_stream, _):
+            async with (
+                httpx2.AsyncClient(
+                    headers=headers, timeout=httpx2.Timeout(120, read=300)
+                ) as http_client,
+                streamable_http_client(
+                    mcp_server_info["runtime_url"],
+                    http_client=http_client,
+                    terminate_on_close=False,
+                ) as (read_stream, write_stream),
+            ):
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
 
@@ -328,12 +337,16 @@ class TestMCPRuntimeDeployment:
             "Content-Type": "application/json",
         }
 
-        async with streamablehttp_client(
-            mcp_server_info["runtime_url"],
-            headers=headers,
-            timeout=120,
-            terminate_on_close=False,
-        ) as (read_stream, write_stream, _):
+        async with (
+            httpx2.AsyncClient(
+                headers=headers, timeout=httpx2.Timeout(120, read=300)
+            ) as http_client,
+            streamable_http_client(
+                mcp_server_info["runtime_url"],
+                http_client=http_client,
+                terminate_on_close=False,
+            ) as (read_stream, write_stream),
+        ):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
 
@@ -390,12 +403,16 @@ class TestMCPRuntimeDeployment:
             "Content-Type": "application/json",
         }
 
-        async with streamablehttp_client(
-            mcp_server_info["runtime_url"],
-            headers=headers,
-            timeout=120,
-            terminate_on_close=False,
-        ) as (read_stream, write_stream, _):
+        async with (
+            httpx2.AsyncClient(
+                headers=headers, timeout=httpx2.Timeout(120, read=300)
+            ) as http_client,
+            streamable_http_client(
+                mcp_server_info["runtime_url"],
+                http_client=http_client,
+                terminate_on_close=False,
+            ) as (read_stream, write_stream),
+        ):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
 

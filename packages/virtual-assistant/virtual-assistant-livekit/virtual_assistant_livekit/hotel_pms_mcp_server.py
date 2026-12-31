@@ -10,13 +10,15 @@ agent framework using the standard MCPServer interface with Cognito authenticati
 
 import logging
 from contextlib import asynccontextmanager
-from datetime import timedelta
 from typing import Any
 
+import httpx2
 from livekit.agents import mcp
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 logger = logging.getLogger(__name__)
+
+SSE_READ_TIMEOUT_SECONDS = 300
 
 
 class CognitoMCPServer(mcp.MCPServer):
@@ -85,7 +87,7 @@ class CognitoMCPServer(mcp.MCPServer):
             region=self.region,
         )
 
-        # CognitoAuth is an httpx.Auth - we need to get the token directly
+        # CognitoAuth is an httpx2.Auth - we need to get the token directly
         token_info = auth._get_valid_token()
         self._access_token = token_info.access_token
         logger.debug(f"Acquired access token for {self.server_name}")
@@ -101,7 +103,7 @@ class CognitoMCPServer(mcp.MCPServer):
         the connection to the MCP server.
 
         Returns:
-            Context manager providing read/write streams and session ID callback
+            Context manager providing read/write streams
         """
 
         @asynccontextmanager
@@ -112,15 +114,12 @@ class CognitoMCPServer(mcp.MCPServer):
             # Prepare headers with authentication
             headers = self.headers.copy()
             headers["Authorization"] = f"Bearer {token}"
-            headers["Content-Type"] = "application/json"
 
-            # Create streamable HTTP client
-            async with streamablehttp_client(
-                url=self.url,
-                headers=headers,
-                timeout=timedelta(seconds=self._timeout),
-                terminate_on_close=False,
-            ) as streams:
+            timeout = httpx2.Timeout(self._timeout, read=SSE_READ_TIMEOUT_SECONDS)
+            async with (
+                httpx2.AsyncClient(headers=headers, timeout=timeout) as http_client,
+                streamable_http_client(self.url, http_client=http_client, terminate_on_close=False) as streams,
+            ):
                 yield streams
 
         return _context()

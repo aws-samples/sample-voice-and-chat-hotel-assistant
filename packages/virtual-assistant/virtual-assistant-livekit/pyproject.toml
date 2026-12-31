@@ -5,11 +5,11 @@ description = "LiveKit integration for Virtual Assistant with Amazon Nova Sonic"
 requires-python = ">=3.13,<4"
 readme = "README.md"
 dependencies = [
-    # Official PyPI release with Nova Sonic 2 support
-    "livekit-agents[mcp]>=1.3.9,<2",  # 2.x removed AgentSession and JobProcess
-    "livekit-plugins-aws[realtime]>=1.3.9",
-    "aws_sdk_bedrock_runtime<0.13",  # 0.13 removed AsyncBedrockRuntimeClient, which livekit-plugins-aws 1.8 imports
+    # Official PyPI release with Nova 2.5 Sonic support
+    "livekit-agents[mcp]>=1.9.7,<2",  # 2.x removed AgentSession and JobProcess
+    "livekit-plugins-aws[realtime]>=1.9.7",
     "httpx>=0.25.0",
+    "httpx2>=2.18.4",
     "boto3>=1.34.0",
     "virtual-assistant-common",
 ]

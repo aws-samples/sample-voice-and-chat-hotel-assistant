@@ -4,7 +4,7 @@
 """
 HTTP client with built-in retry logic for rate limiting and server errors.
 
-This module provides RetryHTTPClient, an httpx.AsyncClient subclass that automatically
+This module provides RetryHTTPClient, an httpx2.AsyncClient subclass that automatically
 retries requests on rate limiting (HTTP 429) and server errors (HTTP 5xx) using
 exponential backoff with jitter.
 """
@@ -12,7 +12,7 @@ exponential backoff with jitter.
 import logging
 from typing import Any
 
-import httpx
+import httpx2
 from tenacity import (
     after_log,
     before_sleep_log,
@@ -25,15 +25,15 @@ from tenacity import (
 logger = logging.getLogger(__name__)
 
 
-class RetryHTTPClient(httpx.AsyncClient):
+class RetryHTTPClient(httpx2.AsyncClient):
     """
     HTTP client with built-in retry logic for rate limiting and server errors.
 
     This client automatically retries requests that fail with:
     - HTTP 429 (Too Many Requests / Rate Limiting)
     - HTTP 5xx (Server Errors)
-    - Connection errors (httpx.ConnectError)
-    - Timeout errors (httpx.TimeoutException)
+    - Connection errors (httpx2.ConnectError)
+    - Timeout errors (httpx2.TimeoutException)
 
     Retry configuration:
     - 5 attempts maximum
@@ -47,18 +47,18 @@ class RetryHTTPClient(httpx.AsyncClient):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-    async def send(self, request: httpx.Request, **kwargs) -> httpx.Response:
+    async def send(self, request: httpx2.Request, **kwargs) -> httpx2.Response:
         """
         Override send method to add retry logic for streaming requests.
 
-        This method is called by httpx's stream() method, making it essential
+        This method is called by httpx2's stream() method, making it essential
         for libraries like MCP that use streaming HTTP requests.
         """
 
         @retry(
             stop=stop_after_attempt(5),
             wait=wait_random_exponential(multiplier=2, min=1, max=60),
-            retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
+            retry=retry_if_exception_type((httpx2.HTTPStatusError, httpx2.ConnectError, httpx2.TimeoutException)),
             before_sleep=before_sleep_log(logger, logging.WARNING),
             after=after_log(logger, logging.INFO),
             reraise=True,
@@ -83,7 +83,7 @@ class RetryHTTPClient(httpx.AsyncClient):
                 # Close the response to free resources before retrying
                 await response.aclose()
                 # Raise HTTPStatusError to trigger retry
-                raise httpx.HTTPStatusError(
+                raise httpx2.HTTPStatusError(
                     f"HTTP {response.status_code} rate limit", request=request, response=response
                 )
             elif 500 <= response.status_code < 600:  # Server errors
@@ -98,7 +98,7 @@ class RetryHTTPClient(httpx.AsyncClient):
                 # Close the response to free resources before retrying
                 await response.aclose()
                 # Raise HTTPStatusError to trigger retry
-                raise httpx.HTTPStatusError(
+                raise httpx2.HTTPStatusError(
                     f"HTTP {response.status_code} server error", request=request, response=response
                 )
 
@@ -106,7 +106,7 @@ class RetryHTTPClient(httpx.AsyncClient):
 
         return await _send_with_retry()
 
-    async def request(self, method: str, url: httpx.URL | str, **kwargs) -> httpx.Response:
+    async def request(self, method: str, url: httpx2.URL | str, **kwargs) -> httpx2.Response:
         """
         Override request method to add retry logic for direct requests.
 
@@ -117,7 +117,7 @@ class RetryHTTPClient(httpx.AsyncClient):
         @retry(
             stop=stop_after_attempt(5),
             wait=wait_random_exponential(multiplier=2, min=1, max=30),
-            retry=retry_if_exception_type((httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException)),
+            retry=retry_if_exception_type((httpx2.HTTPStatusError, httpx2.ConnectError, httpx2.TimeoutException)),
             before_sleep=before_sleep_log(logger, logging.WARNING),
             after=after_log(logger, logging.INFO),
             reraise=True,
@@ -138,7 +138,7 @@ class RetryHTTPClient(httpx.AsyncClient):
                     },
                 )
                 # Raise HTTPStatusError to trigger retry
-                raise httpx.HTTPStatusError(
+                raise httpx2.HTTPStatusError(
                     f"HTTP {response.status_code} rate limit", request=response.request, response=response
                 )
             elif 500 <= response.status_code < 600:  # Server errors
@@ -151,7 +151,7 @@ class RetryHTTPClient(httpx.AsyncClient):
                     },
                 )
                 # Raise HTTPStatusError to trigger retry
-                raise httpx.HTTPStatusError(
+                raise httpx2.HTTPStatusError(
                     f"HTTP {response.status_code} server error", request=response.request, response=response
                 )
 
@@ -162,15 +162,15 @@ class RetryHTTPClient(httpx.AsyncClient):
 
 def create_retry_http_client(
     headers: dict[str, str] | None = None,
-    timeout: httpx.Timeout | None = None,
-    auth: httpx.Auth | None = None,
+    timeout: httpx2.Timeout | None = None,
+    auth: httpx2.Auth | None = None,
     **kwargs: Any,
 ) -> RetryHTTPClient:
     """
     Create an HTTP client with retry logic.
 
     This factory function creates a RetryHTTPClient with sensible defaults
-    and allows customization of common httpx parameters.
+    and allows customization of common httpx2 parameters.
 
     Args:
         headers: Optional headers to include in all requests
@@ -190,7 +190,7 @@ def create_retry_http_client(
         client = create_retry_http_client(auth=my_auth_handler)
 
         # With custom timeout
-        timeout = httpx.Timeout(30.0, read=60.0)
+        timeout = httpx2.Timeout(30.0, read=60.0)
         client = create_retry_http_client(timeout=timeout)
         ```
     """
@@ -204,7 +204,7 @@ def create_retry_http_client(
 
     # Handle timeout
     if timeout is None:
-        client_kwargs["timeout"] = httpx.Timeout(30.0)
+        client_kwargs["timeout"] = httpx2.Timeout(30.0)
     else:
         client_kwargs["timeout"] = timeout
 

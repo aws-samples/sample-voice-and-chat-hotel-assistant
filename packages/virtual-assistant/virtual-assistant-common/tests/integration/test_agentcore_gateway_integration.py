@@ -66,7 +66,7 @@ async def test_agentcore_gateway_tool_listing():
             client_secret=client_secret,
             region="us-east-1",
             timeout=30.0,
-        ) as (read_stream, write_stream, get_session_id):
+        ) as (read_stream, write_stream):
             print("✅ Established authenticated MCP streams to AgentCore Gateway")
 
             # Create ClientSession from streams

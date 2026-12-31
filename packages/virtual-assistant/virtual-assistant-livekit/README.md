@@ -1,7 +1,7 @@
 # Virtual Assistant LiveKit
 
 Real-time voice assistant for hotel guest services built with LiveKit and Amazon
-Nova Sonic. Provides natural speech-to-speech conversations with hotel PMS
+Nova 2.5 Sonic. Provides natural speech-to-speech conversations with hotel PMS
 integration through MCP protocol.
 
 ## Features
@@ -9,7 +9,7 @@ integration through MCP protocol.
 ### Core Capabilities
 
 - **Real-Time Voice Processing**: Natural speech-to-speech interactions using
-  Amazon Nova Sonic
+  Amazon Nova 2.5 Sonic
 - **Hotel PMS Integration**: Real-time data access through MCP server
   connections
 - **Multi-Language Support**: Spanish (primary) with extensible language
@@ -19,7 +19,7 @@ integration through MCP protocol.
 
 ### Technical Features
 
-- **Amazon Nova Sonic Integration**: Bidirectional streaming for low-latency
+- **Amazon Nova 2.5 Sonic Integration**: Bidirectional streaming for low-latency
   voice conversations
 - **ECS Auto-Scaling**: CloudWatch metrics integration for production scaling
 - **Task Protection**: Prevents ECS task termination during active calls
@@ -64,7 +64,7 @@ and shared utilities are imported from the `virtual-assistant-common` package.
 
 ### Agent Core (`agent.py`)
 
-- **LiveKit Agent**: Main voice agent using Nova Sonic for speech-to-speech
+- **LiveKit Agent**: Main voice agent using Nova 2.5 Sonic for speech-to-speech
 - **Prewarm Architecture**: Multi-process component initialization for
   performance
 - **Session Management**: Automatic greeting, conversation tracking, and cleanup
@@ -107,12 +107,16 @@ Secrets Manager. Copy `.env.example` to `.env` and configure:
 # AWS Configuration
 AWS_REGION=us-east-1                    # AWS region for all services
 BEDROCK_REGION=us-east-1                # Bedrock region (defaults to AWS_REGION)
-BEDROCK_MODEL_ID=amazon.nova-sonic-v1:0      # Nova Sonic model identifier
 MODEL_TEMPERATURE=0.0                   # Response randomness (0.0-1.0)
 
 # Logging and Monitoring
 LOG_LEVEL=INFO                          # Logging level (DEBUG, INFO, WARN, ERROR)
 ```
+
+The voice model is fixed in `virtual_assistant_livekit/agent.py`
+(`RealtimeModel.with_nova_sonic_2_5`). The agent does not read the
+`BEDROCK_MODEL_ID` variable that the ECS task sets, so changing it does not
+switch models.
 
 #### LiveKit Configuration
 
@@ -182,7 +186,7 @@ aws secretsmanager create-secret \
 
 - **Python 3.13+**: Required for running the agent
 - **AWS CLI**: Configured with credentials that have Amazon Bedrock access
-- **Amazon Nova Sonic**: Model access enabled in Amazon Bedrock console
+- **Amazon Nova 2.5 Sonic**: Model access enabled in Amazon Bedrock console
 - **LiveKit Server**: Local development server or LiveKit Cloud account
 
 ### Local Development Setup
@@ -210,7 +214,6 @@ aws secretsmanager create-secret \
 
    # AWS credentials for Bedrock
    export AWS_REGION=us-east-1
-   export BEDROCK_MODEL_ID=amazon.nova-sonic-v1:0
    ```
 
 3. **Install Dependencies**:

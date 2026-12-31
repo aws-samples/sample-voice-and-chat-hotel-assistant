@@ -13,7 +13,7 @@ import contextlib
 import time
 from unittest.mock import MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from virtual_assistant_common.cognito_mcp.cognito_auth import CognitoAuth, TokenInfo
@@ -209,7 +209,7 @@ class TestCognitoAuth:
         mock_client.get.return_value = oidc_response  # OIDC discovery
         mock_client.post.return_value = token_response  # Token request
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             result = self.auth._acquire_token()
@@ -264,7 +264,7 @@ class TestCognitoAuth:
         mock_client.get.return_value = oidc_response  # OIDC discovery
         mock_client.post.return_value = token_response  # Token request
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             with pytest.raises(CognitoAuthError) as exc_info:
@@ -288,7 +288,7 @@ class TestCognitoAuth:
         self._mock_oidc_discovery(mock_client)  # Mock OIDC discovery
         mock_client.post.return_value = token_response
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             with patch("time.sleep") as mock_sleep:
@@ -309,9 +309,9 @@ class TestCognitoAuth:
         """Test _acquire_token with network error (with retry)."""
         mock_client = MagicMock()
         self._mock_oidc_discovery(mock_client)  # Mock OIDC discovery
-        mock_client.post.side_effect = httpx.RequestError("Network error")
+        mock_client.post.side_effect = httpx2.RequestError("Network error")
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             with patch("time.sleep") as mock_sleep:
@@ -331,9 +331,9 @@ class TestCognitoAuth:
         """Test _acquire_token uses exponential backoff."""
         mock_client = MagicMock()
         self._mock_oidc_discovery(mock_client)  # Mock OIDC discovery
-        mock_client.post.side_effect = httpx.RequestError("Network error")
+        mock_client.post.side_effect = httpx2.RequestError("Network error")
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             with patch("time.sleep") as mock_sleep:
@@ -364,7 +364,7 @@ class TestCognitoAuth:
         self._mock_oidc_discovery(mock_client)  # Mock OIDC discovery
         mock_client.post.side_effect = [mock_response_error, mock_response_success]
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             with patch("time.sleep"):
@@ -379,7 +379,7 @@ class TestCognitoAuth:
         mock_token = TokenInfo(access_token="test-token", expires_at=time.time() + 3600)
 
         with patch.object(self.auth, "_get_valid_token", return_value=mock_token):
-            request = httpx.Request("GET", "https://example.com")
+            request = httpx2.Request("GET", "https://example.com")
 
             # Get the generator
             auth_gen = self.auth.auth_flow(request)
@@ -390,7 +390,7 @@ class TestCognitoAuth:
             assert authenticated_request.headers["Authorization"] == "Bearer test-token"
 
             # Simulate a successful response
-            response = httpx.Response(200)
+            response = httpx2.Response(200)
 
             with contextlib.suppress(StopIteration):
                 auth_gen.send(response)
@@ -402,7 +402,7 @@ class TestCognitoAuth:
         mock_token2 = TokenInfo(access_token="refreshed-token", expires_at=time.time() + 3600)
 
         with patch.object(self.auth, "_get_valid_token", side_effect=[mock_token1, mock_token2]):
-            request = httpx.Request("GET", "https://example.com")
+            request = httpx2.Request("GET", "https://example.com")
 
             # Get the generator
             auth_gen = self.auth.auth_flow(request)
@@ -412,7 +412,7 @@ class TestCognitoAuth:
             assert authenticated_request.headers["Authorization"] == "Bearer expired-token"
 
             # Simulate a 401 response
-            response_401 = httpx.Response(401)
+            response_401 = httpx2.Response(401)
 
             # Send the 401 response - should trigger retry
             retry_request = auth_gen.send(response_401)
@@ -426,7 +426,7 @@ class TestCognitoAuth:
     def test_auth_flow_token_acquisition_error(self):
         """Test auth_flow with token acquisition error."""
         with patch.object(self.auth, "_get_valid_token", side_effect=CognitoAuthError("Token error")):
-            request = httpx.Request("GET", "https://example.com")
+            request = httpx2.Request("GET", "https://example.com")
 
             with pytest.raises(CognitoAuthError, match="Token error"):
                 auth_gen = self.auth.auth_flow(request)
@@ -449,7 +449,7 @@ class TestCognitoAuth:
         mock_client = MagicMock()
         self._mock_oidc_discovery(mock_client, expected_token_endpoint)
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             # Call _get_token_endpoint to trigger discovery
@@ -466,11 +466,23 @@ class TestCognitoAuth:
             )
             assert oidc_call_args[0][0] == expected_oidc_url
 
-    def test_requires_response_body_property(self):
-        """Test that requires_response_body is set to True."""
-        assert self.auth.requires_response_body is True
-        assert hasattr(CognitoAuth, "requires_response_body")
-        assert CognitoAuth.requires_response_body is True
+    @pytest.mark.asyncio
+    async def test_streamed_response_is_not_buffered(self):
+        """Test that auth leaves the body unread: reading an endless MCP event stream would block."""
+
+        class Body(httpx2.AsyncByteStream):
+            async def __aiter__(self):
+                raise AssertionError("auth read the response body")
+                yield b""
+
+        transport = httpx2.MockTransport(lambda request: httpx2.Response(200, stream=Body()))
+        self.auth._token = TokenInfo(access_token="token", expires_at=time.time() + 3600)
+
+        async with (
+            httpx2.AsyncClient(transport=transport, auth=self.auth) as client,
+            client.stream("POST", "https://mcp.example.com/mcp") as response,
+        ):
+            assert response.request.headers["Authorization"] == "Bearer token"
 
 
 class TestCognitoAuthIntegration:
@@ -511,7 +523,7 @@ class TestCognitoAuthIntegration:
         self._mock_oidc_discovery(mock_client)  # Mock OIDC discovery
         mock_client.post.return_value = token_response
 
-        with patch("httpx.Client") as mock_client_class:
+        with patch("httpx2.Client") as mock_client_class:
             mock_client_class.return_value.__enter__.return_value = mock_client
 
             # First acquisition
@@ -546,11 +558,11 @@ class TestCognitoAuthIntegration:
 
         with patch.object(self.auth, "_get_valid_token", return_value=mock_token):
             # Create an httpx client with our auth
-            client = httpx.Client(auth=self.auth)
+            client = httpx2.Client(auth=self.auth)
 
             # Mock the transport to capture the actual request sent
-            with patch("httpx._transports.default.HTTPTransport.handle_request") as mock_transport:
-                mock_response = httpx.Response(200)
+            with patch("httpx2._transports.default.HTTPTransport.handle_request") as mock_transport:
+                mock_response = httpx2.Response(200)
                 mock_transport.return_value = mock_response
 
                 # Make a request - this will trigger the auth flow

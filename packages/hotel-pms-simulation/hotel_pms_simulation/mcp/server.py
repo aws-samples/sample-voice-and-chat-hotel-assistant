@@ -15,7 +15,7 @@ from typing import Any
 
 import boto3
 from aws_lambda_powertools import Logger
-from mcp.server import FastMCP
+from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -24,10 +24,7 @@ from ..services.hotel_service import HotelService
 
 logger = Logger()
 
-# Initialize FastMCP server for AgentCore Runtime
-# - host="0.0.0.0" allows external connections
-# - stateless_http=True required for AgentCore Runtime session isolation
-mcp = FastMCP("Hotel Assistant", host="0.0.0.0", stateless_http=True)
+mcp = FastMCP("Hotel Assistant")
 
 # Global configuration
 # boto3 uses AWS_DEFAULT_REGION environment variable
@@ -209,15 +206,25 @@ async def ping(request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok"})
 
 
+def run_server() -> None:
+    """Serve MCP over streamable HTTP as AgentCore Runtime needs.
+
+    AgentCore Runtime connects from outside the container (host 0.0.0.0) and
+    isolates sessions itself (stateless_http). The banner is off because
+    printing it calls pypi.org for a version check.
+    """
+    mcp.run(
+        transport="streamable-http",
+        host="0.0.0.0",
+        stateless_http=True,
+        show_banner=False,
+    )
+
+
 # Entry point for AgentCore Runtime
 def handler(event: dict[str, Any], context: Any) -> Any:
-    """
-    Lambda handler for AgentCore Runtime.
-
-    Note: With stateless_http=True, FastMCP automatically handles
-    the streamable HTTP transport. No need to specify transport parameter.
-    """
-    return mcp.run()
+    """Lambda handler for AgentCore Runtime."""
+    return run_server()
 
 
 # Main entry point for running the server
@@ -226,5 +233,4 @@ if __name__ == "__main__":
     logger.info("MCP endpoint available at: http://0.0.0.0:8000/mcp")
     logger.info("Health check available at: http://0.0.0.0:8000/health")
     logger.info("Ping endpoint available at: http://0.0.0.0:8000/ping")
-    # With stateless_http=True, FastMCP uses streamable HTTP by default
-    mcp.run(transport="streamable-http")
+    run_server()

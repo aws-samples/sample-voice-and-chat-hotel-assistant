@@ -10,7 +10,7 @@ for MCP requests by overriding the send() method.
 
 from unittest.mock import AsyncMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from virtual_assistant_common.http import RetryHTTPClient, create_retry_http_client
@@ -23,7 +23,7 @@ class TestMCPRetryIntegration:
         """Test that RetryHTTPClient can be created correctly."""
         client = create_retry_http_client()
         assert isinstance(client, RetryHTTPClient)
-        assert isinstance(client, httpx.AsyncClient)
+        assert isinstance(client, httpx2.AsyncClient)
 
     def test_retry_http_client_with_auth(self):
         """Test that RetryHTTPClient works with authentication."""
@@ -43,7 +43,7 @@ class TestMCPRetryIntegration:
 
             if call_count <= 2:
                 # Return 429 for first two calls
-                response = httpx.Response(
+                response = httpx2.Response(
                     status_code=429,
                     headers={"Retry-After": "1"},
                     request=request,
@@ -53,18 +53,18 @@ class TestMCPRetryIntegration:
                 return response
             else:
                 # Return 200 for third call
-                return httpx.Response(
+                return httpx2.Response(
                     status_code=200,
                     headers={},
                     request=request,
                 )
 
         # Patch the parent send method
-        with patch.object(httpx.AsyncClient, "send", side_effect=mock_send):
+        with patch.object(httpx2.AsyncClient, "send", side_effect=mock_send):
             client = RetryHTTPClient()
 
             # Create a mock request
-            request = httpx.Request("POST", "https://example.com/test")
+            request = httpx2.Request("POST", "https://example.com/test")
 
             response = await client.send(request)
             assert response.status_code == 200
@@ -81,7 +81,7 @@ class TestMCPRetryIntegration:
 
             if call_count <= 2:
                 # Return 500 for first two calls
-                response = httpx.Response(
+                response = httpx2.Response(
                     status_code=500,
                     headers={},
                     request=request,
@@ -91,18 +91,18 @@ class TestMCPRetryIntegration:
                 return response
             else:
                 # Return 200 for third call
-                return httpx.Response(
+                return httpx2.Response(
                     status_code=200,
                     headers={},
                     request=request,
                 )
 
         # Patch the parent send method
-        with patch.object(httpx.AsyncClient, "send", side_effect=mock_send):
+        with patch.object(httpx2.AsyncClient, "send", side_effect=mock_send):
             client = RetryHTTPClient()
 
             # Create a mock request
-            request = httpx.Request("POST", "https://example.com/test")
+            request = httpx2.Request("POST", "https://example.com/test")
 
             response = await client.send(request)
             assert response.status_code == 200
@@ -118,18 +118,18 @@ class TestMCPRetryIntegration:
             call_count += 1
 
             # Always return 400
-            return httpx.Response(
+            return httpx2.Response(
                 status_code=400,
                 headers={},
                 request=request,
             )
 
         # Patch the parent send method
-        with patch.object(httpx.AsyncClient, "send", side_effect=mock_send):
+        with patch.object(httpx2.AsyncClient, "send", side_effect=mock_send):
             client = RetryHTTPClient()
 
             # Create a mock request
-            request = httpx.Request("POST", "https://example.com/test")
+            request = httpx2.Request("POST", "https://example.com/test")
 
             response = await client.send(request)
             assert response.status_code == 400

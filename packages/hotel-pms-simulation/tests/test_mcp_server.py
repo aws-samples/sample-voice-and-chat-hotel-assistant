@@ -7,11 +7,14 @@ import os
 from unittest.mock import patch
 
 import pytest
+from fastmcp import Client
 
 from hotel_pms_simulation.mcp.server import (
     generate_hotel_context,
     load_prompt_with_context,
+    mcp,
     query_hotel_knowledge,
+    run_server,
 )
 
 
@@ -317,3 +320,53 @@ class TestPromptFunctions:
             load_prompt_with_context("nonexistent", prompt_dir=temp_prompt_dir)
 
         assert "Prompt template not found" in str(exc_info.value)
+
+
+class TestMCPInterface:
+    """The tools, prompts and transport that MCP clients depend on."""
+
+    @pytest.mark.asyncio
+    async def test_tools(self):
+        async with Client(mcp) as client:
+            tools = await client.list_tools()
+
+        assert [tool.name for tool in tools] == ["query_hotel_knowledge"]
+        assert tools[0].description == "Query hotel documentation from knowledge base"
+        schema = tools[0].input_schema
+        assert schema["required"] == ["query"]
+        properties = schema["properties"]
+        assert set(properties) == {"query", "hotel_ids", "max_results"}
+        assert properties["query"]["type"] == "string"
+        assert properties["hotel_ids"]["anyOf"] == [
+            {"type": "array", "items": {"type": "string"}},
+            {"type": "null"},
+        ]
+        assert properties["hotel_ids"]["default"] is None
+        assert properties["max_results"]["type"] == "integer"
+        assert properties["max_results"]["default"] == 5
+
+    @pytest.mark.asyncio
+    async def test_prompts(self):
+        async with Client(mcp) as client:
+            prompts = await client.list_prompts()
+
+        assert {prompt.name for prompt in prompts} == {
+            "chat_system_prompt",
+            "voice_system_prompt",
+            "default_system_prompt",
+        }
+        assert all(not prompt.arguments for prompt in prompts)
+
+    def test_run_server_uses_stateless_http_on_all_interfaces(self):
+        # autospec rejects arguments that fastmcp's HTTP server does not take.
+        with patch(
+            "hotel_pms_simulation.mcp.server.mcp.run_http_async", autospec=True
+        ) as mock_run:
+            run_server()
+
+        mock_run.assert_awaited_once()
+        kwargs = mock_run.await_args.kwargs
+        assert kwargs["transport"] == "streamable-http"
+        assert kwargs["host"] == "0.0.0.0"
+        assert kwargs["stateless_http"] is True
+        assert kwargs["show_banner"] is False
