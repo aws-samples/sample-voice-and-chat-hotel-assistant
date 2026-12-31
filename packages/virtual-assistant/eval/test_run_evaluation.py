@@ -146,6 +146,7 @@ def outcome(monkeypatch, **changes):
 def test_a_complete_judge_reply_is_scored(monkeypatch):
     result = outcome(monkeypatch)
     assert (result.score, result.test_pass) == (pytest.approx(1.0), True)
+    assert "process_quality: 1.0 — ok" in result.reason
 
     result = outcome(monkeypatch, reservation_outcome={"score": 0.0}, process_quality={"score": 0.0})
     assert (result.score, result.test_pass) == (pytest.approx(0.4), False)

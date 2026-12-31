@@ -80,7 +80,7 @@ def test_each_picker_model_names_a_hotel(va_outputs, chat_user, assistant_id, mo
 
 
 @pytest.mark.model
-def test_the_picked_model_is_the_one_called(va_outputs, chat_user, assistant_id):
+def test_the_picker_model_is_the_one_called(va_outputs, chat_user, assistant_id):
     """A model Bedrock does not have gets the error reply, so modelId is not ignored in favour of the default."""
 
     def failed(answers):
