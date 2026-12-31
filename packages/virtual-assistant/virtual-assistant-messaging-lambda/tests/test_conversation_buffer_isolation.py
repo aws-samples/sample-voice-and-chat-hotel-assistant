@@ -127,6 +127,8 @@ def test_a_second_conversation_while_the_first_row_exists_gets_its_own_row_sessi
         {"user_id": USER, "conversation_id": "conv-a"},
         {"user_id": USER, "conversation_id": "conv-b"},
     ]
+    names = [call.kwargs["name"] for call in sfn.start_execution.call_args_list]
+    assert len(set(names)) == 2 and all(len(name) <= 80 for name in names)
 
     # Finishing conversation A leaves conversation B's buffered message alone.
     delete_processed_messages.lambda_handler({"user_id": USER, "conversation_id": "conv-a"}, MagicMock())

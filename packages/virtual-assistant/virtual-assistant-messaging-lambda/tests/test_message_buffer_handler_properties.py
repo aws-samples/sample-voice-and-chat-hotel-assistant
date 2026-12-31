@@ -326,34 +326,25 @@ def test_property_4_no_duplicate_workflows(message_event):
 def test_property_5_waiting_state_atomicity(messages):
     """Property 5: Waiting State Atomicity
 
-    For any concurrent message arrivals for the same user, only one Lambda should
-    successfully set the waiting state and start a workflow.
+    For any concurrent message arrivals for the same user and conversation, only one Lambda
+    should successfully set the waiting state and start a workflow.
 
     Feature: stepfunctions-message-buffering, Property 5: Waiting State Atomicity
     Validates: Requirements 7.4
     """
-    # Simulate concurrent Lambda invocations for the same user
-    # We'll track how many times the workflow is started
-
-    workflow_start_count = 0
-    update_call_count = 0
+    # Simulate concurrent Lambda invocations for the same user and conversation (one buffer row)
+    messages = [m.model_copy(update={"conversation_id": "test_user#assistant"}) for m in messages]
+    waiting = set()
 
     def mock_update_item(**kwargs):
-        nonlocal update_call_count, workflow_start_count
-        update_call_count += 1
-
-        # First call for each message (message write) succeeds
-        if update_call_count % 2 == 1:
+        # The message write has no condition. The waiting-state lock succeeds once per buffer row key.
+        if "ConditionExpression" not in kwargs:
             return {}
-
-        # Second call (waiting state check)
-        # Only the first message's waiting state check succeeds
-        if workflow_start_count == 0:
-            workflow_start_count += 1
-            return {}
-        else:
-            # Subsequent messages fail the conditional check
+        key = (kwargs["Key"]["user_id"], kwargs["Key"]["conversation_id"])
+        if key in waiting:
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
+        waiting.add(key)
+        return {}
 
     mock_table = MagicMock()
     mock_table.update_item.side_effect = mock_update_item

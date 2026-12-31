@@ -6,6 +6,7 @@
 import json
 import os
 import time
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -209,7 +210,9 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
                     logger.debug(f"Successfully set waiting_state=true for user {message_event.sender_id}")
 
                     # Start Step Functions workflow
-                    execution_name = f"batch-{message_event.sender_id}-{int(current_time * 1000)}"
+                    # Unique per start: two conversations of one user can start in the same millisecond, and
+                    # Step Functions rejects a reused name with a different input.
+                    execution_name = f"batch-{uuid.uuid4().hex}"
                     workflow_input = buffer_key
 
                     logger.debug(
