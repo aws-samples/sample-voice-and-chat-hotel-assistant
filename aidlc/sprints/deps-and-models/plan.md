@@ -28,7 +28,7 @@ aiobotocore holds in the voice workspace. Every unit lands as a PR to main with 
 ### Unit 1: Python platform — mcp 2, LiveKit 1.9.7, Nova 2.5 Sonic
 
 **File:** `aidlc/sprints/deps-and-models/units/01-python-platform-mcp2-livekit.md`
-**Branch:** `feature/01-python-platform-mcp2-livekit`
+**Branch:** `feat/deps-and-models-01-python-platform-mcp2-livekit`
 **Description:** Drop the `bedrock-agentcore[strands-agents]` extra, move the workspace to mcp 2.3 and LiveKit 1.9.7,
 voice to Nova 2.5 Sonic, PMS to fastmcp 4, and refresh the four owned uv locks.
 **Key deliverables:**
@@ -179,7 +179,7 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 
 | Unit | Suggested Branch |
 |------|-----------------|
-| 01 — Python platform | `feature/01-python-platform-mcp2-livekit` |
+| 01 — Python platform | `feat/deps-and-models-01-python-platform-mcp2-livekit` |
 | 02 — JS majors | `feature/02-js-majors-and-pnpm-overrides` |
 | 03 — Managed knowledge base | `feature/03-managed-knowledge-base` |
 | 04 — Model IDs | `feature/04-chat-and-eval-model-ids` |
