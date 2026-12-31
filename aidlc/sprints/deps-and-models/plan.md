@@ -88,7 +88,7 @@ prices, Haiku 5.5 simulator and two judges.
 
 - picker offers Nova Micro, Nova 2 Lite (default), Haiku 5.5, GPT-6 Luna, GPT-6.1 Terra, Ergo 1.0, Grok 4.7,
   Sonnet 5.6 and Gemma if a route answers
-- no retired model ID left outside `.kiro/specs`
+- no retired model ID left in the app's code, tests, config or docs (`.kiro/specs` and `aidlc/` history excluded)
 - eval scores per judge (Sonnet 5.6, GPT-6.1 Terra) and averaged
 
 **Dependencies:** Unit 1, Unit 2
@@ -250,6 +250,7 @@ Applies to every unit before it can be merged to main:
 - [ ] Pre-merge parts of the demo checkpoint verified
 - [ ] Reviewed and merged by a person
 
-After merge, for units whose checkpoint or NFRs name a Demo deploy check (Units 1 and 5): run that check on the
-first Demo deploy and record the result in the unit's PR. A failure is fixed in a follow-up PR.
+After merge, for units whose checkpoint or NFRs name a Demo deploy check (Units 1 and 5, and Unit 3 when its PR
+says the post-merge Demo deploy is the upgrade proof): run that check on the first Demo deploy and record the result
+in the unit's PR. A failure is fixed in a follow-up PR.
 - [ ] Outcome recorded in the unit's PR — before merging this unit, run unit-completion
