@@ -305,7 +305,6 @@ class ConversationOutcome(BaseModel):
     language_compliance: DimensionScore
     process_quality: DimensionScore
     information_accuracy: DimensionScore
-    overall_score: float = Field(ge=0, le=1)
     summary: str
 
 
@@ -433,7 +432,7 @@ IMPORTANT CONTEXT:
 CONVERSATION TRANSCRIPT:
 {transcript}
 
-Evaluate the following dimensions and provide an overall score:
+Evaluate the following dimensions:
 
 1. RESERVATION OUTCOME (most important, 40% weight):
    - Was a reservation successfully created with a confirmation number?
@@ -468,7 +467,6 @@ Provide your assessment as JSON with this exact structure:
   "language_compliance": {{"score": <float>, "notes": "<brief explanation>"}},
   "process_quality": {{"score": <float>, "notes": "<brief explanation>"}},
   "information_accuracy": {{"score": <float>, "notes": "<brief explanation>"}},
-  "overall_score": <float between 0.0 and 1.0>,
   "summary": "<2-3 sentence summary>"
 }}
 
@@ -487,7 +485,6 @@ Return ONLY the JSON object, no other text."""
         if not json_match:
             raise ValueError(f"Could not parse judge response: {result_text[:500]}")
         outcome = ConversationOutcome.model_validate_json(json_match.group())
-        score = outcome.overall_score
 
         # Override language_compliance with programmatic check if it detected a mismatch
         if not programmatic_lang_pass:
@@ -498,12 +495,13 @@ Return ONLY the JSON object, no other text."""
                     f"expected '{expected_language}'. Original LLM score was {outcome.language_compliance.score}."
                 ),
             )
-            # Recalculate overall score with the overridden language dimension
-            score = (
-                outcome.reservation_outcome.score * 0.4
-                + outcome.process_quality.score * 0.2
-                + outcome.information_accuracy.score * 0.2
-            )
+
+        score = (
+            outcome.reservation_outcome.score * 0.4
+            + outcome.language_compliance.score * 0.2
+            + outcome.process_quality.score * 0.2
+            + outcome.information_accuracy.score * 0.2
+        )
 
         # Include dimension breakdowns in reason
         dimensions = "\n".join(
@@ -1016,21 +1014,6 @@ def make_multi_turn_task(model_id: str):
             agent_text_plain = re.sub(r"<[^>]+>", " ", agent_message)
             if conf_pattern.search(agent_text_plain):
                 logger.info(f"  [{case.name}] Confirmation number detected in agent response — stopping early")
-                # Use the expected language for the thank-you message so the
-                # conversation log stays consistent with the customer profile.
-                expected_lang = (case.metadata or {}).get("language", "en")
-                stop_msg = (
-                    "¡Gracias! Eso es todo lo que necesitaba."
-                    if expected_lang == "es"
-                    else "Thank you! That's all I needed."
-                )
-                conversation_log.append(
-                    {
-                        "role": "user",
-                        "message": stop_msg,
-                        "reasoning": "Programmatic stop: confirmation number detected in agent response.",
-                    }
-                )
                 break
 
             user_result = user_sim.act(agent_message, structured_output_model=CustomerReply)
@@ -1135,8 +1118,8 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
                 for turn in case_data["turn_metrics"]:
                     total_time += turn["elapsed_seconds"]
                     total_tokens += turn["token_usage"]["total_tokens"]
-                    total_cost += turn["cost_usd"]
                     turn_count += 1
+                total_cost += case_data["total_cost_usd"]
                 total_turns += case_data.get("turns", 0)
 
         if turn_count > 0:

@@ -82,7 +82,7 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
                         "output_tokens": case_output,
                         "total_tokens": case_input + case_output,
                         "avg_tokens_per_turn": round((case_input + case_output) / case_turns, 1),
-                        "cost_usd": round(sum(t["cost_usd"] for t in turn_metrics), 6),
+                        "cost_usd": case_data["total_cost_usd"],
                         "turn_details": turn_metrics,
                     }
                 )

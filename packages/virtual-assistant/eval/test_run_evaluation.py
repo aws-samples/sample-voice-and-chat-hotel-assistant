@@ -103,7 +103,10 @@ def test_each_run_of_a_case_has_its_own_session(monkeypatch):
         result = ev.make_multi_turn_task(model_id)(multi_turn[0])
 
     assert len(set(sessions)) == 3
-    assert result["interactions"][0] == {"role": "user", "message": multi_turn[0].input}
+    assert result["interactions"] == [
+        {"role": "user", "message": multi_turn[0].input},
+        {"role": "agent", "message": "Your confirmation number is CONF-1"},
+    ]
     assert ev._conversation_logs.pop(f"{MODELS[1]}::{multi_turn[0].name}")["turns"] == 1
 
 
@@ -133,7 +136,7 @@ def outcome(monkeypatch, **changes):
     """The conversation outcome evaluator's result for a judge reply with these fields changed or, if None, left out."""
     dimensions = ("reservation_outcome", "language_compliance", "process_quality", "information_accuracy")
     reply = {name: {"score": 1.0, "notes": "ok"} for name in dimensions}
-    reply |= {"overall_score": 0.9, "summary": "Booked."} | changes
+    reply |= {"summary": "Booked."} | changes
     text = json.dumps({key: value for key, value in reply.items() if value is not None})
     monkeypatch.setattr(ev, "Agent", lambda **kwargs: lambda prompt: text)
     case = EvaluationData(input="q", actual_interactions=[{"role": "agent", "message": "CONF-1"}], metadata={})
@@ -142,12 +145,18 @@ def outcome(monkeypatch, **changes):
 
 def test_a_complete_judge_reply_is_scored(monkeypatch):
     result = outcome(monkeypatch)
-    assert (result.score, result.test_pass) == (0.9, True)
-    assert outcome(monkeypatch, overall_score=0.2).test_pass is False
-    assert "process_quality: 1.0 — ok" in result.reason
+    assert (result.score, result.test_pass) == (pytest.approx(1.0), True)
+
+    result = outcome(monkeypatch, reservation_outcome={"score": 0.0}, process_quality={"score": 0.0})
+    assert (result.score, result.test_pass) == (pytest.approx(0.4), False)
 
 
-@pytest.mark.parametrize("changes", [{"overall_score": None}, {"process_quality": None}, {"overall_score": 7}])
+def test_a_reply_in_the_wrong_language_scores_zero_for_language(monkeypatch):
+    monkeypatch.setattr(ev, "detect_language_heuristic", lambda text: "other")
+    assert outcome(monkeypatch).score == pytest.approx(0.8)
+
+
+@pytest.mark.parametrize("changes", [{"summary": None}, {"process_quality": None}, {"process_quality": {"score": 7}}])
 def test_an_invalid_judge_reply_raises(monkeypatch, changes):
     with pytest.raises(ValueError):
         outcome(monkeypatch, **changes)
@@ -181,6 +190,17 @@ def test_analysis_reports_errors_of_a_run_without_conversations(monkeypatch, tmp
     analyze_metrics.main()
 
     assert f"ERROR {MODELS[0]}: boom" in capsys.readouterr().out
+
+
+def test_both_reports_use_the_recorded_total_of_a_multi_turn_case(tmp_path):
+    turn = {"elapsed_seconds": 1.0, "token_usage": {"input_tokens": 1000, "output_tokens": 10, "total_tokens": 1010}}
+    turns = [{**turn, "cost_usd": 0.000036}] * 2
+    case = {"turns": 2, "elapsed_seconds": 2.0, "turn_metrics": turns, "total_cost_usd": 0.000073}
+    (tmp_path / "m_conversations.json").write_text(json.dumps({"c1": case}))
+    (tmp_path / "m.json").write_text(json.dumps({"model_id": MODELS[0]}))
+
+    assert ev.calculate_aggregate_metrics(tmp_path)[MODELS[0]]["total_cost_usd"] == 0.000073
+    assert analyze_metrics.analyze_results(tmp_path)[MODELS[0]]["total_cost_usd"] == 0.000073
 
 
 def test_parse_models():
