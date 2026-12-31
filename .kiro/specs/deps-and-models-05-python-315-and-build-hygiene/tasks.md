@@ -89,7 +89,7 @@ the PR.
 These are not tasks, because they happen after the last commit a box could be ticked in.
 
 - **Pre-push checks, before every push (the first one and each review fix):** commit, then confirm
-  `git status --porcelain` prints nothing and `git diff --name-only origin/main...HEAD` lists nothing under
+  `git status --porcelain` prints nothing and `git diff --name-only --no-renames origin/main...HEAD` lists nothing under
   `.github/` or `aidlc/sprints/` (if it does, fix it with a new commit), and run the gitleaks branch scan from
   CONTRIBUTING.md. Then push the branch. _Requirements: 6.1_
 - Open the PR to `main`, not as a draft, with `Fixes #` and the issue number. The body gives the versions before
