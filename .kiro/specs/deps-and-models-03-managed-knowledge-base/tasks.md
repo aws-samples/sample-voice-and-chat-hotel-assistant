@@ -75,7 +75,7 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
   a summary of added, removed and modified logical IDs. Confirm `DocumentBucket` and `DocumentsDeployment` are
   unchanged and the old KB, data source, vector index, vector bucket and `Custom::AWS` ingestion are removed. If
   they are not, fix the construct IDs before going on. _Requirements: 1.4, 4.1, 4.2_
-- [ ] 12. Run the full checks from CONTRIBUTING.md (`pnpm exec nx run-many -t lint`, `-t test`,
+- [x] 12. Run the full checks from CONTRIBUTING.md (`pnpm exec nx run-many -t lint`, `-t test`,
   `pnpm exec nx run infra:synth`) and the gitleaks branch scan, then push the branch and open the PR to `main`, not
   as a draft. The PR body links this spec, includes the template diff summary, and says: branch envs are fresh
   deploys; the Demo deploy after merge upgrades the existing demo stacks and is the upgrade proof; the knowledge
