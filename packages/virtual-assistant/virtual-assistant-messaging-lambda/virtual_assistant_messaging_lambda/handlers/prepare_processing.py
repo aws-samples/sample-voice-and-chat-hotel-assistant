@@ -41,7 +41,8 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
     when no messages remain after DeleteProcessedMessages loops back.
 
     Args:
-        event: Contains user_id, session_id (optional - will read from buffer if not provided)
+        event: Contains user_id, conversation_id (the buffer row key) and session_id
+            (optional - will read from buffer if not provided)
         context: Lambda context
 
     Returns:
@@ -51,6 +52,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         }
     """
     user_id = event["user_id"]
+    conversation_id = event["conversation_id"]
     session_id = event.get("session_id")  # May be None in retry flow
 
     logger.info(
@@ -66,7 +68,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         # between GetMessages and PrepareProcessing states
         response = dynamodb.get_item(
             TableName=MESSAGE_BUFFER_TABLE,
-            Key={"user_id": {"S": user_id}},
+            Key={"user_id": {"S": user_id}, "conversation_id": {"S": conversation_id}},
         )
 
         if "Item" not in response:
@@ -130,7 +132,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         # ClearWaitingState state when no messages remain after DeleteProcessedMessages
         dynamodb.update_item(
             TableName=MESSAGE_BUFFER_TABLE,
-            Key={"user_id": {"S": user_id}},
+            Key={"user_id": {"S": user_id}, "conversation_id": {"S": conversation_id}},
             UpdateExpression="SET messages = :msgs",
             ExpressionAttributeValues={
                 ":msgs": {"L": all_messages},

@@ -69,12 +69,16 @@ class MessageBufferingConstruct(Construct):
         ### DYNAMODB TABLE ####
         #######################
 
-        # Create DynamoDB message buffer table
+        # Create DynamoDB message buffer table, one row per user and conversation, so a message is
+        # always processed in (and answered to) its own conversation. The key schema and so the name
+        # changed from the user_id-only "{stack_name}-message-buffer": CloudFormation can only replace
+        # a named table under a new name.
         self.message_buffer_table = dynamodb.Table(
             self,
             "MessageBufferTable",
-            table_name=f"{stack_name}-message-buffer",
+            table_name=f"{stack_name}-conversation-buffer",
             partition_key=dynamodb.Attribute(name="user_id", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="conversation_id", type=dynamodb.AttributeType.STRING),
             billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
             time_to_live_attribute="ttl",
             point_in_time_recovery=True,
@@ -381,7 +385,8 @@ class MessageBufferingConstruct(Construct):
         Build the Step Functions state machine definition using CDK constructs with JSONata.
 
         This method creates the complete state machine workflow for message buffering:
-        1. SetWaitingState - Mark user as having active workflow, set $user_id execution variable
+        1. SetWaitingState - Mark the user's conversation as having an active workflow, set $user_id and
+           $conversation_id execution variables (the buffer row key)
         2. WaitForMessages - Wait 2 seconds for more messages
         3. GetMessages - Retrieve buffer from DynamoDB, set $session_id execution variable
         4. CheckMessageAge - Use JSONata to check age of non-processing messages
@@ -395,24 +400,34 @@ class MessageBufferingConstruct(Construct):
         12. CheckRetryLimit - Check if retry limit reached
         13. HandleFailure - Handle errors and mark messages as failed
 
-        Uses execution-scoped variables ($user_id, $session_id) to avoid passing static data
+        Uses execution-scoped variables ($user_id, $conversation_id, $session_id) to avoid passing static data
         through every state. Only retry_count is passed through outputs since it changes.
 
         Returns:
             The chainable state machine definition starting with SetWaitingState
         """
+        # Buffer row key for this execution: one workflow per user and conversation
+        buffer_key = {
+            "user_id": tasks.DynamoAttributeValue.from_string("{% $user_id %}"),
+            "conversation_id": tasks.DynamoAttributeValue.from_string("{% $conversation_id %}"),
+        }
+
         # 1. SetWaitingState - Update DynamoDB to set waiting_state = true
         # Use DynamoUpdateItem.jsonata() to avoid result_path which is not supported in JSONata mode
         set_waiting_state = tasks.DynamoUpdateItem.jsonata(
             self,
             "SetWaitingState",
             table=self.message_buffer_table,
-            key={"user_id": tasks.DynamoAttributeValue.from_string("{% $states.input.user_id %}")},
+            key={
+                "user_id": tasks.DynamoAttributeValue.from_string("{% $states.input.user_id %}"),
+                "conversation_id": tasks.DynamoAttributeValue.from_string("{% $states.input.conversation_id %}"),
+            },
             update_expression="SET waiting_state = :true",
             expression_attribute_values={":true": tasks.DynamoAttributeValue.from_boolean(True)},
             # Set execution-scoped variable for user_id
             assign={
                 "user_id": "{% $states.input.user_id %}",
+                "conversation_id": "{% $states.input.conversation_id %}",
             },
         )
 
@@ -430,7 +445,7 @@ class MessageBufferingConstruct(Construct):
             self,
             "GetMessages",
             table=self.message_buffer_table,
-            key={"user_id": tasks.DynamoAttributeValue.from_string("{% $user_id %}")},  # Use execution variable
+            key=buffer_key,
             # Set session_id as execution variable only if Item exists, store buffer data
             assign={
                 "session_id": (
@@ -489,6 +504,7 @@ class MessageBufferingConstruct(Construct):
             payload=sfn.TaskInput.from_object(
                 {
                     "user_id": "{% $user_id %}",
+                    "conversation_id": "{% $conversation_id %}",
                     "session_id": "{% $session_id %}",
                 }
             ),
@@ -509,6 +525,7 @@ class MessageBufferingConstruct(Construct):
             payload=sfn.TaskInput.from_object(
                 {
                     "user_id": "{% $user_id %}",
+                    "conversation_id": "{% $conversation_id %}",
                     "session_id": "{% $session_id %}",
                     "marked_messages": "{% $states.input.marked_messages %}",
                     "task_token": "{% $states.context.Task.Token %}",
@@ -526,7 +543,9 @@ class MessageBufferingConstruct(Construct):
             "DeleteProcessedMessages",
             lambda_function=self.delete_processed_lambda,
             comment="Delete messages where processing=true after successful invocation",
-            payload=sfn.TaskInput.from_object({"user_id": "{% $user_id %}"}),
+            payload=sfn.TaskInput.from_object(
+                {"user_id": "{% $user_id %}", "conversation_id": "{% $conversation_id %}"}
+            ),
             payload_response_only=True,
         )
 
@@ -535,9 +554,17 @@ class MessageBufferingConstruct(Construct):
             self,
             "ClearWaitingState",
             table=self.message_buffer_table,
-            key={"user_id": tasks.DynamoAttributeValue.from_string("{% $user_id %}")},
-            update_expression="SET waiting_state = :false",
-            expression_attribute_values={":false": tasks.DynamoAttributeValue.from_boolean(False)},
+            key=buffer_key,
+            # DeleteProcessedMessages usually deleted the row already, so this update recreates it.
+            # Give such a row a TTL: with one row per conversation it would otherwise never expire.
+            update_expression="SET waiting_state = :false, #ttl = if_not_exists(#ttl, :ttl)",
+            expression_attribute_names={"#ttl": "ttl"},
+            expression_attribute_values={
+                ":false": tasks.DynamoAttributeValue.from_boolean(False),
+                ":ttl": tasks.DynamoAttributeValue.number_from_string(
+                    "{% $string($floor($toMillis($now()) / 1000) + 600) %}"
+                ),
+            },
             comment="Clear waiting state when no messages remain",
         )
 
@@ -550,6 +577,7 @@ class MessageBufferingConstruct(Construct):
             payload=sfn.TaskInput.from_object(
                 {
                     "user_id": "{% $user_id %}",
+                    "conversation_id": "{% $conversation_id %}",
                     "retry_count": "{% $states.input.retry_count %}",
                 }
             ),
@@ -590,6 +618,7 @@ class MessageBufferingConstruct(Construct):
             payload=sfn.TaskInput.from_object(
                 {
                     "user_id": "{% $user_id %}",
+                    "conversation_id": "{% $conversation_id %}",
                     "error": "{% $states.input.error_info %}",
                 }
             ),

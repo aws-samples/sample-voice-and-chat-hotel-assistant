@@ -139,6 +139,7 @@ def test_property_1_message_buffer_write(message_event):
         # Check first call (message write)
         first_call = update_calls[0]
         assert first_call["Key"]["user_id"] == message_event.sender_id
+        assert first_call["Key"]["conversation_id"] == message_event.conversation_id
 
         # Verify the message data includes processing flag
         msg_list = first_call["ExpressionAttributeValues"][":msg"]
@@ -209,6 +210,7 @@ def test_property_2_waiting_state_check(message_event):
         # Check second call (waiting state check)
         second_call = update_calls[1]
         assert second_call["Key"]["user_id"] == message_event.sender_id
+        assert second_call["Key"]["conversation_id"] == message_event.conversation_id
 
         # Verify conditional expression checks waiting_state
         assert "ConditionExpression" in second_call
@@ -261,6 +263,7 @@ def test_property_3_conditional_workflow_start(message_event):
         call_args = mock_sfn_client.start_execution.call_args
         workflow_input = json.loads(call_args[1]["input"])
         assert workflow_input["user_id"] == message_event.sender_id
+        assert workflow_input["conversation_id"] == message_event.conversation_id
 
 
 # Property 4: No Duplicate Workflows
