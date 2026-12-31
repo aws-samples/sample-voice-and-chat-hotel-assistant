@@ -10,23 +10,23 @@ constraints = [
 
 [[package]]
 name = "attrs"
-version = "26.1.0"
+version = "26.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32", size = 952055, upload-time = "2026-03-19T14:22:25.026Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/87/815d4a9039fe91f01dfdc85910dd6abf5ff54b2c31b81b90f7f68c8a0566/attrs-26.2.0.tar.gz", hash = "sha256:6e19876ece1d8bd5020d0b66478b4142e1e24ba33a98e56124f3fec104b5fcb2", size = 1028795, upload-time = "2026-12-31T16:03:05.922Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
+    { url = "https://files.pythonhosted.org/packages/92/bc/6d77147126e7a81d55e070bd81afc89fdfaf515864afa20c1c63c4b9188b/attrs-26.2.0-py3-none-any.whl", hash = "sha256:8ce5fc34601b12750c76ec11f80e940ae90a292b2f881d7f20a2a5a7a6a5f410", size = 70706, upload-time = "2026-12-31T16:03:04.67Z" },
 ]
 
 [[package]]
 name = "autopep8"
-version = "2.3.2"
+version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pycodestyle" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/50/d8/30873d2b7b57dee9263e53d142da044c4600a46f2d28374b3e38b023df16/autopep8-2.3.2.tar.gz", hash = "sha256:89440a4f969197b69a995e4ce0661b031f455a9f776d2c5ba3dbd83466931758", size = 92210, upload-time = "2025-01-14T14:46:18.454Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0f/14/c3db2b8de253ec5e212cc466e9fce956bc03cad897912379bdf211970557/autopep8-2.4.0.tar.gz", hash = "sha256:d0ee920c349939c0e8b4df38ac78dd61443d918cf6156d4da0815f9e0e702210", size = 102679, upload-time = "2026-12-26T14:34:05.809Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9e/43/53afb8ba17218f19b77c7834128566c5bbb100a0ad9ba2e8e89d089d7079/autopep8-2.3.2-py2.py3-none-any.whl", hash = "sha256:ce8ad498672c845a0c3de2629c15b635ec2b05ef8177a6e7c91c74f3e9b51128", size = 45807, upload-time = "2025-01-14T14:46:15.466Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/79/7b343620c5f45e08b04bb977bd23e52fb539f97955674f2029dbcbcff925/autopep8-2.4.0-py2.py3-none-any.whl", hash = "sha256:20c0468256613ef38cee0e6555bc562380bff1251eb215d02d63c82ed7516daa", size = 47904, upload-time = "2026-12-26T14:34:04.726Z" },
 ]
 
 [[package]]
@@ -57,7 +57,7 @@ wheels = [
 
 [[package]]
 name = "aws-cdk-aws-bedrock-agentcore-alpha"
-version = "2.279.0a0"
+version = "2.280.1a0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aws-cdk-aws-bedrock-alpha" },
@@ -66,14 +66,14 @@ dependencies = [
     { name = "jsii" },
     { name = "publication" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3a/2f/74f3bceed37c360508676e90ac6a353ed9478b342afff348e3e7e8d0f9fe/aws_cdk_aws_bedrock_agentcore_alpha-2.279.0a0.tar.gz", hash = "sha256:e635d6b2910550a573304c678c69329343c758b55bbcc7a71150b2b220bf821b", size = 1126796, upload-time = "2026-12-11T16:33:21.881Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b6/5e/9e7b7103c5b9381d68975e452d2931c75c27a0eb36ecd53e589542222b35/aws_cdk_aws_bedrock_agentcore_alpha-2.280.1a0.tar.gz", hash = "sha256:ab885f79480860d51f86e5e3f452ba4b31806d11d2a5a9eb7cfe0cb4f1165a2c", size = 1130424, upload-time = "2026-12-30T14:04:57.831Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/6b/f0292585fccde8780ce4baa8a1e1e2f3c7b54ac2cbcc2b51360d168a2ce7/aws_cdk_aws_bedrock_agentcore_alpha-2.279.0a0-py3-none-any.whl", hash = "sha256:3b121cf9615a33bef893c34cc2d9cc356daa52a9d001cbf147790f50b53da2cf", size = 1128257, upload-time = "2026-12-11T16:32:29.938Z" },
+    { url = "https://files.pythonhosted.org/packages/be/43/e28643de7e6495c1e850d479bb72e02b3c9b3221cfd033ae84c2b2649990/aws_cdk_aws_bedrock_agentcore_alpha-2.280.1a0-py3-none-any.whl", hash = "sha256:014afa23bd6981c78343eaed41f2db255316c13d8659df9b95a8a258c26eea02", size = 1131610, upload-time = "2026-12-30T14:04:05.791Z" },
 ]
 
 [[package]]
 name = "aws-cdk-aws-bedrock-alpha"
-version = "2.279.0a0"
+version = "2.280.1a0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aws-cdk-lib" },
@@ -81,14 +81,14 @@ dependencies = [
     { name = "jsii" },
     { name = "publication" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/33/aa/1f062aca1b53944a12dd61402574314f378d6f799b0358eda3e227164e06/aws_cdk_aws_bedrock_alpha-2.279.0a0.tar.gz", hash = "sha256:cddeb14479ed4450cb6dde5f9be4ab580eb0d3addd2cefa819976eebd057031b", size = 762142, upload-time = "2026-12-11T16:33:22.891Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e6/e8/e6fb9609320e7aaa4f0e7cd6b3e2980b0cde4a0d8fb7cd465dcdb205bb97/aws_cdk_aws_bedrock_alpha-2.280.1a0.tar.gz", hash = "sha256:b7df5fa22a00124f67f0cea9312bb756b60153b3fa1c134d86d5ace2f3cb25fb", size = 761596, upload-time = "2026-12-30T14:04:58.881Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/00/4a/7421f647d55581ab66c172c4853a47e85def5addac2ff06320abf7161971/aws_cdk_aws_bedrock_alpha-2.279.0a0-py3-none-any.whl", hash = "sha256:a23643d57c1bdb41b00a8be2db553c1061d043275b7e4dc0026645e2f99069ac", size = 723983, upload-time = "2026-12-11T16:32:31.396Z" },
+    { url = "https://files.pythonhosted.org/packages/28/7d/1cdf9ea23489f1c2d07ff6e7c4c776eaae54f4c1538422cb8577d99f6347/aws_cdk_aws_bedrock_alpha-2.280.1a0-py3-none-any.whl", hash = "sha256:6e5aafea8477443523f91e7c504489f3b73b94c162c0fbdb398b408a1a65cdb9", size = 723740, upload-time = "2026-12-30T14:04:06.99Z" },
 ]
 
 [[package]]
 name = "aws-cdk-aws-lambda-python-alpha"
-version = "2.279.0a0"
+version = "2.280.1a0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aws-cdk-lib" },
@@ -96,27 +96,27 @@ dependencies = [
     { name = "jsii" },
     { name = "publication" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/74/f2/3283082bd905ea07692007f3e13e013eb259cc400579c7227117ee38c493/aws_cdk_aws_lambda_python_alpha-2.279.0a0.tar.gz", hash = "sha256:229c932a999aa0f22c5f711891cf7f907fa66253177c40ff387023e409d3af66", size = 103369, upload-time = "2026-12-11T16:33:34.181Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/30/c3871f66dbac66a511eba92424939ce54dcfc498d50df5be6910aa00f3ca/aws_cdk_aws_lambda_python_alpha-2.280.1a0.tar.gz", hash = "sha256:b65d73b0348bfd26408a48cddd538dd54cb13854952a6024ef48d90a670f27a1", size = 103096, upload-time = "2026-12-30T14:05:09.906Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d0/13/37424ca80b8137ad552e852344102873b7fca2572dd480fd123dd0c676d8/aws_cdk_aws_lambda_python_alpha-2.279.0a0-py3-none-any.whl", hash = "sha256:7e9018e3c657e1493defe397f4d18b38d184bf95cf23e47769acec5c6967efb4", size = 102349, upload-time = "2026-12-11T16:32:48.867Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/f3/59e175e6712aaff9ea4f3f4cb8d334473282bfb41df45c27aea2c864a05f/aws_cdk_aws_lambda_python_alpha-2.280.1a0-py3-none-any.whl", hash = "sha256:96dacb454d9ff7b5a887160e028ea2a57dc14daf7eeeaa0841cd13c6ef75346f", size = 102079, upload-time = "2026-12-30T14:04:23.867Z" },
 ]
 
 [[package]]
 name = "aws-cdk-cloud-assembly-schema"
-version = "55.7.0"
+version = "56.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jsii" },
     { name = "publication" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a7/7e/5528ee2a39a649fda00f6a8465dce0456375606bd7948c0f26aee9a3a12d/aws_cdk_cloud_assembly_schema-55.7.0.tar.gz", hash = "sha256:8d7a0da5611dc223fab440ae9887e6344d9812eb35e1b7a60ae71d35ac68296f", size = 289057, upload-time = "2026-11-18T21:58:33.376Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/f8/8cac67dce8dfe41ec346604f76208c084a01ab20a8c5b65be905b73acff1/aws_cdk_cloud_assembly_schema-56.4.0.tar.gz", hash = "sha256:e079d6d68656b5cb3727c5280291008a118f8d2745a1281c72c6ab0357ae2414", size = 292065, upload-time = "2026-12-29T17:10:35.283Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/4b/f22cf83c52c701a4c4b5c210b86e2778ea2f53673594441d0961dddd1dfb/aws_cdk_cloud_assembly_schema-55.7.0-py3-none-any.whl", hash = "sha256:f068b382f7d5ce1b0258a03874e79e4f5a38482955cdf0773be110dbdb73bd9c", size = 287091, upload-time = "2026-11-18T21:58:31.423Z" },
+    { url = "https://files.pythonhosted.org/packages/fa/29/5cccd77c078cd0b835f21bdad1cf03460b5410f62b12bb61bdb469ae6360/aws_cdk_cloud_assembly_schema-56.4.0-py3-none-any.whl", hash = "sha256:f23251e3da1d86e8d8c02144b99558ec5ec3491f9b16b14a16781532289bd0cc", size = 289979, upload-time = "2026-12-29T17:10:33.325Z" },
 ]
 
 [[package]]
 name = "aws-cdk-lib"
-version = "2.279.0"
+version = "2.280.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aws-cdk-asset-awscli-v1" },
@@ -126,9 +126,9 @@ dependencies = [
     { name = "jsii" },
     { name = "publication" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/35/14/6d4b711642d67d48e4be627f7e4aa8cabcd816e401e688057bf4b11e248b/aws_cdk_lib-2.279.0.tar.gz", hash = "sha256:3fecd31d16f44a2f9b005f1dd412a0633c59db602ed5a2789f283930d349e834", size = 61823582, upload-time = "2026-12-11T16:33:52.768Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/8e/756e7f3ad59b39b770e7efc59ca76ba69647e67ea3450206c3f41e762329/aws_cdk_lib-2.280.1.tar.gz", hash = "sha256:711767fd9afb4932925bc05917e055fddab060f9098733a3fac5e914d365b283", size = 62970893, upload-time = "2026-12-30T14:05:27.833Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/f1/b979ca240cab275d0d369db8de7d08657b2c6959b937ddf61427b843eb82/aws_cdk_lib-2.279.0-py3-none-any.whl", hash = "sha256:78c88491a9b71f35677686e2c8d2cea53e1129a0d494ba5e7669d3831de7ae3b", size = 62579212, upload-time = "2026-12-11T16:33:12.975Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/47/540b3c0049c681deca497a4f34cfa69f04863af26934c2920bcfde6b5f6f/aws_cdk_lib-2.280.1-py3-none-any.whl", hash = "sha256:79e6d06eeff3a6d5447b6a3be4f692b9be78fff5ca5a0098beefd0cf9a13ab33", size = 63724982, upload-time = "2026-12-30T14:04:48.057Z" },
 ]
 
 [[package]]
@@ -178,29 +178,29 @@ dev = [
 
 [[package]]
 name = "boto3"
-version = "1.45.7"
+version = "1.45.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore" },
     { name = "jmespath" },
     { name = "s3transfer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/47/33/f4db50e78eb65a02d97b5188d8931b5eb48cb4ce9db37f78810a8e34fb70/boto3-1.45.7.tar.gz", hash = "sha256:dca529420c690925ab33b4ff2e1e73902800ffd2dc97a2306f9c00685d14b2cd", size = 113986, upload-time = "2026-12-22T20:25:37.606Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c0/66/23a0cd54910882b8e9afc89a6bc386588ad75326934e8d8ecc0e07044fed/boto3-1.45.11.tar.gz", hash = "sha256:c840554b55b763a8126c8565af7c81a3b7fa4a45cc109fe72f45db8f840a34cd", size = 113983, upload-time = "2026-12-30T20:37:46.249Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4d/cf/71348e66741182d212bf98565e16b1dfdbeb131d37b827a5080ef5dbf087/boto3-1.45.7-py3-none-any.whl", hash = "sha256:b9d0a13ee218f57a56d29d179af3d1f32b44ee60780cab62594648bb99a881eb", size = 140983, upload-time = "2026-12-22T20:25:36.412Z" },
+    { url = "https://files.pythonhosted.org/packages/82/e9/ded9d29041ee3c66440f3adb57893b988d510d2d03517cba95960d231dd8/boto3-1.45.11-py3-none-any.whl", hash = "sha256:288727074da59b1950d4ad9c849511e3240a4d8fc8ab52e15fc01cd417ad0268", size = 140999, upload-time = "2026-12-30T20:37:43.657Z" },
 ]
 
 [[package]]
 name = "boto3-stubs-lite"
-version = "1.45.7"
+version = "1.45.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "botocore-stubs" },
     { name = "types-s3transfer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a5/2e/9535c395d2fa41c92a2b2d68c2d54de3bd5f8560591cdf9147cdbcfc04af/boto3_stubs_lite-1.45.7.tar.gz", hash = "sha256:26ee8dc9108e811233b14262a08099342006a43ccaa84f3a8e694b7e305ddefe", size = 78710, upload-time = "2026-12-22T23:10:51.037Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/6f/67f55523d112751b6dcfd3ad3821d5463a6fc1272a31f1ff30318496c720/boto3_stubs_lite-1.45.11.tar.gz", hash = "sha256:4dd07b4ce3ce5e488562de043ce0c58b0a9865d309ef8d189f3981fb80bb8c1c", size = 78556, upload-time = "2026-12-30T21:44:46.222Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6d/62/b5135fc576ce810a03c2e01fa696711817b91ded541fe35529010e5f96a4/boto3_stubs_lite-1.45.7-py3-none-any.whl", hash = "sha256:28d2df1fdf7e8f0a776835aeb9965b8aaa9e1d9a2c4817a31c86042b56a316d3", size = 44568, upload-time = "2026-12-22T23:10:44.186Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/4e/afdbd1e57d94efda81753ffaa42719f78e7f22e58de98b30d236e0bcd9fb/boto3_stubs_lite-1.45.11-py3-none-any.whl", hash = "sha256:508f65c33a2cf2a0becb7bfcc3d4b51dcbbcff59adb0315b3d4c7697dddfd87a", size = 44528, upload-time = "2026-12-30T21:44:39.846Z" },
 ]
 
 [package.optional-dependencies]
@@ -219,16 +219,16 @@ s3 = [
 
 [[package]]
 name = "botocore"
-version = "1.45.7"
+version = "1.45.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jmespath" },
     { name = "python-dateutil" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/6e/2829f26cecc60d84ccf83b3d2709187792734eeebe1e47ed02794adef93f/botocore-1.45.7.tar.gz", hash = "sha256:792a8b1e0bb8b8468be4f75520410ab484f39d17a735eff4ea3a1c84388da3e6", size = 18048847, upload-time = "2026-12-22T20:25:33.448Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/57/da/817ef9a41c0df2023f64e38537eda55a8f4f620e5ddd8587e55ff0f4681b/botocore-1.45.11.tar.gz", hash = "sha256:1e685641174232f8602a3fef9154b9de1fed3c1068c0cae403449f836f46a2ea", size = 18038083, upload-time = "2026-12-30T20:37:39.371Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/0f/368162ef0a7d09b22901f0b3b2a4038bbf3cc1db3080c5319915be72bf38/botocore-1.45.7-py3-none-any.whl", hash = "sha256:dd1e5b2b43fa5025d6e6ad326cec4abe18b5513e34716a41ae540597afaf6d75", size = 17738660, upload-time = "2026-12-22T20:25:30.712Z" },
+    { url = "https://files.pythonhosted.org/packages/83/8b/67ad866223fb88a1f6d30a6f5316a42eeb257366ac2d015c23c2a0cfaa78/botocore-1.45.11-py3-none-any.whl", hash = "sha256:43607ae241b05d5e1b71898ab635a921b42a09bdd91f0406389d4395ed552475", size = 17721564, upload-time = "2026-12-30T20:37:36.757Z" },
 ]
 
 [[package]]
@@ -466,11 +466,11 @@ wheels = [
 
 [[package]]
 name = "python-dotenv"
-version = "1.2.4"
+version = "1.2.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/74/26/2fbeedb218a787a5eea551c7532cac4e009f83d689dd2faa0d0353473f86/python_dotenv-1.2.4.tar.gz", hash = "sha256:f0d53e69935a851c0dcc78f3ab7aaccd8cabef0b92382b576b824212902873c0", size = 60824, upload-time = "2026-10-01T05:36:10Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/6c/4ad2b1fd498588b670e69dede1e18e9e12674789105b7bf0e373abbd06f2/python_dotenv-1.2.5.tar.gz", hash = "sha256:1167a9181eac99aaee333b23145ef2c9c4f616bb079738aa7f4ccd2bbcaac245", size = 73214, upload-time = "2026-12-26T03:55:13.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/d1/38f3a3405989a89ac18390803e70c6ad7c7760da4f9b83cbeca0c44a0c72/python_dotenv-1.2.4-py3-none-any.whl", hash = "sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc", size = 23266, upload-time = "2026-10-01T05:36:08.633Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/a4/fcf237989bf55cbec89815d0520bc804748ff216537b905b8bc1efa902b6/python_dotenv-1.2.5-py3-none-any.whl", hash = "sha256:073c49d7fb901a4825ab4a42bb8c4b18e1a13b7b920344888a6f40dc1f9ae300", size = 25450, upload-time = "2026-12-26T03:55:11.797Z" },
 ]
 
 [[package]]

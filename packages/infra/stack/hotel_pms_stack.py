@@ -52,7 +52,7 @@ class HotelPMSStack(Stack):
         self.lambda_function = _lambda.Function(
             self,
             "HotelPmsApiHandler",
-            runtime=_lambda.Runtime.PYTHON_3_14,
+            runtime=_lambda.Runtime.PYTHON_3_15,
             handler="hotel_pms_simulation.handlers.api_gateway_handler.lambda_handler",
             code=_lambda.Code.from_asset("../hotel-pms-simulation/dist/lambda/hotel-pms-handler/lambda.zip"),
             timeout=Duration.minutes(15),
@@ -64,17 +64,6 @@ class HotelPMSStack(Stack):
         # Grant Lambda permissions to access DynamoDB tables
         self.dynamodb_construct.grant_read(self.lambda_function)
         self.dynamodb_construct.grant_write(self.lambda_function)
-
-        NagSuppressions.add_resource_suppressions(
-            self.lambda_function,
-            [
-                {
-                    "id": "AwsSolutions-L1",
-                    "reason": "Python 3.14, the version the hotel-pms-handler package is built for; moving the "
-                    "Lambda functions to a newer runtime is a separate change.",
-                }
-            ],
-        )
 
         # Suppress CDK-NAG warnings for Lambda function role
         NagSuppressions.add_resource_suppressions(
@@ -355,8 +344,7 @@ class HotelPMSStack(Stack):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "DeployTimeSubstitutedFile uses CDK-managed Lambda with latest runtime "
-                    "available at CDK version.",
+                    "reason": "The CDK DeployTimeSubstitutedFile construct sets this Lambda's runtime.",
                 }
             ],
         )
@@ -396,8 +384,7 @@ class HotelPMSStack(Stack):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "CDK BucketDeployment custom resource Lambda is managed by CDK framework. "
-                    "Runtime version is determined by CDK version and cannot be directly controlled.",
+                    "reason": "The CDK BucketDeployment construct sets this Lambda's runtime.",
                 }
             ],
         )
@@ -408,8 +395,7 @@ class HotelPMSStack(Stack):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "Custom resource singleton Lambda is managed by CDK framework. "
-                    "Runtime version is determined by CDK version and cannot be directly controlled.",
+                    "reason": "The CDK AwsCustomResource singleton sets this Lambda's runtime.",
                 }
             ],
         )

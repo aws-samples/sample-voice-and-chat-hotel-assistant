@@ -124,7 +124,7 @@ def test_knowledge_base_role_reads_only_its_documents(resources):
 def test_ingestion_handlers_have_one_bedrock_action_each(resources, handler, action):
     functions = _of_type(resources, "AWS::Lambda::Function").values()
     (function,) = [f for f in functions if f.get("Handler") == f"kb_ingestion.{handler}"]
-    assert function["Runtime"] == "python3.14"
+    assert function["Runtime"] == "python3.15"
     assert _statements(resources, function["Role"]["Fn::GetAtt"][0]) == [
         {"Action": action, "Effect": "Allow", "Resource": _kb_arn(resources)}
     ]

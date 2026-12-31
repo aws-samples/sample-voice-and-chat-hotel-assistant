@@ -72,8 +72,8 @@
           "rm -rf dist/lambda/hotel-pms-handler",
           "mkdir -p dist/lambda/hotel-pms-handler",
           "uv export --frozen --no-dev --no-editable --no-emit-workspace -o dist/lambda/hotel-pms-handler/requirements.txt",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/hotel-pms-handler/lambda_package -r dist/lambda/hotel-pms-handler/requirements.txt",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/hotel-pms-handler/lambda_package --no-deps .",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/hotel-pms-handler/lambda_package -r dist/lambda/hotel-pms-handler/requirements.txt",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/hotel-pms-handler/lambda_package --no-deps .",
           "cd dist/lambda/hotel-pms-handler/lambda_package && zip -r ../lambda.zip .",
           "cd dist/lambda/hotel-pms-handler && rm -rf lambda_package"
         ],
@@ -94,7 +94,7 @@
         "commands": [
           "mkdir -p hotel_pms_simulation/models/generated",
           "touch hotel_pms_simulation/models/generated/__init__.py",
-          "uv run datamodel-codegen --input openapi.source.yaml --output hotel_pms_simulation/models/generated/api_models.py --input-file-type openapi --output-model-type pydantic_v2.BaseModel --field-constraints --use-standard-collections --use-schema-description --use-field-description --use-default --use-default-kwarg --target-python-version 3.14 --formatters ruff-check ruff-format --disable-timestamp --custom-file-header \"$(sed '/^$/d' ../../LICENSE_HEADER | sed 's/^/# /')\""
+          "uv run datamodel-codegen --input openapi.source.yaml --output hotel_pms_simulation/models/generated/api_models.py --input-file-type openapi --output-model-type pydantic_v2.BaseModel --field-constraints --use-standard-collections --use-schema-description --use-field-description --use-default --use-default-kwarg --target-python-version 3.15 --formatters ruff-check ruff-format --disable-timestamp --custom-file-header \"$(sed '/^$/d' ../../LICENSE_HEADER | sed 's/^/# /')\""
         ],
         "parallel": false,
         "cwd": "packages/hotel-pms-simulation"

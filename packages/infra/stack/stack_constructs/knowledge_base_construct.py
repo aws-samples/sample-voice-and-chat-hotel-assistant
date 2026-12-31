@@ -162,7 +162,7 @@ class KnowledgeBase(Construct):
                 },
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "Provider framework Lambda runtime is chosen by CDK and cannot be directly controlled",
+                    "reason": "The CDK cr.Provider construct sets the runtime of its framework Lambdas",
                 },
                 {
                     "id": "AwsSolutions-SF1",
@@ -180,7 +180,7 @@ class KnowledgeBase(Construct):
         function = _lambda.Function(
             self,
             construct_id,
-            runtime=_lambda.Runtime.PYTHON_3_14,
+            runtime=_lambda.Runtime.PYTHON_3_15,
             handler=f"kb_ingestion.{handler}",
             code=_lambda.Code.from_asset("stack/lambdas"),
             timeout=Duration.seconds(60),
@@ -190,11 +190,6 @@ class KnowledgeBase(Construct):
             function,
             [
                 {"id": "AwsSolutions-IAM4", "reason": "Lambda uses AWS managed policy for CloudWatch logs"},
-                {
-                    "id": "AwsSolutions-L1",
-                    "reason": "Python 3.14 like the other Lambda functions in this project; moving them all to "
-                    "a newer runtime is a separate change.",
-                },
             ],
             apply_to_children=True,
         )

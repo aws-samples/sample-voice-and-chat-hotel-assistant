@@ -72,8 +72,7 @@ class OpenApiSpecS3Construct(Construct):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "DeployTimeSubstitutedFile Lambda is managed by CDK s3-deployment module. "
-                    "Runtime version is determined by CDK and cannot be directly controlled.",
+                    "reason": "The CDK DeployTimeSubstitutedFile construct sets this Lambda's runtime.",
                 }
             ],
             apply_to_children=True,

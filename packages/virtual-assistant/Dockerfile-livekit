@@ -1,20 +1,16 @@
 # Multi-stage Dockerfile for LiveKit agent in workspace context
 # Optimized for LiveKit agent deployment
 
-FROM public.ecr.aws/docker/library/python:3.14-slim AS builder
+FROM public.ecr.aws/docker/library/python:3.15-slim AS builder
 
 # Install system dependencies
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl ca-certificates libglib2.0-0 libgobject-2.0-0 && \
+    apt-get install -y --no-install-recommends ca-certificates libglib2.0-0 libgobject-2.0-0 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Download and install uv
-RUN curl -LsSf https://astral.sh/uv/install.sh -o /uv-installer.sh && \
-    sh /uv-installer.sh && rm /uv-installer.sh
-
-# Ensure uv is on PATH
-ENV PATH="/root/.local/bin/:$PATH"
+# Install uv from its pinned image
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
 
 # Enable bytecode compilation for faster startup
 ENV UV_COMPILE_BYTECODE=1
@@ -52,7 +48,7 @@ COPY virtual-assistant-livekit/virtual_assistant_livekit/ ./virtual-assistant-li
 RUN uv sync --frozen --no-dev --no-editable --package virtual-assistant-livekit
 
 # Final stage - minimal runtime image
-FROM public.ecr.aws/docker/library/python:3.14-slim
+FROM public.ecr.aws/docker/library/python:3.15-slim
 
 # Install only curl and LiveKit system dependencies for health checks
 RUN apt-get update && \

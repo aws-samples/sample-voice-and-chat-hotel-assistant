@@ -70,8 +70,8 @@
           "rm -rf dist/lambda/chatbot-messaging-handler",
           "mkdir -p dist/lambda/chatbot-messaging-handler",
           "uv export --frozen --no-dev --no-editable --no-emit-workspace -o dist/lambda/chatbot-messaging-handler/requirements.txt",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/chatbot-messaging-handler/lambda_package -r dist/lambda/chatbot-messaging-handler/requirements.txt",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/chatbot-messaging-handler/lambda_package --no-deps .",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/chatbot-messaging-handler/lambda_package -r dist/lambda/chatbot-messaging-handler/requirements.txt",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/chatbot-messaging-handler/lambda_package --no-deps .",
           "cd dist/lambda/chatbot-messaging-handler/lambda_package && zip -r ../lambda.zip ."
         ],
         "parallel": false,

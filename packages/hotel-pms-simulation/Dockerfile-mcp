@@ -1,20 +1,16 @@
 # Multi-stage Dockerfile for Hotel Assistant MCP Server
 # Optimized for MCP server deployment
 
-FROM public.ecr.aws/docker/library/python:3.14-slim AS builder
+FROM public.ecr.aws/docker/library/python:3.15-slim AS builder
 
 # Install system dependencies
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl ca-certificates && \
+    apt-get install -y --no-install-recommends ca-certificates && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Download and install uv
-RUN curl -LsSf https://astral.sh/uv/install.sh -o /uv-installer.sh && \
-    sh /uv-installer.sh && rm /uv-installer.sh
-
-# Ensure uv is on PATH
-ENV PATH="/root/.local/bin/:$PATH"
+# Install uv from its pinned image
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
 
 # Enable bytecode compilation for faster startup
 ENV UV_COMPILE_BYTECODE=1
@@ -41,7 +37,7 @@ COPY hotel_pms_simulation/ ./hotel_pms_simulation/
 RUN uv sync --frozen --no-dev --no-editable
 
 # Final stage - minimal runtime image
-FROM public.ecr.aws/docker/library/python:3.14-slim
+FROM public.ecr.aws/docker/library/python:3.15-slim
 
 # Install only curl for health checks
 RUN apt-get update && \

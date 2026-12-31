@@ -37,7 +37,7 @@ class AgentCoreRuntimeUrl(Construct):
             self,
             "AgentCoreRuntimeUrlFn",
             uuid="agentcore-runtime-url",
-            runtime=_lambda.Runtime.PYTHON_3_14,
+            runtime=_lambda.Runtime.PYTHON_3_15,
             handler="agentcore_runtime_url.handler",
             code=_lambda.Code.from_asset("stack/lambdas"),
             timeout=Duration.seconds(30),
@@ -46,17 +46,6 @@ class AgentCoreRuntimeUrl(Construct):
         NagSuppressions.add_resource_suppressions(
             url_fn.role,
             [{"id": "AwsSolutions-IAM4", "reason": "Lambda uses AWS managed policy for CloudWatch logs"}],
-        )
-        NagSuppressions.add_resource_suppressions_by_path(
-            stack,
-            f"/{stack.stack_name}/SingletonLambdaagentcoreruntimeurl/Resource",
-            [
-                {
-                    "id": "AwsSolutions-L1",
-                    "reason": "Python 3.14 like the other Lambda functions in this project; moving them all to "
-                    "a newer runtime is a separate change.",
-                }
-            ],
         )
 
         # Custom resource to get URL-encoded runtime URL
@@ -85,8 +74,7 @@ class AgentCoreRuntimeUrl(Construct):
             [
                 {
                     "id": "AwsSolutions-L1",
-                    "reason": "Provider framework Lambda is managed by CDK custom resource framework. "
-                    "Runtime version is determined by CDK and cannot be directly controlled.",
+                    "reason": "The CDK cr.Provider construct sets this Lambda's runtime.",
                 }
             ],
         )
