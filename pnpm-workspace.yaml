@@ -9,6 +9,5 @@ saveExact: true
 
 # These packages work without their install scripts, so pnpm does not run them.
 allowBuilds:
-  esbuild: false
   lefthook: false
   nx: false

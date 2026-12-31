@@ -137,4 +137,3 @@ If formatting isn't working:
 - `.eslintrc.json` - Root ESLint configuration
 - `prettier.config.js` - Root Prettier configuration
 - `.prettierignore` - Files to exclude from formatting
-- `package.json` - lint-staged configuration

@@ -250,7 +250,7 @@ curl -fsSL https://get.pnpm.io/install.sh | sh -
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Install required tools and versions
-pnpm  env use --global 22
+pnpm runtime set node 22 -g
 uv python install 3.14
 
 # Install global packages

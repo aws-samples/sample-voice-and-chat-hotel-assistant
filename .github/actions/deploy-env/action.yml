@@ -133,6 +133,8 @@ runs:
         PR: ${{ inputs.pr }}
         OWNER: ${{ inputs.owner }}
         PURPOSE: ${{ inputs.purpose }}
+        # pnpm exec would otherwise reinstall, with lifecycle scripts, if it found node_modules out of date
+        pnpm_config_verify_deps_before_run: "false"
       run: |
         tags=(--tags "cicd:repo=$GITHUB_REPOSITORY" --tags "cicd:env=$ENV_NAME")
         if [ -n "$PR" ]; then tags+=(--tags "cicd:pr=$PR"); fi

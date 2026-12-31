@@ -21,7 +21,7 @@ Each entry gives the plan, what was found, and what was done.
 4. **Dependency build scripts**
    - Found: pnpm 12 fails an install when a dependency's build script is neither allowed nor denied. pnpm 10 skipped
      them with a warning.
-   - Done: `allowBuilds` denies `esbuild`, `lefthook` and `nx`, so the same scripts stay skipped.
+   - Done: `allowBuilds` denies `lefthook` and `nx`, so the same scripts stay skipped.
 5. **Cooldown (task 1.7)**
    - Found: pnpm 12.31 ignores `$XDG_CONFIG_HOME/pnpm/rc` and reads `config.yaml` there. A locked version younger than
      `minimumReleaseAge` makes `pnpm update` fail, where pnpm 10 downgraded it. With every locked version excluded, the
@@ -35,3 +35,8 @@ Each entry gives the plan, what was found, and what was done.
    - Found: its dependency `tsconfck` 3 is deprecated and declares a peer of TypeScript 5, so `pnpm peers check`
      reports TypeScript 6. Vite 8 can resolve tsconfig paths itself (`resolve.tsconfigPaths`).
    - Done: kept the plugin, as Requirement 1 names it. It works with TypeScript 6.
+8. **Workflow files**
+   - Found: the implementing agent's GitHub token has no `workflow` scope, so GitHub refuses its pushes that change
+     `.github/workflows/`.
+   - Done: the `pr-build.yml` and `weekly-deps.yml` changes of tasks 1.6 and 1.7 are a patch in the PR body, tested
+     locally with actionlint. Tasks 1.6, 1.7 and 1.8 stay unticked until it is applied.

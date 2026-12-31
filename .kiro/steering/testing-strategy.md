@@ -18,7 +18,7 @@ testing setup tailored to its technology stack.
 
 ```bash
 # Run frontend tests
-pnpm test                    # nx test frontend
+pnpm test                    # nx test @virtual-assistant/demo
 pnpm test --watch           # Watch mode
 pnpm test --coverage        # With coverage report
 ```
