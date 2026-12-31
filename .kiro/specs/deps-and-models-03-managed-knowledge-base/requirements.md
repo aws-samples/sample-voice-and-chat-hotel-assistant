@@ -133,12 +133,13 @@ knowledge base fails a check.
 **User story:** As a security reviewer, I want each role limited to what it uses.
 
 1. THE knowledge base role SHALL trust `bedrock.amazonaws.com` with an `aws:SourceAccount` condition equal to the
-   stack account, and SHALL be allowed only `s3:ListBucket` on the documents bucket and `s3:GetObject` on its
-   objects.
+   stack account, and SHALL be allowed only `s3:ListBucket` on the documents bucket and `s3:GetObject` on objects
+   under the `knowledge-base/` prefix (the documents and their sidecars).
 2. THE MCP runtime role SHALL be allowed `bedrock:Retrieve` on this knowledge base's ARN only. The current
    `bedrock:RetrieveAndGenerate` grant, which the server does not call, SHALL be removed.
-3. THE ingestion handler role SHALL be allowed only `bedrock:StartIngestionJob` and `bedrock:GetIngestionJob` on
-   this knowledge base's ARN (plus the Lambda logging policy the repo already uses).
+3. THE ingestion `on_event` handler role SHALL be allowed only `bedrock:StartIngestionJob`, and the `is_complete`
+   handler role only `bedrock:GetIngestionJob`, each on this knowledge base's ARN (plus the Lambda logging policy the
+   repo already uses).
 4. cdk-nag (`AwsSolutionsChecks`) SHALL pass on synth, and every new suppression SHALL carry a written reason.
 
 ## Non-functional requirements

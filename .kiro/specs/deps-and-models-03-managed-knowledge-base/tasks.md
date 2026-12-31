@@ -19,7 +19,7 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
 
 ## Step 1: managed knowledge base construct, ingestion that fails the deploy, IAM
 
-- [ ] 1. Save main's synthesized `HotelPmsStack` template for the diff in task 9: before changing any code, run
+- [ ] 1. Save main's synthesized `HotelPmsStack` template for the diff in task 11: before changing any code, run
   the synth and copy `packages/infra/cdk.out/HotelPmsStack.template.json` to a path outside the repository.
   _Requirements: 4.2_
 - [ ] 2. Write `packages/infra/stack/lambdas/kb_ingestion.py` with `on_event` and `is_complete` as in design.md
@@ -33,7 +33,8 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
   S3 statements), `ManagedKnowledgeBase` (`MANAGED`, managed embedding, name from its own scope),
   `ManagedDataSource` (managed S3 connector, `inclusionPrefixes`, `DELETE`, no chunking configuration),
   `DocumentsDeployment`, and `DocumentsIngestionJob` on a `cr.Provider` (Python 3.14 handlers, 30 s query interval,
-  30-minute total timeout, `bedrock:StartIngestionJob` and `bedrock:GetIngestionJob` on the KB ARN, cdk-nag
+  30-minute total timeout, `bedrock:StartIngestionJob` for `on_event` and `bedrock:GetIngestionJob` for
+  `is_complete`, each on the KB ARN only; `s3:GetObject` scoped to the `knowledge-base/` prefix; cdk-nag
   suppressions with reasons). Keep the `bucket_name`, `bucket_arn`, `knowledge_base_id`, `knowledge_base_arn` and
   `data_source_id` properties. _Requirements: 1.1-1.4, 1.6, 2.3, 2.5, 6.1, 6.3, 6.4_
 - [ ] 4. Switch `packages/infra/stack/hotel_pms_stack.py` to the new construct (same `KnowledgeBase` ID, no
@@ -43,7 +44,8 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
 - [ ] 5. Add `packages/infra/tests/test_knowledge_base.py` with the template assertions listed in design.md's
   testing table (managed KB without an embedding ARN; managed connector data source with S3 parameters, `DELETE`
   and no chunking; no `AWS::S3Vectors::*`; no `titan-embed` or `s3vectors:` in any policy; KB role trust and its two
-  S3 statements; MCP `bedrock:Retrieve` only, on the KB ARN; ingestion resource with `Fingerprint` and Python 3.14
+  S3 statements, `GetObject` on `knowledge-base/*` only; each ingestion handler role with only its own Bedrock
+  action; MCP `bedrock:Retrieve` only, on the KB ARN; ingestion resource with `Fingerprint` and Python 3.14
   handlers; KB and data source logical IDs differ from main's while `DocumentBucket`'s matches). Update
   `test_knowledge_base_documents_deploy_with_the_stack` in `test_branch_env.py` for the new ingestion resource.
   Reuse the synth fixtures (move them to `tests/conftest.py` if both files need them). _Requirements: 1.1-1.8, 2.5,

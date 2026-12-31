@@ -39,7 +39,7 @@ Nothing else imports them (only `hotel_pms_stack.py` imports `KnowledgeBase`).
 | Child ID | Resource | Notes |
 | --- | --- | --- |
 | `DocumentBucket` | `PACEBucket` | Unchanged ID and props (requirement 1.6). |
-| `ManagedRole` | `iam.Role` | Trust `bedrock.amazonaws.com` with `aws:SourceAccount = Stack.account`. Grants: `s3:ListBucket` on the bucket ARN and `s3:GetObject` on `<bucket ARN>/*`, written as two explicit statements rather than `grant_read` (which adds `s3:GetBucket*`, `s3:List*` and the bucket's KMS actions). Requirement 6.1. |
+| `ManagedRole` | `iam.Role` | Trust `bedrock.amazonaws.com` with `aws:SourceAccount = Stack.account`. Grants: `s3:ListBucket` on the bucket ARN and `s3:GetObject` on `<bucket ARN>/knowledge-base/*` (the `s3_prefix`; documents and sidecars live there), written as two explicit statements rather than `grant_read` (which adds `s3:GetBucket*`, `s3:List*` and the bucket's KMS actions). Requirement 6.1. |
 | `ManagedKnowledgeBase` | `bedrock.CfnKnowledgeBase` | `knowledge_base_configuration=KnowledgeBaseConfigurationProperty(type="MANAGED", managed_knowledge_base_configuration=ManagedKnowledgeBaseConfigurationProperty(embedding_model_type="MANAGED"))`; no `storage_configuration`; `name` from `Names.unique_resource_name(<scope>, max_length=64, separator="-", allowed_special_characters="")` with a scope under the new child ID, so it differs from today's name; depends on the role's default policy. Requirements 1.1, 1.4. |
 | `ManagedDataSource` | `bedrock.CfnDataSource` | `data_source_configuration=DataSourceConfigurationProperty(type="MANAGED_KNOWLEDGE_BASE_CONNECTOR", managed_knowledge_base_connector_configuration=ManagedKnowledgeBaseConnectorConfigurationProperty(connector_parameters={...}))` with `connector_parameters = {"type": "S3", "version": "1", "connectionConfiguration": {"bucketName": bucket.bucket_name, "bucketOwnerAccountId": Stack.account}, "filterConfiguration": {"inclusionPrefixes": [s3_prefix]}}`; `data_deletion_policy="DELETE"`; no `vector_ingestion_configuration` (service default chunking; `DEFAULT` and `SEMANTIC` are rejected); name from `Names.unique_resource_name` in its own scope. Requirements 1.2, 1.3. |
 | `DocumentsDeployment` | `s3deploy.BucketDeployment` | Unchanged. |
@@ -93,8 +93,8 @@ The provider: `cr.Provider(self, "IngestionProvider", on_event_handler=..., is_c
 query_interval=Duration.seconds(30), total_timeout=Duration.minutes(30))` (requirement 2.3). The custom resource
 depends on `DocumentsDeployment` and `ManagedDataSource`.
 
-IAM (requirement 6.3): both functions get one statement, `bedrock:StartIngestionJob` and `bedrock:GetIngestionJob`
-on the knowledge base ARN. The Lambda basic execution managed policy and the provider framework's roles follow the
+IAM (requirement 6.3): each function gets one statement on the knowledge base ARN for the one call it makes:
+`bedrock:StartIngestionJob` for `on_event`, `bedrock:GetIngestionJob` for `is_complete`. The Lambda basic execution managed policy and the provider framework's roles follow the
 suppressions `agentcore_runtime_url.py` already writes: `AwsSolutions-IAM4` (managed logging policy),
 `AwsSolutions-IAM5` (framework invokes its handlers with `:*`), `AwsSolutions-L1` (framework runtime chosen by CDK).
 The is-complete provider adds a Step Functions waiter state machine; it gets `AwsSolutions-SF1` and
@@ -166,6 +166,7 @@ PR. It proves the documents bucket is not replaced. Running it needs no AWS acce
 | Ingestion `FAILED`, `STOPPED`, or any failed document | Custom resource fails with status, reasons and statistics; deploy rolls back. |
 | Ingestion not finished in 30 minutes | Provider fails the resource on `total_timeout`. |
 | `StartIngestionJob` refused (data source not ready, conflict) | `on_event` raises; deploy fails with the API's message. If the branch env shows the data source is not ready when CloudFormation reports it created, the build adds a bounded retry in `on_event` and records it in Findings. |
+| Connector denied an object read | The probe granted `GetObject` on the whole bucket; the prefix scope is first exercised by the branch env deploy, where a denied read shows as failed documents and fails the ingestion resource. If it does, the build records it in Findings rather than widening the grant silently. |
 | MCP `retrieve` error | Logged and re-raised as today. |
 | Fewer results than `max_results` | Normal; the tool formats what it got. |
 
@@ -173,7 +174,7 @@ PR. It proves the documents bucket is not replaced. Running it needs no AWS acce
 
 | Requirement | Test | Where it runs |
 | --- | --- | --- |
-| 1.1-1.5, 1.7, 2.5, 6.1-6.3 | Template assertions in a new `packages/infra/tests/test_knowledge_base.py`, using the `demo` and `pr9001` synth fixtures from `test_branch_env.py` (move them to `tests/conftest.py` if needed): one `MANAGED` knowledge base without an embedding ARN; one data source of the managed connector type with the S3 parameters, `DELETE` policy and no chunking; no `AWS::S3Vectors::*`; no `titan-embed` or `s3vectors:` in any policy; KB role trust condition and its two S3 statements; MCP policy has `bedrock:Retrieve` only on the KB ARN; ingestion custom resource has the `Fingerprint` property and a Python 3.14 handler. | Local and `build` |
+| 1.1-1.5, 1.7, 2.5, 6.1-6.3 | Template assertions in a new `packages/infra/tests/test_knowledge_base.py`, using the `demo` and `pr9001` synth fixtures from `test_branch_env.py` (move them to `tests/conftest.py` if needed): one `MANAGED` knowledge base without an embedding ARN; one data source of the managed connector type with the S3 parameters, `DELETE` policy and no chunking; no `AWS::S3Vectors::*`; no `titan-embed` or `s3vectors:` in any policy; KB role trust condition and its two S3 statements, `GetObject` on `knowledge-base/*` only; each ingestion handler role has only its own Bedrock action; MCP policy has `bedrock:Retrieve` only on the KB ARN; ingestion custom resource has the `Fingerprint` property and a Python 3.14 handler. | Local and `build` |
 | 1.4 | Logical IDs: the knowledge base and data source logical IDs differ from main's (`KnowledgeBaseKnowledgeBase...`), `DocumentBucket`'s does not. | Local and `build` |
 | 1.6 | `test_knowledge_base_documents_deploy_with_the_stack` updated: the `BucketDeployment` stays, and the ingestion resource is the new custom resource type instead of `Custom::AWS` with `StartIngestionJob`. | Local and `build` |
 | 2.1-2.4 | Unit tests for `kb_ingestion.py` with a stubbed `bedrock-agent` client (`unittest.mock`): Create starts a job and returns its ID; Delete calls nothing; `is_complete` returns False while `IN_PROGRESS`, True on clean `COMPLETE`, and raises on `FAILED`, `STOPPED` and `COMPLETE` with failed documents. | Local and `build` |
