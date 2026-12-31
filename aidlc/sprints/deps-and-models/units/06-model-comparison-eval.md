@@ -26,8 +26,10 @@ they merge, and it owns the one decision the person delegated to the data.
 
 - WHEN the issue names a `model-eval.yml` run THE SYSTEM SHALL download its artifact, commit the raw results to
   `eval/results/<timestamp>/`, and record the eval run ID, the Demo deploy run ID and the commit both ran on.
-- IF the named run failed, or its commit is not the last merge of Units 1–5, THEN the factory SHALL stop and say so
-  in the issue rather than report on partial results.
+- IF the named run failed, or its commit does not contain the last merge of Units 1–5 (`git merge-base
+  --is-ancestor <last unit merge> <run commit>` fails), or no successful Demo deploy ran on that commit, THEN the
+  factory SHALL stop and say so in the issue rather than report on partial results. Later commits on main (docs,
+  other PRs) do not invalidate the run.
 - THE SYSTEM SHALL publish `documentation/model-evaluation.md` with, per model: output, trajectory, goal-success and
   conversation-outcome scores per judge and averaged, total cost, median latency, and the commit and date of the run.
 - WHEN the selection rule names a model THE SYSTEM SHALL make it the chat default in every place listed above, and
