@@ -10,7 +10,7 @@ run URL, so nothing AWS returned (no account ID or ARN) reaches the PR.
 usage: pr-report.py check   --sha 40HEX --kind KIND [--env pr-N] [--passed N] [--failed N]
        pr-report.py comment --pr N --env pr-N --kind RESULT [--passed N] [--failed N] [--sha 40HEX]
        pr-report.py docs-only --pr N        prints true when every changed file is *.md outside hotel_data/, or under
-                                            documentation/
+                                            documentation/, aidlc/ or .kiro/specs/
        (reads GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_RUN_ID)
 """
 
@@ -94,7 +94,10 @@ def check_payload(kind: str, env: str = "", passed: str = "", failed: str = "") 
     if kind == "refused":
         summary = REFUSED_SUMMARY
     elif kind == "docs-only":
-        summary = "Every changed file is Markdown outside `hotel_data/` or under `documentation/`, so there is nothing to deploy."
+        summary = (
+            "Every changed file is Markdown outside `hotel_data/`, or under `documentation/`, `aidlc/` or "
+            "`.kiro/specs/`, so there is nothing to deploy."
+        )
     elif conclusion is None:
         summary = f"Environment `{env}`. Follow the run for progress."
     else:
@@ -150,11 +153,14 @@ def upsert_comment(repo: str, pr: str, body: str, call=gh) -> dict:
         page += 1
 
 
+DOC_DIRS = ("documentation/", "aidlc/", ".kiro/specs/")  # sprint plans and specs: nothing builds or deploys them
+
+
 def is_docs(path: str) -> bool:
     # hotel_data/ holds the knowledge-base documents, most of them Markdown, which the stack deploys and ingests.
     if path.startswith("hotel_data/"):
         return False
-    return path.endswith(".md") or path.startswith("documentation/")
+    return path.endswith(".md") or path.startswith(DOC_DIRS)
 
 
 def docs_only(repo: str, pr: str, call=gh) -> bool:

@@ -46,7 +46,8 @@ This applies to every contributor, person or coding agent.
 ### Branch names
 
 Name a branch by the kind of change: `feat/`, `fix/`, `chore/` (dependencies, tooling, CI), or `docs/`. A pull
-request that changes only Markdown (outside `hotel_data/`) or `documentation/` skips the branch environment.
+request that changes only Markdown (outside `hotel_data/`), `documentation/`, `aidlc/` or `.kiro/specs/` skips the
+branch environment.
 
 ### Checks before you push
 

@@ -132,6 +132,11 @@ class PrReportTests(unittest.TestCase):
             (files("docs.md", prev="src/app.py"), False),  # a rename out of code is a code change
             ([], False),  # an empty PR is not "docs only"
             (files("hotel_data/hotel-knowledge-base/policies.md"), False),  # knowledge-base documents deploy
+            (files("aidlc/sprints/s/handoff.json", "aidlc/sprints/s/plan.md"), True),  # sprint plans
+            (files(".kiro/specs/x/requirements.md", ".kiro/specs/x/state.json"), True),  # feature specs
+            (files(".kiro/steering/guide.json"), False),  # only .kiro/specs/ counts, not all of .kiro/
+            (files("aidlc/sprints/s/plan.md", "packages/infra/app.py"), False),  # a mixed PR deploys
+            (files("aidlc/x.md", "hotel_data/hotel-knowledge-base/rooms.md"), False),
         ]
         for listing, expected in cases:
             with self.subTest(listing=listing):

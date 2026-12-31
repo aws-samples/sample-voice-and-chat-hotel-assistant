@@ -12,7 +12,8 @@
 # Each run creates and updates ONE check run, "Branch env: deploy + e2e", on the PR head SHA (a ruleset requires
 # it): in_progress while it deploys, success or failure after e2e, action_required when a maintainer must start
 # it, and success with "No deployable change: only docs changed" for a PR that changes only *.md (outside
-# hotel_data/) or documentation/**. A new push has no check until its own run, so the requirement follows the head.
+# hotel_data/), documentation/**, aidlc/** or .kiro/specs/** (is_docs in pr-report.py). A new push has no check
+# until its own run, so the requirement follows the head.
 #
 # No job here checks out or builds pull request code. PR Build (a pull_request workflow, with no
 # credentials and a PR-scoped cache) synthesizes the pr-<n> assembly and uploads it as the
