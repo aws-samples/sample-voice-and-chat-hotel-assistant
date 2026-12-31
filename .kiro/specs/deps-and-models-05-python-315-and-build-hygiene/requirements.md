@@ -14,6 +14,8 @@ The unit's `.github/` changes (CI Python 3.15, `aws-actions/configure-aws-creden
 
 ## Measurements (main at a76758a, after Units 01-03 merged, 2026-12-31)
 
+The `.github/` rows below describe main before #122, which has since moved them to 3.15 and v6.3.3.
+
 Python 3.14 or 3.13 is named in these places (`git grep`):
 
 | Place | Count | Current |
@@ -41,9 +43,9 @@ Availability:
 - `aws-cdk-lib` 2.279.0 (locked) and 2.280.1 (latest) both define `Runtime.PYTHON_3_15`.
 - `public.ecr.aws/docker/library/python:3.15-slim` has a `linux/arm64` image; it runs Python 3.15.3.
 - Every locked package with native wheels in the five uv locks (`e2e`, `chatbot-messaging-backend`,
-  `hotel-pms-simulation`, `infra`, `virtual-assistant`) has a cp315 or abi3 manylinux aarch64 wheel. The only
-  exception is `pywin32`, which is Windows-only. Checked wheels include `livekit` 1.3.0 (`py3-none`),
-  `livekit_blingfire` 1.2.1, `numpy` 2.6.0, `pydantic_core` 2.50.5 and `rpds_py` 2026.12.2.
+  `hotel-pms-simulation`, `infra`, `virtual-assistant`) has a manylinux aarch64 wheel that installs on CPython 3.15
+  (tag `cp315`, `abi3` or `py3-none`). The only exception is `pywin32`, which is Windows-only. Checked wheels
+  include `livekit` 1.3.0 (`py3-none-manylinux_2_28_aarch64`), `livekit_blingfire` 1.2.1, `numpy` 2.6.0, `pydantic_core` 2.50.5 and `rpds_py` 2026.12.2.
 - `datamodel-code-generator` 0.118.0 (locked) accepts `--target-python-version 3.15`.
 - A scratch copy of `packages/virtual-assistant` with `Dockerfile-livekit` on `python:3.15-slim` and uv from
   `COPY --from=ghcr.io/astral-sh/uv:0.14.0` built with
@@ -99,12 +101,13 @@ place runs in the others.
   `hotel-pms-simulation/pyproject.toml`.
 - THE SYSTEM SHALL keep `requires-python = ">=3.13,<4"` in every `pyproject.toml`, so the locks stay valid and the
   workspaces still install on 3.13 and 3.14.
-- WHEN `git grep -nE "3\.1[34]"` runs over Dockerfiles, `packages/infra/stack`, `packages/infra/tests`,
+- WHEN `git grep -nE "3[._]1[34]"` runs over Dockerfiles, `packages/infra/stack`, `packages/infra/tests`,
   `project.json` files and `.python-version` THE SYSTEM SHALL match no Python version setting.
 
 ### 2. A missing wheel holds only the image that needs it
 
-- IF a package in an image's lock closure has no cp315 (or abi3, or pure Python) wheel for `linux/arm64` glibc THEN
+- IF a package in an image's lock closure has no wheel that installs on CPython 3.15 for `linux/arm64` glibc (tag
+  `cp315`, `abi3`, `py3-none-manylinux…_aarch64` or `py3-none-any`) THEN
   THE SYSTEM SHALL keep that image on 3.14, and the PR SHALL name the package and version.
 - IF the same holds for a Lambda bundle THEN THE SYSTEM SHALL keep that bundle and its functions on 3.14, with the
   same note in the PR.

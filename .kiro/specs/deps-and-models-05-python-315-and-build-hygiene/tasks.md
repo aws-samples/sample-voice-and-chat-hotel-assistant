@@ -10,7 +10,8 @@ Work the tasks in order without asking, and tick each box as it finishes. Stop o
 unit's scope or for access you lack. Your sandbox can call Bedrock but cannot deploy or read other AWS resources;
 deploy and e2e evidence comes from the PR's CI checks and, after merge, from a person. Leave `.github/` unchanged:
 if you find a `.github/` change you need, comment on your issue naming the file and the change, and go on with every
-task that does not depend on it (Requirement 6). When the code disagrees with this plan, create `divergences.md`
+task that does not depend on it (Requirement 6). If Requirement 2 holds an image or bundle on 3.14, the tasks and
+checks that move things to 3.15 skip that item. When the code disagrees with this plan, create `divergences.md`
 next to this file (each entry as Plan, Found, Done), fix it, and carry on.
 
 ## Done-check and where it runs
@@ -32,8 +33,9 @@ the PR.
 ## Step 1: wheel check, Dockerfiles on 3.15 with pinned uv
 
 - [ ] 1.1 Re-run the wheel check on the current locks: for every locked package in `packages/virtual-assistant`,
-  `packages/hotel-pms-simulation`, `packages/chatbot-messaging-backend` and `e2e` that has no `py3-none-any` wheel,
-  confirm a cp315 or abi3 `manylinux` aarch64 wheel is in `uv.lock` (`pywin32` is Windows-only and does not count).
+  `packages/hotel-pms-simulation`, `packages/chatbot-messaging-backend`, `packages/infra` and `e2e` that has no
+  `py3-none-any` wheel, confirm `uv.lock` has a `manylinux` aarch64 wheel tagged `cp315`, `abi3` or `py3-none` (for
+  example `livekit-1.3.0-py3-none-manylinux_2_28_aarch64.whl`). `pywin32` is Windows-only and does not count.
   Record any gap for the PR; a gap holds only the image or bundle that needs it. _Requirements: 2.1, 2.2_
 - [ ] 1.2 In `Dockerfile-chat`, `Dockerfile-livekit` and `Dockerfile-mcp`, change both `FROM` lines to
   `public.ecr.aws/docker/library/python:3.15-slim`. _Requirements: 1.1_
@@ -68,7 +70,7 @@ the PR.
   CDK-provided handlers, make each reason name the construct that sets the runtime (`BucketDeployment`,
   `DeployTimeSubstitutedFile`, the custom-resource singleton, `cr.Provider`). _Requirements: 4.1, 4.2_
 - [ ] 2.6 Checkpoint: the local checks pass, cdk-nag reports no unsuppressed error in the synth, and
-  `git grep -nE "3\.1[34]" -- 'packages/infra/stack' 'packages/infra/tests' '**/project.json' '**/.python-version'`
+  `git grep -nE "3[._]1[34]" -- 'packages/infra/stack' 'packages/infra/tests' '**/project.json' '**/.python-version'`
   matches no Python version setting. _Requirements: 1.8, 4.3_
 
 ## Step 3: CDK libraries and docs
@@ -79,9 +81,10 @@ the PR.
   Fix any deprecation the new aws-cdk-lib turns into a synth error. _Requirements: 5.1_
 - [ ] 3.2 Update `README.md` (the `uv python install` line) and `documentation/architecture.md` (the Lambda runtime
   lines) to Python 3.15. Leave the "Python 3.13+" minimums. _Requirements: 7.1_
-- [ ] 3.3 Checkpoint: the local checks pass, `git diff --name-only origin/main...HEAD` lists nothing under
-  `.github/` or `aidlc/sprints/`, and the gitleaks branch scan from CONTRIBUTING.md passes. Commit and push the
-  branch. _Requirements: 6.1_
+- [ ] 3.3 Checkpoint: the local checks pass. Commit, then confirm `git status --porcelain` prints nothing and
+  `git diff --name-only origin/main...HEAD` lists nothing under `.github/` or `aidlc/sprints/`; if it does, fix it
+  with a new commit before pushing. Run the gitleaks branch scan from CONTRIBUTING.md, then push the branch.
+  _Requirements: 6.1_
 
 ## After the tasks: the pull request
 
