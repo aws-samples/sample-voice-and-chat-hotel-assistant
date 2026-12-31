@@ -21,7 +21,7 @@ class TestAsyncProcessingUnit:
             "actorId": "user123",
             "messageIds": [str(uuid.uuid4())],
             "conversationId": "user123#hotel-assistant",
-            "modelId": "amazon.nova-lite-v1:0",
+            "modelId": "global.amazon.nova-2-lite-v1:0",
             "temperature": 0.2,
         }
 
@@ -39,7 +39,7 @@ class TestAsyncProcessingUnit:
             "os.environ",
             {
                 "AWS_REGION": "us-east-1",
-                "BEDROCK_MODEL_ID": "amazon.nova-lite-v1:0",
+                "BEDROCK_MODEL_ID": "global.amazon.nova-2-lite-v1:0",
                 "MODEL_TEMPERATURE": "0.2",
                 "LOG_LEVEL": "INFO",
                 "AGENTCORE_MEMORY_ID": "test-memory-id",
@@ -82,7 +82,7 @@ class TestAsyncProcessingUnit:
             "actorId": "user123",
             "messageIds": ["msg-456"],
             "conversationId": "user123#hotel-assistant",
-            "modelId": "amazon.nova-lite-v1:0",
+            "modelId": "global.amazon.nova-2-lite-v1:0",
             "temperature": 0.7,
         }
 

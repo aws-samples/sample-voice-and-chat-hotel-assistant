@@ -10,7 +10,7 @@ import { useChatbotConfig } from '../../lib/chatbot-config';
 import { useGlobalUIContext } from '../../hooks/useGlobalUIContext';
 import { useMessagingApiClient } from '../../lib/messaging-api-client';
 import { MessageStatus, type Message } from '../../types';
-import { ChatInput, type ChatInputRef } from './ChatInput';
+import { ChatInput, acceptsTemperature, type ChatInputRef } from './ChatInput';
 import { ChatMessage } from './ChatMessage';
 import { MessageSkeleton } from './MessageSkeleton';
 import { SubtlePollingIndicator } from './PollingIndicator';
@@ -105,7 +105,7 @@ export function Chatbot() {
         recipientId: virtualAssistantClientId,
         content: messageText,
         modelId,
-        temperature,
+        temperature: acceptsTemperature(modelId) ? temperature : undefined,
         conversationId: conversationIdToUse,
       });
 

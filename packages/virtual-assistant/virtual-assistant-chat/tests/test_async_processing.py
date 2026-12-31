@@ -92,11 +92,11 @@ class TestAsyncProcessing:
         # Test default values
         with patch.dict(os.environ, {}, clear=True):
             # These should use defaults
-            model_id = os.getenv("BEDROCK_MODEL_ID", "amazon.nova-lite-v1:0")
+            model_id = os.getenv("BEDROCK_MODEL_ID", "global.amazon.nova-2-lite-v1:0")
             temperature = os.getenv("MODEL_TEMPERATURE", "0.2")
             region = os.getenv("AWS_REGION", "us-east-1")
 
-            assert model_id == "amazon.nova-lite-v1:0"
+            assert model_id == "global.amazon.nova-2-lite-v1:0"
             assert temperature == "0.2"
             assert region == "us-east-1"
 

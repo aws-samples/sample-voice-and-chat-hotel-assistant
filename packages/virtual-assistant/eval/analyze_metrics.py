@@ -22,24 +22,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Bedrock pricing per 1M tokens (verified with AWS Pricing API on Feb 24, 2026)
-BEDROCK_PRICING = {
-    "global.amazon.nova-2-lite-v1:0": {"input": 0.33, "output": 2.75},
-    "global.anthropic.claude-haiku-4-5-20251001-v1:0": {"input": 1.00, "output": 5.00},
-    "us.amazon.nova-pro-v1:0": {"input": 0.80, "output": 3.20},
-    "us.amazon.nova-micro-v1:0": {"input": 0.035, "output": 0.14},
-    "us.anthropic.claude-3-haiku-20240307-v1:0": {"input": 0.25, "output": 1.25},
-    "us.anthropic.claude-3-5-haiku-20241022-v1:0": {"input": 0.80, "output": 4.00},
-    "us.amazon.nova-lite-v1:0": {"input": 0.06, "output": 0.24},
-}
+from model_set import calculate_cost, model_id_from_label
 
-
-def calculate_cost(model_id: str, input_tokens: int, output_tokens: int) -> float:
-    """Calculate cost in USD for the given token usage."""
-    pricing = BEDROCK_PRICING.get(model_id, {"input": 0.0, "output": 0.0})
-    input_cost = (input_tokens / 1_000_000) * pricing["input"]
-    output_cost = (output_tokens / 1_000_000) * pricing["output"]
-    return input_cost + output_cost
+EVALUATORS = ["OutputEvaluator", "TrajectoryEvaluator", "GoalSuccessRate", "ConversationOutcome"]
 
 
 def analyze_results(results_dir: Path) -> dict[str, Any]:
@@ -62,14 +47,7 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
         return analysis
 
     for conv_file in conversation_files:
-        # Extract model ID from filename
-        model_label = conv_file.stem.replace("_conversations", "")
-        # Reverse the transformation: us_amazon_nova-micro-v1_0 -> us.amazon.nova-micro-v1:0
-        parts = model_label.split("_", 2)
-        if len(parts) >= 3:
-            model_id = f"{parts[0]}.{parts[1]}.{parts[2].rsplit('_', 1)[0]}:{parts[2].rsplit('_', 1)[1]}"
-        else:
-            model_id = model_label
+        model_id = model_id_from_label(conv_file.stem.removesuffix("_conversations"))
 
         with open(conv_file) as f:
             logs = json.load(f)
@@ -155,6 +133,27 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
         }
 
     return analysis
+
+
+def print_scores(summary: dict[str, Any]) -> None:
+    """Print each evaluator's score per model: the judges' average, then each judge."""
+    print("\n" + "=" * 120)
+    print("SCORES (average of the judges, then per judge)")
+    print("=" * 120)
+    print(f"\n{'Model / judge':<50} " + " ".join(f"{name:>20}" for name in EVALUATORS))
+    print("-" * 120)
+
+    def row(label: str, scores: list[float | None]) -> None:
+        print(f"{label:<50} " + " ".join(f"{'N/A' if s is None else f'{s:.2f}':>20}" for s in scores))
+
+    for model_id, evaluators in sorted(summary.items()):
+        row(model_id, [evaluators.get(name, {}).get("overall_score") for name in EVALUATORS])
+        judges = sorted({judge for name in EVALUATORS for judge in evaluators.get(name, {}).get("judges", {})})
+        for judge in judges:
+            row(
+                f"  {judge}",
+                [evaluators.get(name, {}).get("judges", {}).get(judge, {}).get("overall_score") for name in EVALUATORS],
+            )
 
 
 def print_analysis(analysis: dict[str, Any]) -> None:
@@ -243,6 +242,9 @@ def main():
 
     # Print analysis
     print_analysis(analysis)
+    summary_file = results_dir / "summary.json"
+    if summary_file.exists():
+        print_scores(json.loads(summary_file.read_text()))
 
     # Save detailed analysis
     output_file = results_dir / "metrics_analysis.json"

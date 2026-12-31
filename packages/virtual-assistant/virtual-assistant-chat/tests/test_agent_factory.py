@@ -183,11 +183,13 @@ class TestAgentFactoryCreateAgent:
             mock_mcp_cls.return_value = mock_mcp_client
             await factory.initialize()
 
-            agent = factory.create_agent("us.amazon.nova-lite-v1:0")
+            agent = factory.create_agent("global.amazon.nova-2-lite-v1:0")
 
         assert agent is mock_agent
         mock_get_session.assert_called_once_with(region="us-east-1")
-        mock_model_cls.assert_called_once_with(model_id="us.amazon.nova-lite-v1:0", boto_session=mock_get_session())
+        mock_model_cls.assert_called_once_with(
+            model_id="global.amazon.nova-2-lite-v1:0", boto_session=mock_get_session()
+        )
 
         call_kwargs = mock_agent_cls.call_args.kwargs
         assert call_kwargs["model"] is mock_model
@@ -215,7 +217,7 @@ class TestAgentFactoryCreateAgent:
         with patch("virtual_assistant_chat.agent_factory.MCPClient") as mock_mcp_cls:
             mock_mcp_cls.return_value = MagicMock()
             await factory.initialize()
-            factory.create_agent("us.amazon.nova-lite-v1:0", region="eu-west-1")
+            factory.create_agent("global.amazon.nova-2-lite-v1:0", region="eu-west-1")
 
         mock_get_session.assert_called_once_with(region="eu-west-1")
 
@@ -223,7 +225,7 @@ class TestAgentFactoryCreateAgent:
         factory = AgentFactory(mock_config_manager)
 
         with pytest.raises(RuntimeError, match="Must call initialize\\(\\)"):
-            factory.create_agent("us.amazon.nova-lite-v1:0")
+            factory.create_agent("global.amazon.nova-2-lite-v1:0")
 
     @pytest.mark.asyncio
     @patch("virtual_assistant_chat.agent_factory.PromptLoader")
@@ -266,7 +268,7 @@ class TestAgentFactoryCreateAgent:
         with patch("virtual_assistant_chat.agent_factory.MCPClient") as mock_mcp_cls:
             mock_mcp_cls.return_value = MagicMock()
             await factory.initialize()
-            factory.create_agent("us.amazon.nova-lite-v1:0", session_manager=mock_session_manager)
+            factory.create_agent("global.amazon.nova-2-lite-v1:0", session_manager=mock_session_manager)
 
         call_kwargs = mock_agent_cls.call_args.kwargs
         assert call_kwargs["session_manager"] is mock_session_manager
@@ -293,12 +295,31 @@ class TestAgentFactoryCreateAgent:
         with patch("virtual_assistant_chat.agent_factory.MCPClient") as mock_mcp_cls:
             mock_mcp_cls.return_value = MagicMock()
             await factory.initialize()
-            factory.create_agent("us.amazon.nova-lite-v1:0", temperature=0.7)
+            factory.create_agent("global.amazon.nova-2-lite-v1:0", temperature=0.7)
 
         mock_model_cls.assert_called_once_with(
-            model_id="us.amazon.nova-lite-v1:0", boto_session=mock_session, temperature=0.7
+            model_id="global.amazon.nova-2-lite-v1:0", boto_session=mock_session, temperature=0.7
         )
         # temperature should NOT be forwarded to Agent
+        assert "temperature" not in mock_agent_cls.call_args.kwargs
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("model_id", ["global.anthropic.claude-haiku-5-5", "global.openai.gpt-6-luna"])
+    @patch("virtual_assistant_chat.agent_factory.PromptLoader")
+    @patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session")
+    @patch("virtual_assistant_chat.agent_factory.BedrockModel")
+    @patch("virtual_assistant_chat.agent_factory.Agent")
+    @patch("virtual_assistant_chat.agent_factory.MCPClient", MagicMock())
+    async def test_create_agent_drops_temperature_the_model_rejects(
+        self, mock_agent_cls, mock_model_cls, mock_get_session, mock_prompt_loader_cls, model_id, mock_config_manager
+    ):
+        mock_prompt_loader_cls.return_value.load_prompt = AsyncMock(return_value=MOCK_SYSTEM_PROMPT)
+
+        factory = AgentFactory(mock_config_manager)
+        await factory.initialize()
+        factory.create_agent(model_id, temperature=0.7)
+
+        mock_model_cls.assert_called_once_with(model_id=model_id, boto_session=mock_get_session.return_value)
         assert "temperature" not in mock_agent_cls.call_args.kwargs
 
     @pytest.mark.asyncio
@@ -324,7 +345,7 @@ class TestAgentFactoryCreateAgent:
             mock_mcp_cls.return_value = MagicMock()
             await factory.initialize()
             factory.create_agent(
-                "us.amazon.nova-lite-v1:0",
+                "global.amazon.nova-2-lite-v1:0",
                 callback_handler=mock_callback,
                 trace_attributes={"session.id": "test-123"},
             )

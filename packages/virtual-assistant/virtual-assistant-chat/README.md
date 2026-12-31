@@ -17,8 +17,8 @@ conversation with real-time hotel PMS integration.
 
 ### Technical Features
 
-- **Multi-Model Support**: Optimized for Amazon Nova and Anthropic Claude models
-  via Amazon Bedrock, including Claude 3.5 Haiku with configurable temperature
+- **Multi-Model Support**: Amazon Nova, Anthropic Claude, OpenAI GPT, Amazon
+  Ergo and xAI Grok models via Amazon Bedrock
 - **MCP Protocol**: Secure OAuth2 authentication with hotel PMS systems
 - **Memory Persistence**: Conversation history with configurable turn limits
 - **OpenTelemetry Tracing**: Built-in observability and performance monitoring
@@ -175,7 +175,7 @@ Main agent invocation endpoint compatible with Amazon Bedrock AgentCore Runtime.
 {
   "prompt": "Hola, necesito ayuda con mi reservación",
   "actorId": "guest-maria-123",
-  "modelId": "us.amazon.nova-lite-v1:0",
+  "modelId": "global.amazon.nova-2-lite-v1:0",
   "temperature": 0.2
 }
 ```
@@ -201,7 +201,7 @@ X-Amzn-Bedrock-AgentCore-Runtime-Session-Id: hotel-session-456
 - `actorId` (optional): Unique identifier for the guest (required for memory)
 - `modelId` (optional): Bedrock model ID (defaults to environment configuration)
 - `temperature` (optional): Response randomness 0.0-1.0 (defaults to environment
-  configuration)
+  configuration); sent only to Amazon Nova models, because the others reject it
 
 ### GET /ping
 

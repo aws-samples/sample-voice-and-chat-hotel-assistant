@@ -82,11 +82,11 @@ class TestMessageEvent:
             recipient_id="hotel-assistant",
             content="Hello",
             timestamp="2024-01-01T12:00:00Z",
-            model_id="amazon.nova-lite-v1:0",
+            model_id="global.amazon.nova-2-lite-v1:0",
             temperature=0.7,
         )
 
-        assert event.model_id == "amazon.nova-lite-v1:0"
+        assert event.model_id == "global.amazon.nova-2-lite-v1:0"
         assert event.temperature == 0.7
 
     def test_message_event_validation(self):
@@ -129,11 +129,11 @@ class TestAgentInvocationPayload:
             actor_id="user-456",
             message_id="msg-123",
             conversation_id="user-456#hotel-assistant",
-            model_id="claude-3-sonnet",
+            model_id="global.anthropic.claude-haiku-5-5",
             temperature=0.7,
         )
 
-        assert payload.model_id == "claude-3-sonnet"
+        assert payload.model_id == "global.anthropic.claude-haiku-5-5"
         assert payload.temperature == 0.7
 
 
@@ -283,7 +283,7 @@ class TestAgentCoreInvocationRequest:
             actorId="user123",
             messageIds=["msg-456"],
             conversationId="conv-789",
-            modelId="amazon.nova-lite-v1:0",
+            modelId="global.amazon.nova-2-lite-v1:0",
             temperature=0.7,
         )
 
@@ -291,7 +291,7 @@ class TestAgentCoreInvocationRequest:
         assert request.actor_id == "user123"
         assert request.message_ids == ["msg-456"]
         assert request.conversation_id == "conv-789"
-        assert request.model_id == "amazon.nova-lite-v1:0"
+        assert request.model_id == "global.amazon.nova-2-lite-v1:0"
         assert request.temperature == 0.7
 
 

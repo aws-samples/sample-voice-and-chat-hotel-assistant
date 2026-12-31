@@ -20,6 +20,25 @@ export interface ChatInputRef {
   focus: () => void;
 }
 
+// Ordered by input price. e2e/test_chat.py lists the same IDs.
+const MODEL_OPTIONS = [
+  { label: 'Amazon Nova Micro', value: 'us.amazon.nova-micro-v1:0', acceptsTemperature: true },
+  { label: 'Claude Haiku 5.5', value: 'global.anthropic.claude-haiku-5-5' },
+  { label: 'GPT-6 Luna', value: 'global.openai.gpt-6-luna' },
+  {
+    label: 'Amazon Nova 2 Lite',
+    value: 'global.amazon.nova-2-lite-v1:0',
+    acceptsTemperature: true,
+  },
+  { label: 'GPT-6.1 Terra', value: 'global.openai.gpt-6.1-terra' },
+  { label: 'Amazon Ergo 1.0', value: 'global.amazon.ergo-1.0' },
+  { label: 'Grok 4.7', value: 'global.xai.grok-4.7' },
+  { label: 'Claude Sonnet 5.6', value: 'global.anthropic.claude-sonnet-5-6' },
+];
+
+export const acceptsTemperature = (modelId: string) =>
+  MODEL_OPTIONS.some(option => option.value === modelId && option.acceptsTemperature);
+
 export const ChatInput = forwardRef<ChatInputRef, ChatInputProps>(
   (
     {
@@ -55,18 +74,7 @@ export const ChatInput = forwardRef<ChatInputRef, ChatInputProps>(
       }
     };
 
-    const modelOptions = [
-      // Amazon Nova Models
-      { label: 'Amazon Nova Lite', value: 'us.amazon.nova-lite-v1:0' },
-      { label: 'Amazon Nova Micro', value: 'us.amazon.nova-micro-v1:0' },
-      { label: 'Amazon Nova 2 Lite', value: 'global.amazon.nova-2-lite-v1:0' },
-
-      // Anthropic Claude Models (v3+)
-      { label: 'Claude 5.5 Haiku', value: 'global.anthropic.claude-haiku-5-5' },
-      { label: 'Claude 4.6 Sonnet', value: 'global.anthropic.claude-sonnet-4-6' },
-    ];
-
-    const selectedModelOption = modelOptions.find(option => option.value === modelId) || null;
+    const selectedModelOption = MODEL_OPTIONS.find(option => option.value === modelId) || null;
 
     const handleTemperatureChange = (value: string) => {
       // Allow empty string for clearing
@@ -96,7 +104,7 @@ export const ChatInput = forwardRef<ChatInputRef, ChatInputProps>(
                 <Select
                   selectedOption={selectedModelOption}
                   onChange={({ detail }: any) => onModelChange(detail.selectedOption?.value || '')}
-                  options={modelOptions}
+                  options={MODEL_OPTIONS}
                   // nosemgrep: jsx-not-internationalized - i18n not in prototype scope
                   placeholder="Select a model"
                   disabled={disabled || loading}
@@ -112,7 +120,7 @@ export const ChatInput = forwardRef<ChatInputRef, ChatInputProps>(
                   step={0.1}
                   // nosemgrep: jsx-not-internationalized - i18n not in prototype scope
                   placeholder="0.0 - 1.0"
-                  disabled={disabled || loading}
+                  disabled={disabled || loading || !acceptsTemperature(modelId)}
                 />
               </FormField>
             </SpaceBetween>

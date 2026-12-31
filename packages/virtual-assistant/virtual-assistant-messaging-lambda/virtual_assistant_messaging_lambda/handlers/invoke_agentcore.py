@@ -78,7 +78,20 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         logger.debug(f"Combined content length: {len(combined_content)} characters")
 
         # Run async operations
-        result = asyncio.run(_invoke_agentcore_async(combined_content, message_ids, session_id, user_id, task_token))
+        # The newest message in the batch decides the model
+        model_id = processing_messages[-1].get("model_id")
+        temperature = processing_messages[-1].get("temperature")
+        result = asyncio.run(
+            _invoke_agentcore_async(
+                combined_content,
+                message_ids,
+                session_id,
+                user_id,
+                task_token,
+                model_id=model_id,
+                temperature=temperature,
+            )
+        )
 
         logger.info(f"AgentCore invocation completed successfully for user {user_id}")
         return result
@@ -93,7 +106,13 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
 
 
 async def _invoke_agentcore_async(
-    combined_content: str, message_ids: list[str], session_id: str, user_id: str, task_token: str | None = None
+    combined_content: str,
+    message_ids: list[str],
+    session_id: str,
+    user_id: str,
+    task_token: str | None = None,
+    model_id: str | None = None,
+    temperature: float | None = None,
 ) -> dict[str, Any]:
     """Invoke AgentCore asynchronously with message batch.
 
@@ -103,6 +122,8 @@ async def _invoke_agentcore_async(
         session_id: AgentCore session ID
         user_id: User identifier
         task_token: Optional Step Functions task token
+        model_id: Model the sender picked (default: BEDROCK_MODEL_ID, then the runtime's default)
+        temperature: Temperature the sender picked (default: MODEL_TEMPERATURE, then the runtime's default)
 
     Returns:
         Success response
@@ -130,14 +151,15 @@ async def _invoke_agentcore_async(
     if task_token:
         request_kwargs["taskToken"] = task_token
 
-    # Add model configuration from environment if present
-    model_id = os.environ.get("BEDROCK_MODEL_ID")
+    # Add model configuration from the message, else the environment, if present
+    model_id = model_id or os.environ.get("BEDROCK_MODEL_ID")
     if model_id:
         request_kwargs["modelId"] = model_id
 
-    temperature_str = os.environ.get("MODEL_TEMPERATURE")
-    if temperature_str:
-        request_kwargs["temperature"] = float(temperature_str)
+    if temperature is None:
+        temperature = os.environ.get("MODEL_TEMPERATURE") or None
+    if temperature is not None:
+        request_kwargs["temperature"] = float(temperature)
 
     request = AgentCoreInvocationRequest(**request_kwargs)
     logger.debug(f"Created AgentCore invocation request with {len(message_ids)} message IDs")

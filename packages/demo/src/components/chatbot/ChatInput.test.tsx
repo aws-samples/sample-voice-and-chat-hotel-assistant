@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT-0
  */
 
+import createWrapper from '@cloudscape-design/components/test-utils/dom';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChatInput, type ChatInputRef } from './ChatInput';
 import { useRef } from 'react';
@@ -33,7 +34,7 @@ function TestWrapper() {
 describe('ChatInput', () => {
   const mockProps = {
     onSendMessage: vi.fn(),
-    modelId: 'global.anthropic.claude-haiku-5-5',
+    modelId: 'global.amazon.nova-2-lite-v1:0',
     temperature: '0.2',
     onModelChange: vi.fn(),
     onTemperatureChange: vi.fn(),
@@ -142,13 +143,13 @@ describe('ChatInput', () => {
     try {
       await waitFor(
         () => {
-          const option = screen.getByText('Amazon Nova Lite');
+          const option = screen.getByText('Amazon Nova 2 Lite');
           fireEvent.click(option);
         },
         { timeout: 1000 }
       );
 
-      expect(mockProps.onModelChange).toHaveBeenCalledWith('us.amazon.nova-lite-v1:0');
+      expect(mockProps.onModelChange).toHaveBeenCalledWith('global.amazon.nova-2-lite-v1:0');
     } catch {
       // If dropdown doesn't work in test environment, just verify the button exists
       expect(modelSelectButton).toBeInTheDocument();
@@ -217,37 +218,40 @@ describe('ChatInput', () => {
     expect(focusSpy).toHaveBeenCalled();
   });
 
-  it('displays correct model options', async () => {
+  it('offers the model set, ordered by input price', () => {
     render(<ChatInput {...mockProps} />);
 
-    // Find the model select button
-    const modelSelectButton = screen.getByRole('button', { name: /model/i });
+    const select = createWrapper().findSelect()!;
+    select.openDropdown();
 
-    // The current selected model should be visible
-    expect(screen.getByText('Claude 5.5 Haiku')).toBeInTheDocument();
+    const labels = select
+      .findDropdown()
+      .findOptions()
+      .map(option => option.getElement().textContent);
+    expect(labels).toEqual([
+      'Amazon Nova Micro',
+      'Claude Haiku 5.5',
+      'GPT-6 Luna',
+      'Amazon Nova 2 Lite',
+      'GPT-6.1 Terra',
+      'Amazon Ergo 1.0',
+      'Grok 4.7',
+      'Claude Sonnet 5.6',
+    ]);
+  });
 
-    // Click to open dropdown
-    fireEvent.click(modelSelectButton);
+  it('disables Temperature only for a model that does not accept it', () => {
+    const { rerender } = render(<ChatInput {...mockProps} />);
+    expect(screen.getByDisplayValue('0.2')).toBeEnabled();
 
-    // Try to find options, but don't fail if Cloudscape dropdown doesn't render in test
-    try {
-      await waitFor(
-        () => {
-          expect(screen.getByText('Amazon Nova Lite')).toBeInTheDocument();
-        },
-        { timeout: 1000 }
-      );
-    } catch {
-      // If dropdown doesn't open in test environment, that's okay
-      // The important thing is that the component renders without errors
-      expect(modelSelectButton).toBeInTheDocument();
-    }
+    rerender(<ChatInput {...mockProps} modelId="global.anthropic.claude-haiku-5-5" />);
+    expect(screen.getByDisplayValue('0.2')).toBeDisabled();
   });
 
   it('shows selected model correctly', () => {
-    render(<ChatInput {...mockProps} modelId="us.amazon.nova-lite-v1:0" />);
+    render(<ChatInput {...mockProps} modelId="global.amazon.nova-2-lite-v1:0" />);
 
     // The select should show the selected model
-    expect(screen.getByText('Amazon Nova Lite')).toBeInTheDocument();
+    expect(screen.getByText('Amazon Nova 2 Lite')).toBeInTheDocument();
   });
 });

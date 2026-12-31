@@ -8,7 +8,7 @@ a separate uv project and not part of the Python workspaces under `packages/`.
 | --- | --- |
 | `test_auth.py` | The PMS REST API, the messaging API and the Gateway MCP endpoint refuse calls without a token; the PMS API answers a machine token and the messaging API a signed-in user (positive controls) |
 | `test_pms_gateway.py` | Through the AgentCore Gateway with a client-credentials token: `tools/list` has the PMS tools; list hotels, check availability, quote, create a reservation and read it back |
-| `test_chat.py` (`model`) | A message to the agent through the messaging API gets a reply, within 120 s, that names a hotel from `hotel_data/hotel_pms_data/hotels.csv` (compared without case or accents) |
+| `test_chat.py` (`model`) | A message to the agent through the messaging API gets a reply, within 120 s, that names a hotel from `hotel_data/hotel_pms_data/hotels.csv` (compared without case or accents); repeated for each model in the demo's picker. A model ID that does not exist gets an error reply, so the picked model is the one called |
 | `test_knowledge.py` (`model`) | A question in Spanish about a hotel restaurant's chef gets a reply, within 120 s, that names him; the name is only in that hotel's documents under `hotel_data/hotel-knowledge-base/`, so the answer came from the knowledge base |
 | `test_offline.py` (`offline`) | The helpers in `hotel_e2e.py`; no deployment or credentials needed |
 

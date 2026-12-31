@@ -13,7 +13,7 @@ account. This page is the contract those roles must meet.
 
 | Environment           | Deployment branches             | Reviewers | Secret                | Used by                                                                               |
 | --------------------- | ------------------------------- | --------- | --------------------- | ------------------------------------------------------------------------------------- |
-| `demo`                | `main` only                     | optional  | `DEMO_ROLE_ARN`       | `demo-deploy.yml`                                                                     |
+| `demo`                | `main` only                     | optional  | `DEMO_ROLE_ARN`       | `demo-deploy.yml`, `model-eval.yml`                                                   |
 | `branch-env-auto`     | `main` only                     | none      | `BRANCH_ENV_ROLE_ARN` | `branch-env.yml` (trusted authors), `branch-env-destroy.yml`, `branch-env-reaper.yml` |
 | `branch-env-approval` | `main` only                     | required  | `BRANCH_ENV_ROLE_ARN` | `branch-env.yml` (forks and other authors)                                            |
 | `ai-review`           | any (the lanes run for PR refs) | none      | `AI_REVIEW_ROLE_ARN`  | `ai-review-lane.yml`                                                                  |
@@ -82,7 +82,7 @@ no wildcards:
 | `aud`              | `sts.amazonaws.com`                                                | `sts.amazonaws.com`                                                                                                             |
 | `sub`              | `repo:<owner>/<name>:environment:demo`                             | `...:environment:branch-env-auto` and `...:environment:branch-env-approval`                                                     |
 | `repository_id`    | the repository's numeric ID                                        | same                                                                                                                            |
-| `job_workflow_ref` | `<owner>/<name>/.github/workflows/demo-deploy.yml@refs/heads/main` | `.../branch-env.yml@refs/heads/main`, `.../branch-env-destroy.yml@refs/heads/main`, `.../branch-env-reaper.yml@refs/heads/main` |
+| `job_workflow_ref` | `<owner>/<name>/.github/workflows/demo-deploy.yml@refs/heads/main`, `.../model-eval.yml@refs/heads/main` | `.../branch-env.yml@refs/heads/main`, `.../branch-env-destroy.yml@refs/heads/main`, `.../branch-env-reaper.yml@refs/heads/main` |
 
 Set the maximum session duration to 1 hour; the deploy refreshes its credentials
 before the e2e tests.
@@ -128,6 +128,26 @@ The branch role can also tear environments down:
   `/aws/bedrock-agentcore/runtimes/pr_*_VirtualAssistantRuntime-*` and
   `/aws/vendedlogs/bedrock-agentcore/pr-*`. The demo role has no `logs:`
   permission.
+
+The demo role can also run the model evaluation (`model-eval.yml`):
+
+- `ssm:GetParameter` on `parameter/hotel-assistant/mcp-config`.
+- `dynamodb:Query` on the `guest-email-index` index of the demo reservations
+  table (`ReservationsTableName` in the `HotelPmsStack` outputs) and
+  `dynamodb:BatchWriteItem` on the table, to delete the eval's earlier test
+  reservations.
+- `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on the
+  models in
+  [`model_set.py`](../packages/virtual-assistant/eval/model_set.py): each
+  inference profile
+  (`arn:aws:bedrock:<region>:<account>:inference-profile/<model ID>`) and the
+  foundation model behind it, both per Region and without one, which global
+  routing is evaluated against
+  (`arn:aws:bedrock:*::foundation-model/<model ID without global. or us.>` and
+  `arn:aws:bedrock:::foundation-model/<same>`).
+
+The MCP client secret the eval reads is `HotelPmsStack/mcp-credentials`, which
+the `<stack>/*` secret grant above covers.
 
 Neither role needs IAM write permissions.
 

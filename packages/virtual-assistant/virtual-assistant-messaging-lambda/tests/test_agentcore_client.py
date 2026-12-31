@@ -23,7 +23,7 @@ class TestAgentCoreClient:
             actorId="user123",
             messageIds=["msg-456"],
             conversationId="conv-789",
-            modelId="amazon.nova-lite-v1:0",
+            modelId="global.amazon.nova-2-lite-v1:0",
             temperature=0.7,
         )
 
@@ -61,7 +61,7 @@ class TestAgentCoreClient:
             assert payload_dict["actorId"] == "user123"
             assert payload_dict["messageIds"] == ["msg-456"]
             assert payload_dict["conversationId"] == "conv-789"
-            assert payload_dict["modelId"] == "amazon.nova-lite-v1:0"
+            assert payload_dict["modelId"] == "global.amazon.nova-2-lite-v1:0"
             assert payload_dict["temperature"] == 0.7
 
             # Verify it does NOT use snake_case field names

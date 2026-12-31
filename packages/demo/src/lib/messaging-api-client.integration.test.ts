@@ -87,7 +87,7 @@ describe('MessagingApiClient Integration', () => {
     const sentMessage = await client.sendMessage(
       'hotel-assistant',
       'Hello, I need help with my reservation',
-      'claude-3-haiku',
+      'global.anthropic.claude-haiku-5-5',
       '0.7'
     );
 

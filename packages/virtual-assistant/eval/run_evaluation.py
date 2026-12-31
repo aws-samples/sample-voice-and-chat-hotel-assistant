@@ -20,19 +20,30 @@ Prerequisites:
 Usage:
     cd packages/virtual-assistant
     uv run python eval/run_evaluation.py
+    uv run python eval/run_evaluation.py --models us.amazon.nova-micro-v1:0,global.amazon.nova-2-lite-v1:0
+
+Every case is scored by two judges; each score is reported per judge and averaged.
+The exit code is 1 when a case, a judge or a whole model failed to run.
 """
 
+import argparse
 import asyncio
 import contextlib
 import json
 import logging
+import os
 import re
+import sys
 import threading
 import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from statistics import mean
 
 import boto3
+from model_set import MODELS, calculate_cost, file_label, model_id_from_label
+from pydantic import BaseModel
 from strands import Agent
 from strands.models import BedrockModel
 from strands_evals import ActorSimulator, Case, Experiment
@@ -41,7 +52,9 @@ from strands_evals.extractors import tools_use_extractor
 from strands_evals.mappers import StrandsInMemorySessionMapper
 from strands_evals.telemetry import StrandsEvalsTelemetry
 from strands_evals.types import TaskOutput
-from strands_evals.types.evaluation import EvaluationData, EvaluationOutput
+from strands_evals.types.evaluation import EvaluationData, EvaluationOutput, all_could_not_evaluate
+from strands_evals.types.evaluation_report import EvaluationReport
+from strands_evals.types.simulation import ActorProfile
 from virtual_assistant_chat.agent_factory import AgentFactory
 from virtual_assistant_common.mcp.config_manager import MCPConfigManager
 
@@ -52,57 +65,8 @@ logger = logging.getLogger(__name__)
 # Configuration
 # ---------------------------------------------------------------------------
 
-MODELS = [
-    "global.amazon.nova-2-lite-v1:0",
-    "global.anthropic.claude-haiku-4-5-20251001-v1:0",
-    "us.amazon.nova-pro-v1:0",
-    "us.amazon.nova-micro-v1:0",
-    "us.anthropic.claude-3-haiku-20240307-v1:0",
-    "us.anthropic.claude-3-5-haiku-20241022-v1:0",
-    "us.amazon.nova-lite-v1:0",
-]
-
-# Model used by the ActorSimulator (user simulator) and evaluator judges.
-JUDGE_MODEL = "global.anthropic.claude-sonnet-4-6"
-SIMULATOR_MODEL = "global.anthropic.claude-haiku-4-5-20251001-v1:0"
-
-# Bedrock pricing per 1M tokens (verified with AWS Pricing API on Feb 24, 2026)
-# Source: AWS Pricing API via MCP server
-# Note: Prices shown are for standard on-demand inference in us-east-1
-BEDROCK_PRICING = {
-    # Nova models - verified pricing
-    "global.amazon.nova-2-lite-v1:0": {"input": 0.33, "output": 2.75},  # Nova 2.0 Lite standard
-    "us.amazon.nova-pro-v1:0": {"input": 0.80, "output": 3.20},  # Nova Pro (multiple SKUs, using standard)
-    "us.amazon.nova-micro-v1:0": {"input": 0.035, "output": 0.14},  # Nova Micro (multiple SKUs, using standard)
-    "us.amazon.nova-lite-v1:0": {"input": 0.06, "output": 0.24},  # Nova Lite (multiple SKUs, using standard)
-    # Claude models - verified pricing
-    "us.anthropic.claude-3-haiku-20240307-v1:0": {"input": 0.25, "output": 1.25},  # Claude 3 Haiku
-    # Claude 3.5 Haiku and Claude Haiku 4.5 - using estimated pricing
-    # Note: These models may use cross-region inference profiles with different pricing
-    # Actual pricing should be verified for your specific model ID and region
-    "us.anthropic.claude-3-5-haiku-20241022-v1:0": {"input": 0.80, "output": 4.00},  # Estimated
-    "global.anthropic.claude-haiku-4-5-20251001-v1:0": {"input": 1.00, "output": 5.00},  # Estimated
-    # Judge model (Claude Sonnet 4.6) - estimated pricing
-    "global.anthropic.claude-sonnet-4-6": {"input": 3.00, "output": 15.00},  # Estimated
-}
-
-
-def calculate_cost(model_id: str, input_tokens: int, output_tokens: int) -> float:
-    """Calculate cost in USD for the given token usage.
-
-    Args:
-        model_id: Bedrock model ID
-        input_tokens: Number of input tokens
-        output_tokens: Number of output tokens
-
-    Returns:
-        Cost in USD
-    """
-    pricing = BEDROCK_PRICING.get(model_id, {"input": 0.0, "output": 0.0})
-    input_cost = (input_tokens / 1_000_000) * pricing["input"]
-    output_cost = (output_tokens / 1_000_000) * pricing["output"]
-    return input_cost + output_cost
-
+JUDGE_MODELS = ["global.anthropic.claude-sonnet-5-6", "global.openai.gpt-6.1-terra"]
+SIMULATOR_MODEL = "global.anthropic.claude-haiku-5-5"
 
 TOOL_DESCRIPTIONS = {
     "hotel_assistant_mcp_query_hotel_knowledge": (
@@ -211,9 +175,17 @@ def cleanup_test_reservations(cfn_outputs: dict[str, str]) -> None:
 # Evaluators
 # ---------------------------------------------------------------------------
 
-output_evaluator = OutputEvaluator(
-    model=JUDGE_MODEL,
-    rubric="""
+
+def evaluator_name(kind: str, judge: str) -> str:
+    """Name of one judge's instance of an evaluator, unique within an experiment."""
+    return f"{kind}/{judge}"
+
+
+output_evaluators = [
+    OutputEvaluator(
+        name=evaluator_name("OutputEvaluator", judge),
+        model=judge,
+        rubric="""
     Evaluate the hotel assistant's response for factual accuracy and helpfulness.
 
     Important: The assistant is designed to be conversational and concise. It is NOT
@@ -239,12 +211,16 @@ output_evaluator = OutputEvaluator(
     Score 0.4 if it answers the question but has factual errors or misses the main point.
     Score 0.0 if the response is incorrect, fabricated, or doesn't address the question.
     """,
-    include_inputs=True,
-)
+        include_inputs=True,
+    )
+    for judge in JUDGE_MODELS
+]
 
-trajectory_evaluator = TrajectoryEvaluator(
-    model=JUDGE_MODEL,
-    rubric="""
+trajectory_evaluators = [
+    TrajectoryEvaluator(
+        name=evaluator_name("TrajectoryEvaluator", judge),
+        model=judge,
+        rubric="""
     Evaluate the tool calling trajectory for efficiency and correctness.
 
     For hotel information queries, the agent should:
@@ -261,13 +237,17 @@ trajectory_evaluator = TrajectoryEvaluator(
     Use the built-in scoring tools (exact_match_scorer, in_order_match_scorer,
     any_order_match_scorer) to compare actual vs expected trajectory.
     """,
-    trajectory_description=TOOL_DESCRIPTIONS,
-    include_inputs=True,
-)
+        trajectory_description=TOOL_DESCRIPTIONS,
+        include_inputs=True,
+    )
+    for judge in JUDGE_MODELS
+]
 
-goal_evaluator = GoalSuccessRateEvaluator(
-    model=JUDGE_MODEL,
-    system_prompt="""You are evaluating whether all user goals were successfully achieved in a
+goal_evaluators = [
+    GoalSuccessRateEvaluator(
+        name=evaluator_name("GoalSuccessRate", judge),
+        model=judge,
+        system_prompt="""You are evaluating whether all user goals were successfully achieved in a
 conversation between a hotel assistant agent and a simulated customer.
 
 IMPORTANT — IGNORE FRAMEWORK ARTIFACTS:
@@ -290,7 +270,9 @@ Provide your assessment as a structured GoalSuccessRating with:
 - "No" (score 0.0) if any real user goal was not achieved
 
 Include step-by-step reasoning explaining your evaluation.""",
-)
+    )
+    for judge in JUDGE_MODELS
+]
 
 
 # ---------------------------------------------------------------------------
@@ -317,8 +299,8 @@ class ConversationOutcomeEvaluator(Evaluator):
     # Bedrock token-limit ValidationExceptions on very long conversations.
     MAX_TRANSCRIPT_CHARS = 40_000
 
-    def __init__(self, model: str | None = None):
-        super().__init__()
+    def __init__(self, model: str | None = None, name: str | None = None):
+        super().__init__(name=name)
         self.model = model
 
     def evaluate(self, evaluation_case: EvaluationData) -> list[EvaluationOutput]:
@@ -464,78 +446,63 @@ Provide your assessment as JSON with this exact structure:
 
 Return ONLY the JSON object, no other text."""
 
-        try:
-            judge = Agent(
-                model=BedrockModel(model_id=self.model) if self.model else None,
-                system_prompt="You are an evaluation judge. Return only valid JSON.",
-                callback_handler=None,
+        judge = Agent(
+            model=BedrockModel(model_id=self.model) if self.model else None,
+            system_prompt="You are an evaluation judge. Return only valid JSON.",
+            callback_handler=None,
+        )
+        result = judge(prompt)
+        result_text = str(result)
+
+        # Extract JSON from response
+        json_match = re.search(r"\{[\s\S]*\}", result_text)
+        if not json_match:
+            raise ValueError(f"Could not parse judge response: {result_text[:500]}")
+        parsed = json.loads(json_match.group())
+        score = float(parsed.get("overall_score", 0.0))
+        test_pass = bool(parsed.get("overall_pass", score >= 0.5))
+        reason = parsed.get("summary", "No summary provided.")
+
+        # Override language_compliance with programmatic check if it detected a mismatch
+        if not programmatic_lang_pass:
+            lang_dim = parsed.get("language_compliance", {})
+            original_lang_score = lang_dim.get("score", 1.0)
+            parsed["language_compliance"] = {
+                "score": 0.0,
+                "notes": (
+                    f"Programmatic check: agent's first response detected as '{detected_lang}', "
+                    f"expected '{expected_language}'. Original LLM score was {original_lang_score}."
+                ),
+            }
+            # Recalculate overall score with the overridden language dimension
+            score = (
+                float(parsed.get("reservation_outcome", {}).get("score", 0)) * 0.4
+                + 0.0 * 0.2  # language_compliance overridden to 0
+                + float(parsed.get("process_quality", {}).get("score", 0)) * 0.2
+                + float(parsed.get("information_accuracy", {}).get("score", 0)) * 0.2
             )
-            result = judge(prompt)
-            result_text = str(result)
+            test_pass = score >= 0.5
 
-            # Extract JSON from response
-            json_match = re.search(r"\{[\s\S]*\}", result_text)
-            if json_match:
-                parsed = json.loads(json_match.group())
-                score = float(parsed.get("overall_score", 0.0))
-                test_pass = bool(parsed.get("overall_pass", score >= 0.5))
-                reason = parsed.get("summary", "No summary provided.")
+        # Include dimension breakdowns in reason
+        dimensions = []
+        for dim in ("reservation_outcome", "language_compliance", "process_quality", "information_accuracy"):
+            dim_data = parsed.get(dim, {})
+            dim_score = dim_data.get("score", "N/A")
+            dim_notes = dim_data.get("notes", "")
+            dimensions.append(f"{dim}: {dim_score} — {dim_notes}")
 
-                # Override language_compliance with programmatic check if it detected a mismatch
-                if not programmatic_lang_pass:
-                    lang_dim = parsed.get("language_compliance", {})
-                    original_lang_score = lang_dim.get("score", 1.0)
-                    parsed["language_compliance"] = {
-                        "score": 0.0,
-                        "notes": (
-                            f"Programmatic check: agent's first response detected as '{detected_lang}', "
-                            f"expected '{expected_language}'. Original LLM score was {original_lang_score}."
-                        ),
-                    }
-                    # Recalculate overall score with the overridden language dimension
-                    score = (
-                        float(parsed.get("reservation_outcome", {}).get("score", 0)) * 0.4
-                        + 0.0 * 0.2  # language_compliance overridden to 0
-                        + float(parsed.get("process_quality", {}).get("score", 0)) * 0.2
-                        + float(parsed.get("information_accuracy", {}).get("score", 0)) * 0.2
-                    )
-                    test_pass = score >= 0.5
+        full_reason = f"{reason}\n\nDimension scores:\n" + "\n".join(dimensions)
 
-                # Include dimension breakdowns in reason
-                dimensions = []
-                for dim in ("reservation_outcome", "language_compliance", "process_quality", "information_accuracy"):
-                    dim_data = parsed.get(dim, {})
-                    dim_score = dim_data.get("score", "N/A")
-                    dim_notes = dim_data.get("notes", "")
-                    dimensions.append(f"{dim}: {dim_score} — {dim_notes}")
-
-                full_reason = f"{reason}\n\nDimension scores:\n" + "\n".join(dimensions)
-
-                return [EvaluationOutput(score=score, test_pass=test_pass, reason=full_reason)]
-            else:
-                return [
-                    EvaluationOutput(
-                        score=0.0,
-                        test_pass=False,
-                        reason=f"Could not parse judge response: {result_text[:500]}",
-                    )
-                ]
-        except Exception as e:
-            error_type = type(e).__name__
-            logger.error(f"ConversationOutcomeEvaluator failed ({error_type}): {e}", exc_info=True)
-            return [
-                EvaluationOutput(
-                    score=0.0,
-                    test_pass=False,
-                    reason=f"Evaluation skipped: {error_type} — {e}",
-                )
-            ]
+        return [EvaluationOutput(score=score, test_pass=test_pass, reason=full_reason)]
 
     async def evaluate_async(self, evaluation_case: EvaluationData) -> list[EvaluationOutput]:
-        return self.evaluate(evaluation_case)
+        return await asyncio.to_thread(self.evaluate, evaluation_case)
 
 
-conversation_outcome_evaluator = ConversationOutcomeEvaluator(model=JUDGE_MODEL)
+conversation_outcome_evaluators = [
+    ConversationOutcomeEvaluator(name=evaluator_name("ConversationOutcome", judge), model=judge)
+    for judge in JUDGE_MODELS
+]
 
 
 # ---------------------------------------------------------------------------
@@ -552,13 +519,12 @@ THE SINGLE MOST IMPORTANT RULE — STOPPING AFTER CONFIRMATION:
 When you see a confirmation number (e.g. CONF-1234567) in the agent's response,
 you MUST do ALL of the following in your VERY NEXT message:
   1. Thank the agent briefly (one sentence).
-  2. Include the tag <stop/> at the end of your message.
+  2. Set stop to true in your structured response.
   3. Do NOT ask any follow-up questions.
   4. Do NOT start a new topic or request.
-  5. Do NOT say anything after <stop/>.
 
 Example of a correct response after seeing CONF-1234567:
-  "Thank you so much! That's all I needed. <stop/>"
+  message "Thank you so much! That's all I needed.", stop true
 
 This rule overrides everything else. Even if you have more questions, STOP.
 ═══════════════════════════════════════════════════════════════
@@ -583,15 +549,16 @@ LANGUAGE ENFORCEMENT:
 
 ADDITIONAL STOPPING RULES:
 - If the agent has failed to complete the reservation after 3+ attempts with
-  errors, express frustration and include <stop/> to end the conversation.
+  errors, express frustration and set stop to true to end the conversation.
 - If the agent redirects you to contact the hotel directly (giving up), accept
-  it and include <stop/>.
+  it and set stop to true.
 
 NEVER RESTART THE CONVERSATION:
 - Once you have received a confirmation number and stopped, the conversation is
   OVER. Do NOT start a new reservation request or greet the agent again.
 - If for any reason you find yourself at the beginning of a new conversation
-  flow, immediately say "I already completed my reservation, goodbye. <stop/>"
+  flow, immediately say "I already completed my reservation, goodbye." and set
+  stop to true.
 
 CONVERSATION STYLE:
 - Be natural and conversational but efficient — don't over-complicate things.
@@ -922,11 +889,35 @@ def make_single_turn_task(model_id: str):
     return task_fn
 
 
+class CustomerReply(BaseModel):
+    """The simulated customer's turn.
+
+    The SDK's default ActorResponse has dict fields, which Bedrock cannot enforce for Claude Haiku 5.5.
+    """
+
+    reasoning: str
+    stop: bool
+    message: str
+
+
+def make_user_simulator(case: Case) -> ActorSimulator:
+    """The simulated customer for a multi-turn case, built from the profile text in its metadata."""
+    return ActorSimulator(
+        actor_profile=ActorProfile(
+            traits={}, context=case.metadata["actor_profile"], actor_goal=case.metadata["task_description"]
+        ),
+        initial_query=case.input,
+        model=SIMULATOR_MODEL,
+        system_prompt_template=USER_SIMULATOR_PROMPT,
+        max_turns=18,
+    )
+
+
 def make_multi_turn_task(model_id: str):
     """Task function for multi-turn reservation flows.
 
     Each case gets its own fresh Agent (with isolated conversation memory) and
-    its own session_id for OTEL span filtering. The shared memory_exporter
+    a new session_id for OTEL span filtering. The shared memory_exporter
     collects spans from all parallel cases, but ``map_to_session`` filters by
     session_id so each case only sees its own spans. This is the pattern
     recommended by the Strands Evals docs for parallel execution.
@@ -935,22 +926,20 @@ def make_multi_turn_task(model_id: str):
     def task_fn(case: Case) -> dict:
         factory = create_factory_for_task()
 
+        # Every model, and every retry after a throttle, runs the same Case: a new ID keeps their spans apart
+        session_id = str(uuid.uuid4())
+
         # Fresh agent per case — conversation memory is fully isolated
         agent = factory.create_agent(
             model_id,
             callback_handler=None,
             trace_attributes={
-                "gen_ai.conversation.id": case.session_id,
-                "session.id": case.session_id,
+                "gen_ai.conversation.id": session_id,
+                "session.id": session_id,
             },
         )
 
-        user_sim = ActorSimulator.from_case_for_user_simulator(
-            case=case,
-            model=SIMULATOR_MODEL,
-            system_prompt_template=USER_SIMULATOR_PROMPT,
-            max_turns=18,
-        )
+        user_sim = make_user_simulator(case)
 
         logger.info(f"[{model_id}] Running multi-turn case: {case.name}")
         start = time.time()
@@ -1003,7 +992,7 @@ def make_multi_turn_task(model_id: str):
             conversation_log.append({"role": "agent", "message": agent_message})
 
             # Programmatic stop: if agent response contains a confirmation number,
-            # break immediately instead of waiting for the simulator to emit <stop/>.
+            # break immediately instead of waiting for the simulator to stop.
             # Strip XML/HTML tags first so CONF numbers inside <message> tags are found.
             agent_text_plain = re.sub(r"<[^>]+>", " ", agent_message)
             if conf_pattern.search(agent_text_plain):
@@ -1025,7 +1014,7 @@ def make_multi_turn_task(model_id: str):
                 )
                 break
 
-            user_result = user_sim.act(agent_message)
+            user_result = user_sim.act(agent_message, structured_output_model=CustomerReply)
             user_message = str(user_result.structured_output.message)
             conversation_log.append(
                 {
@@ -1054,7 +1043,7 @@ def make_multi_turn_task(model_id: str):
         # map_to_session filters by this case's unique session_id
         mapper = StrandsInMemorySessionMapper()
         all_spans = list(memory_exporter.get_finished_spans())
-        session = mapper.map_to_session(all_spans, session_id=case.session_id)
+        session = mapper.map_to_session(all_spans, session_id=session_id)
 
         with _conversation_logs_lock:
             _conversation_logs[f"{model_id}::{case.name}"] = {
@@ -1104,9 +1093,7 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
         with open(log_file) as f:
             logs = json.load(f)
 
-        # Extract model_id from filename (e.g., "us_amazon_nova-micro-v1_0_conversations.json")
-        model_label = Path(log_file).stem.replace("_conversations", "")
-        model_id = model_label.replace("_", ".", 1).replace("_", ":", 1)  # Reverse the transformation
+        model_id = model_id_from_label(Path(log_file).stem.removesuffix("_conversations"))
 
         # Aggregate metrics across all test cases for this model
         total_turns = 0
@@ -1146,6 +1133,44 @@ def calculate_aggregate_metrics(run_dir: Path) -> dict:
     return aggregate
 
 
+def add_scores(model_results: dict, report: EvaluationReport, kinds: list[str]) -> None:
+    """Add each evaluator's scores, per judge and averaged over the judges, to a model's results.
+
+    The SDK scores a case or judge that failed as 0, with no detailed results or only could-not-evaluate ones;
+    those are also listed as errors.
+    """
+    for kind in kinds:
+        judges = {}
+        for judge in JUDGE_MODELS:
+            name = evaluator_name(kind, judge)
+            rows = [i for i, case in enumerate(report.cases) if case["evaluator"] == name]
+            judges[judge] = {
+                "overall_score": report.calculate_overall_score(
+                    [report.scores[i] for i in rows], [report.detailed_results[i] for i in rows]
+                ),
+                "pass_rate": sum(report.test_passes[i] for i in rows) / len(rows),
+                "cases": [
+                    {
+                        "name": report.cases[i]["name"],
+                        "score": report.scores[i],
+                        "test_pass": report.test_passes[i],
+                        "reason": report.reasons[i],
+                    }
+                    for i in rows
+                ],
+            }
+            model_results["errors"] += [
+                f"{name}, {report.cases[i]['name']}: {report.reasons[i]}"
+                for i in rows
+                if not report.detailed_results[i] or all_could_not_evaluate(report.detailed_results[i])
+            ]
+        model_results["evaluators"][kind] = {
+            "overall_score": mean(j["overall_score"] for j in judges.values()),
+            "pass_rate": mean(j["pass_rate"] for j in judges.values()),
+            "judges": judges,
+        }
+
+
 async def evaluate_model(
     model_id: str,
     single_turn_cases: list[Case],
@@ -1155,10 +1180,10 @@ async def evaluate_model(
 ) -> tuple[str, dict]:
     """Evaluate a single model across all test cases. Returns (model_id, summary_scores)."""
 
-    model_label = model_id.replace(":", "_").replace(".", "_")
+    model_label = file_label(model_id)
     logger.info(f"\n{'=' * 60}\nEvaluating model: {model_id}\n{'=' * 60}")
 
-    model_results: dict = {"model_id": model_id, "timestamp": timestamp, "evaluators": {}}
+    model_results: dict = {"model_id": model_id, "timestamp": timestamp, "evaluators": {}, "errors": []}
     model_conversation_logs: dict[str, dict] = {}
 
     # --- Single-turn evaluation (OutputEvaluator + TrajectoryEvaluator) ---
@@ -1166,33 +1191,17 @@ async def evaluate_model(
         try:
             experiment = Experiment[str, str](
                 cases=single_turn_cases,
-                evaluators=[output_evaluator, trajectory_evaluator],
+                evaluators=[*output_evaluators, *trajectory_evaluators],
             )
             task_fn = make_single_turn_task(model_id)
-            reports = await experiment.run_evaluations_async(task_fn, max_workers=len(single_turn_cases))
+            report = await experiment.run_evaluations_async(task_fn, max_workers=len(single_turn_cases))
 
-            for eval_name, report in zip(["OutputEvaluator", "TrajectoryEvaluator"], reports, strict=False):
-                pass_count = sum(1 for p in report.test_passes if p)
-                total = len(report.test_passes)
-                model_results["evaluators"][eval_name] = {
-                    "overall_score": report.overall_score,
-                    "pass_rate": pass_count / total if total > 0 else 0,
-                    "cases": [
-                        {
-                            "name": report.cases[i].get("name", f"case_{i}"),
-                            "score": report.scores[i],
-                            "test_pass": report.test_passes[i],
-                            "reason": report.reasons[i] if i < len(report.reasons) else "",
-                        }
-                        for i in range(len(report.scores))
-                    ],
-                }
-                logger.info(f"\n--- {eval_name} for {model_id} ---")
-                report.display()
+            add_scores(model_results, report, ["OutputEvaluator", "TrajectoryEvaluator"])
+            report.display()
 
         except Exception as e:
             logger.error(f"Single-turn evaluation failed for {model_id}: {e}", exc_info=True)
-            model_results["evaluators"]["single_turn_error"] = str(e)
+            model_results["errors"].append(f"single-turn evaluation: {e}")
 
     # Collect conversation logs from single-turn tasks
     with _conversation_logs_lock:
@@ -1205,34 +1214,17 @@ async def evaluate_model(
         try:
             experiment = Experiment[str, str](
                 cases=multi_turn_cases,
-                evaluators=[goal_evaluator, conversation_outcome_evaluator],
+                evaluators=[*goal_evaluators, *conversation_outcome_evaluators],
             )
             task_fn = make_multi_turn_task(model_id)
-            reports = await experiment.run_evaluations_async(task_fn, max_workers=len(multi_turn_cases))
+            report = await experiment.run_evaluations_async(task_fn, max_workers=len(multi_turn_cases))
 
-            eval_names = ["GoalSuccessRate", "ConversationOutcome"]
-            for eval_name, report in zip(eval_names, reports, strict=False):
-                pass_count = sum(1 for p in report.test_passes if p)
-                total = len(report.test_passes)
-                model_results["evaluators"][eval_name] = {
-                    "overall_score": report.overall_score,
-                    "pass_rate": pass_count / total if total > 0 else 0,
-                    "cases": [
-                        {
-                            "name": report.cases[i].get("name", f"case_{i}"),
-                            "score": report.scores[i],
-                            "test_pass": report.test_passes[i],
-                            "reason": report.reasons[i] if i < len(report.reasons) else "",
-                        }
-                        for i in range(len(report.scores))
-                    ],
-                }
-                logger.info(f"\n--- {eval_name} for {model_id} ---")
-                report.display()
+            add_scores(model_results, report, ["GoalSuccessRate", "ConversationOutcome"])
+            report.display()
 
         except Exception as e:
             logger.error(f"Multi-turn evaluation failed for {model_id}: {e}", exc_info=True)
-            model_results["evaluators"]["multi_turn_error"] = str(e)
+            model_results["errors"].append(f"multi-turn evaluation: {e}")
 
     # Collect conversation logs from multi-turn tasks
     with _conversation_logs_lock:
@@ -1252,16 +1244,24 @@ async def evaluate_model(
 
     logger.info(f"Results saved to {results_file}")
 
-    summary_scores = {
-        k: {"overall_score": v.get("overall_score"), "pass_rate": v.get("pass_rate")}
-        for k, v in model_results["evaluators"].items()
-        if isinstance(v, dict) and "overall_score" in v
+    summary_scores: dict = {
+        kind: {
+            "overall_score": scores["overall_score"],
+            "pass_rate": scores["pass_rate"],
+            "judges": {
+                judge: {"overall_score": s["overall_score"], "pass_rate": s["pass_rate"]}
+                for judge, s in scores["judges"].items()
+            },
+        }
+        for kind, scores in model_results["evaluators"].items()
     }
+    if model_results["errors"]:
+        summary_scores["errors"] = model_results["errors"]
     return model_id, summary_scores
 
 
-async def run_all_evaluations():
-    """Run evaluations for all models concurrently and save results.
+async def run_all_evaluations(models: list[str]) -> bool:
+    """Run evaluations for the models concurrently, save results and return whether all ran without errors.
 
     Each model is evaluated in parallel via asyncio.gather. Within each model,
     test cases also run in parallel via run_evaluations_async.
@@ -1286,18 +1286,18 @@ async def run_all_evaluations():
 
     # Launch all models concurrently
     results = await asyncio.gather(
-        *(evaluate_model(model_id, single_turn_cases, multi_turn_cases, run_dir, timestamp) for model_id in MODELS),
+        *(evaluate_model(model_id, single_turn_cases, multi_turn_cases, run_dir, timestamp) for model_id in models),
         return_exceptions=True,
     )
 
     # Collect summary from results
     summary: dict = {}
-    for result in results:
-        if isinstance(result, Exception):
-            logger.error(f"Model evaluation failed: {result}", exc_info=result)
-            continue
-        model_id, scores = result
-        summary[model_id] = scores
+    for model_id, result in zip(models, results, strict=True):
+        if isinstance(result, BaseException):
+            logger.error(f"Evaluation of {model_id} failed: {result}", exc_info=result)
+            summary[model_id] = {"errors": [str(result)]}
+        else:
+            summary[model_id] = result[1]
 
     # Save overall summary
     summary_file = run_dir / "summary.json"
@@ -1318,16 +1318,13 @@ async def run_all_evaluations():
     print(f"{'=' * 100}")
     print(f"{'Model':<50} {'Output':>8} {'Traj':>8} {'Goal':>8} {'Conv':>8}")
     print(f"{'-' * 50} {'-' * 8} {'-' * 8} {'-' * 8} {'-' * 8}")
+    kinds = ["OutputEvaluator", "TrajectoryEvaluator", "GoalSuccessRate", "ConversationOutcome"]
     for model_id, scores in summary.items():
-        out = scores.get("OutputEvaluator", {}).get("overall_score")
-        traj = scores.get("TrajectoryEvaluator", {}).get("overall_score")
-        goal = scores.get("GoalSuccessRate", {}).get("overall_score")
-        conv = scores.get("ConversationOutcome", {}).get("overall_score")
-        out_s = f"{out:.2f}" if isinstance(out, (int, float)) else "N/A"
-        traj_s = f"{traj:.2f}" if isinstance(traj, (int, float)) else "N/A"
-        goal_s = f"{goal:.2f}" if isinstance(goal, (int, float)) else "N/A"
-        conv_s = f"{conv:.2f}" if isinstance(conv, (int, float)) else "N/A"
-        print(f"{model_id:<50} {out_s:>8} {traj_s:>8} {goal_s:>8} {conv_s:>8}")
+        average = [scores.get(kind, {}).get("overall_score") for kind in kinds]
+        print(f"{model_id:<50} " + " ".join("     N/A" if s is None else f"{s:>8.2f}" for s in average))
+        for judge in JUDGE_MODELS:
+            row = [scores.get(kind, {}).get("judges", {}).get(judge, {}).get("overall_score") for kind in kinds]
+            print(f"  {judge:<48} " + " ".join("     N/A" if s is None else f"{s:>8.2f}" for s in row))
     print(f"{'=' * 100}")
 
     # Print cost and performance metrics
@@ -1345,6 +1342,13 @@ async def run_all_evaluations():
     print(f"\nResults saved to: {run_dir}")
     print(f"Detailed metrics: {metrics_file}")
 
+    failed = {model_id: scores["errors"] for model_id, scores in summary.items() if "errors" in scores}
+    for model_id, errors in failed.items():
+        print(f"\n{model_id}: {len(errors)} error(s), scored as 0 where a case or judge failed")
+        for error in errors:
+            print(f"  - {error}")
+    return not failed
+
 
 def cleanup_factories():
     """Stop MCP client connections on all factories so the process can exit cleanly."""
@@ -1357,13 +1361,30 @@ def cleanup_factories():
     logger.info("All MCP clients stopped")
 
 
+def parse_models(argv: list[str] | None = None) -> list[str]:
+    """Models to evaluate from the command line; exits with the valid IDs when one is outside the model set."""
+    parser = argparse.ArgumentParser(description="Evaluate the chat agent across Bedrock models.")
+    parser.add_argument("--models", help="comma-separated model IDs (default: the whole model set)")
+    args = parser.parse_args(argv)
+    if args.models is None:
+        return MODELS
+    models = list(dict.fromkeys(m.strip() for m in args.models.split(",") if m.strip()))
+    unknown = [m for m in models if m not in MODELS]
+    if unknown or not models:
+        parser.error(f"unknown models: {', '.join(unknown) or '(none given)'}; valid IDs: {', '.join(MODELS)}")
+    return models
+
+
 if __name__ == "__main__":
+    models = parse_models()
+    exit_code = 1
     try:
-        asyncio.run(run_all_evaluations())
+        exit_code = 0 if asyncio.run(run_all_evaluations(models)) else 1
+    except Exception:
+        logger.exception("Evaluation failed")
     finally:
         cleanup_factories()
-        # Force exit — background threads from OTEL telemetry and MCP async
-        # transports keep the process alive even after cleanup.
-        import os
-
-        os._exit(0)
+        # Force exit: OTEL and MCP background threads keep the process alive even after cleanup.
+        logging.shutdown()
+        sys.stdout.flush()
+        os._exit(exit_code)

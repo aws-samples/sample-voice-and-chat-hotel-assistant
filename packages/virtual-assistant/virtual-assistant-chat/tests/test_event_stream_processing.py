@@ -386,3 +386,80 @@ class TestEventStreamProcessing:
             assert len(content_warnings) == 0, (
                 f"Found unexpected content format warnings: {[log.message for log in content_warnings]}"
             )
+
+    @pytest.mark.asyncio
+    async def test_reasoning_blocks_are_not_sent(self):
+        """A message with reasoningContent and text blocks sends the user only the text."""
+        import virtual_assistant_chat.agent as agent_module
+
+        async def stream(message):
+            yield {
+                "message": {
+                    "content": [
+                        {"reasoningContent": {"reasoningText": {"text": "The guest wants hotels."}}},
+                        {"reasoningContent": {"redactedContent": b"opaque"}},
+                        {"text": "We have three hotels."},
+                    ]
+                }
+            }
+
+        agent_module.agent = MagicMock(stream_async=stream)
+        agent_module.current_session_id = "session"
+        agent_module.current_actor_id = "actor"
+        agent_module.current_model = ("global.xai.grok-4.7", 0.2)
+
+        with patch("virtual_assistant_chat.agent.platform_router", AsyncMock()) as router:
+            router.send_response.return_value = MagicMock(success=True)
+            await agent_module.process_user_message(
+                user_message="Which hotels do you have?",
+                actor_id="actor",
+                message_ids=["m1"],
+                conversation_id="conversation",
+                model_id="global.xai.grok-4.7",
+                temperature=0.2,
+                session_id="session",
+            )
+
+        router.send_response.assert_awaited_once_with("conversation", "We have three hotels.")
+
+    @pytest.mark.asyncio
+    async def test_a_new_model_pick_replaces_the_agents_model(self):
+        """Within a session, the agent keeps its history and changes model only when the pick changes."""
+        import virtual_assistant_chat.agent as agent_module
+
+        async def stream(message):
+            yield {"message": {"content": [{"text": "Hello"}]}}
+
+        reasoning, text = {"reasoningContent": {"redactedContent": b"opaque"}}, {"text": "Hello"}
+        history = [{"role": "assistant", "content": [reasoning, text]}]
+        agent_module.agent = MagicMock(stream_async=stream, model="first", messages=history)
+        agent_module.current_session_id = "session"
+        agent_module.current_actor_id = "actor"
+        agent_module.current_model = ("us.amazon.nova-micro-v1:0", 0.2)
+
+        async def send(model_id):
+            await agent_module.process_user_message(
+                user_message="Hi",
+                actor_id="actor",
+                message_ids=["m1"],
+                conversation_id="conversation",
+                model_id=model_id,
+                temperature=0.2,
+                session_id="session",
+            )
+
+        with (
+            patch("virtual_assistant_chat.agent.platform_router", AsyncMock()),
+            patch("virtual_assistant_chat.agent.factory") as factory,
+        ):
+            await send("us.amazon.nova-micro-v1:0")
+            assert agent_module.agent.model == "first"
+            assert history[0]["content"] == [reasoning, text]
+
+            await send("global.openai.gpt-6-luna")
+            await send("global.openai.gpt-6-luna")
+
+        factory.create_model.assert_called_once()
+        assert factory.create_model.call_args.args[0] == "global.openai.gpt-6-luna"
+        assert agent_module.agent.model is factory.create_model.return_value
+        assert history[0]["content"] == [text]

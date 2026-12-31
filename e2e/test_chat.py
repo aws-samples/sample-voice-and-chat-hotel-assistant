@@ -18,8 +18,21 @@ POLL_S = 5
 QUESTION = "Hello! Which hotels do you have? Please list them by name."
 
 
-@pytest.mark.model
-def test_the_assistant_names_a_hotel(va_outputs, chat_user, assistant_id):
+# The demo's picker: MODEL_OPTIONS in packages/demo/src/components/chatbot/ChatInput.tsx.
+PICKER_MODELS = [
+    "us.amazon.nova-micro-v1:0",
+    "global.anthropic.claude-haiku-5-5",
+    "global.openai.gpt-6-luna",
+    "global.amazon.nova-2-lite-v1:0",
+    "global.openai.gpt-6.1-terra",
+    "global.amazon.ergo-1.0",
+    "global.xai.grok-4.7",
+    "global.anthropic.claude-sonnet-5-6",
+]
+
+
+def ask(va_outputs, chat_user, assistant_id, done, **options):
+    """Send QUESTION in a new conversation and poll until done(replies) or the timeout; returns the replies."""
     username, token = chat_user
     conversation = str(uuid.uuid4())
     api = va_outputs["MessagingApiUrl"]
@@ -28,17 +41,45 @@ def test_the_assistant_names_a_hotel(va_outputs, chat_user, assistant_id):
         "POST",
         join_url(api, "messages"),
         token=token,
-        body={"recipientId": assistant_id, "content": QUESTION, "conversationId": conversation},
+        body={"recipientId": assistant_id, "content": QUESTION, "conversationId": conversation, **options},
     )
     assert sent.status_code == 201, sent.text[:300]
 
-    names, answers = hotel_names(), []
+    answers = []
     deadline = time.monotonic() + REPLY_TIMEOUT_S
-    while time.monotonic() < deadline:
+    while time.monotonic() < deadline and not done(answers):
         time.sleep(POLL_S)
         resp = http("GET", join_url(api, f"conversations/{conversation}/messages"), token=token)
         assert resp.status_code == 200, resp.text[:300]
         answers = replies(resp.json()["messages"], username)
-        if any(hotels_named_in(a, names) for a in answers):
-            return
-    pytest.fail(f"no reply naming a hotel within {REPLY_TIMEOUT_S} s; replies: {answers}")
+    return answers
+
+
+def names_a_hotel(answers):
+    return any(hotels_named_in(a, hotel_names()) for a in answers)
+
+
+def assert_names_a_hotel(va_outputs, chat_user, assistant_id, **options):
+    answers = ask(va_outputs, chat_user, assistant_id, names_a_hotel, **options)
+    assert names_a_hotel(answers), f"no reply naming a hotel within {REPLY_TIMEOUT_S} s; replies: {answers}"
+
+
+@pytest.mark.model
+def test_the_assistant_names_a_hotel(va_outputs, chat_user, assistant_id):
+    assert_names_a_hotel(va_outputs, chat_user, assistant_id)
+
+
+@pytest.mark.model
+@pytest.mark.parametrize("model_id", PICKER_MODELS)
+def test_each_picker_model_names_a_hotel(va_outputs, chat_user, assistant_id, model_id):
+    # Most of these models reject a temperature, so sending one checks that the agent drops it.
+    # The test below proves that the picked model is the one that answers.
+    assert_names_a_hotel(va_outputs, chat_user, assistant_id, modelId=model_id, temperature=0.2)
+
+
+@pytest.mark.model
+def test_the_picked_model_is_the_one_called(va_outputs, chat_user, assistant_id):
+    """A model Bedrock does not have gets the error reply, so modelId is not ignored in favour of the default."""
+    answers = ask(va_outputs, chat_user, assistant_id, bool, modelId="global.example.no-such-model")
+    assert answers, f"no reply within {REPLY_TIMEOUT_S} s"
+    assert not names_a_hotel(answers), answers

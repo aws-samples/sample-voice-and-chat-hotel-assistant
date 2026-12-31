@@ -64,7 +64,7 @@ describe('Conversation State Management Logic', () => {
           const response = await mockMessagingClient.sendMessage({
             recipientId: 'hotel-assistant',
             content: messageText,
-            modelId: 'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+            modelId: 'global.anthropic.claude-haiku-5-5',
             temperature: '0.2',
             conversationId: conversationIdToUse,
           });
@@ -122,7 +122,7 @@ describe('Conversation State Management Logic', () => {
       expect(mockMessagingClient.sendMessage).toHaveBeenCalledWith({
         recipientId: 'hotel-assistant',
         content: 'Hello',
-        modelId: 'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+        modelId: 'global.anthropic.claude-haiku-5-5',
         temperature: '0.2',
         conversationId: fallbackConversationId,
       });
@@ -157,7 +157,7 @@ describe('Conversation State Management Logic', () => {
       expect(mockMessagingClient.sendMessage).toHaveBeenCalledWith({
         recipientId: 'hotel-assistant',
         content: 'Hello',
-        modelId: 'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+        modelId: 'global.anthropic.claude-haiku-5-5',
         temperature: '0.2',
         conversationId: 'new-uuid-5678',
       });
@@ -205,7 +205,7 @@ describe('Conversation State Management Logic', () => {
       expect(mockMessagingClient.sendMessage).toHaveBeenCalledWith({
         recipientId: 'hotel-assistant',
         content: 'Second message',
-        modelId: 'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+        modelId: 'global.anthropic.claude-haiku-5-5',
         temperature: '0.2',
         conversationId: apiResponseConversationId,
       });
@@ -288,7 +288,7 @@ describe('Conversation State Management Logic', () => {
       expect(mockMessagingClient.sendMessage).toHaveBeenCalledWith({
         recipientId: 'hotel-assistant',
         content: 'New session message',
-        modelId: 'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+        modelId: 'global.anthropic.claude-haiku-5-5',
         temperature: '0.2',
         conversationId: newConversationId,
       });
