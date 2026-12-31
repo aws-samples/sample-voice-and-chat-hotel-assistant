@@ -51,15 +51,15 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 
 ## Step 2: React 19, Vite 8, Vitest 5, jsdom and Testing Library
 
-- [ ] 2.1 Move `react`, `react-dom`, `@types/react` and `@types/react-dom` to 19. Fix the demo code and tests that
+- [x] 2.1 Move `react`, `react-dom`, `@types/react` and `@types/react-dom` to 19. Fix the demo code and tests that
   fail to type-check or run. _Requirements: 1.1, 7.1_
-- [ ] 2.2 Move `vite` to 8, `@vitejs/plugin-react` to 6 and `vite-tsconfig-paths` to 6; update
+- [x] 2.2 Move `vite` to 8, `@vitejs/plugin-react` to 6 and `vite-tsconfig-paths` to 6; update
   `packages/demo/vite.config.ts` for any changed options. _Requirements: 1.1_
-- [ ] 2.3 Move `vitest` to 5, `jsdom` to 31 and `@testing-library/jest-dom` to 8 (root and
+- [x] 2.3 Move `vitest` to 5, `jsdom` to 31 and `@testing-library/jest-dom` to 8 (root and
   `packages/demo/package.json`), plus `@testing-library/react` and `@testing-library/user-event` to their newest
   versions. Update `src/test-setup.ts` and `tsconfig*.json` `types` if the matcher or globals imports changed.
   _Requirements: 1.1, 2.3_
-- [ ] 2.4 Checkpoint: lint, test (all 16 demo test files pass under Vitest, including `ChatInput.test.tsx` and
+- [x] 2.4 Checkpoint: lint, test (all 16 demo test files pass under Vitest, including `ChatInput.test.tsx` and
   `Chatbot.test.tsx` for the model picker and chat) and the demo `compile` and `bundle` targets pass.
   _Requirements: 1.5, 7.1_
 
