@@ -19,34 +19,34 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 
 ## Step 0: Baseline
 
-- [ ] 0.1 On main's tree, record for the PR: the demo bundle size (`pnpm exec nx run @virtual-assistant/demo:bundle`,
+- [x] 0.1 On main's tree, record for the PR: the demo bundle size (`pnpm exec nx run @virtual-assistant/demo:bundle`,
   total size of `dist/packages/demo` assets), and the full JSON output of `pnpm audit --prod --json` and
   `pnpm audit --json`, saved outside the repository so Step 4.3 can compare advisory IDs.
   _Requirements: NFR-2, NFR-3_
 
 ## Step 1: Jest removal, Nx 24, pnpm 12, engines and workflows
 
-- [ ] 1.1 Remove `jest`, `ts-jest` and `@types/jest` from the root `package.json`, and the `jest.config.[jt]s` and
+- [x] 1.1 Remove `jest`, `ts-jest` and `@types/jest` from the root `package.json`, and the `jest.config.[jt]s` and
   `jest.preset.js` entries from `nx.json`. _Requirements: 2.1, 2.2_
-- [ ] 1.2 Remove `lint-staged` with its `package.json` block, and `rimraf`. In `pnpm-workspace.yaml` list only
+- [x] 1.2 Remove `lint-staged` with its `package.json` block, and `rimraf`. In `pnpm-workspace.yaml` list only
   `packages/demo`. Point the root scripts that target `frontend` (`dev`, `build`, `test`, `preview`) at
   `@virtual-assistant/demo`, and remove `test:load`. _Requirements: 5.1, 5.2, 5.3_
-- [ ] 1.3 Move `nx` and every `@nx/*` package to the same 24.x version. _Requirements: 1.2_
-- [ ] 1.4 Set `packageManager` to the newest `pnpm@12.x.y`, remove the `pnpm` devDependency and `engines.pnpm`, set
+- [x] 1.3 Move `nx` and every `@nx/*` package to the same 24.x version. _Requirements: 1.2_
+- [x] 1.4 Set `packageManager` to the newest `pnpm@12.x.y`, remove the `pnpm` devDependency and `engines.pnpm`, set
   `engines.node` to `>=22`, and set `@types/node` to `^22`. _Requirements: 3.1, 4.1, 4.2_
-- [ ] 1.5 Move the 10 overrides unchanged from `package.json`'s `pnpm` field to `overrides:` in
+- [x] 1.5 Move the 10 overrides unchanged from `package.json`'s `pnpm` field to `overrides:` in
   `pnpm-workspace.yaml` and delete the `pnpm` field, so pnpm 12 applies them until Step 4 prunes them. Regenerate
   `pnpm-lock.yaml` with pnpm 12. _Requirements: 6.1, 3.2_
-- [ ] 1.6 In `pr-build.yml`, `weekly-deps.yml`, `.github/actions/synth/action.yml` and
+- [x] 1.6 In `pr-build.yml`, `weekly-deps.yml`, `.github/actions/synth/action.yml` and
   `.github/actions/deploy-env/action.yml`, remove `version:` from each `pnpm/action-setup` step so it reads
   `packageManager`. Replace the comment at `weekly-deps.yml:73-74` with one saying the version comes from
   `packageManager` and the overrides live in `pnpm-workspace.yaml`. _Requirements: 3.2, 3.3, 3.5_
-- [ ] 1.7 Find where pnpm 12 reads global settings (measure with `pnpm config get minimumReleaseAge` against a
+- [x] 1.7 Find where pnpm 12 reads global settings (measure with `pnpm config get minimumReleaseAge` against a
   generated file). If it is no longer the ini file `$XDG_CONFIG_HOME/pnpm/rc`, change `deps-cooldown.py pnpm-config`
   and the `weekly-deps.yml` step to write the format and path pnpm 12 reads, update the docstring, and update
   `.github/scripts/tests/test_deps_cooldown.py`. Confirm that `pnpm update -r --no-save --lockfile-only
   --ignore-scripts` with that file keeps a locked version that is younger than the cooldown. _Requirements: 3.4_
-- [ ] 1.8 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`, the `.github/scripts` unit tests
+- [x] 1.8 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`, the `.github/scripts` unit tests
   and actionlint pass; `pnpm --version` matches `packageManager`; no `jest` package in any `package.json`.
 
 ## Step 2: React 19, Vite 8, Vitest 5, jsdom and Testing Library

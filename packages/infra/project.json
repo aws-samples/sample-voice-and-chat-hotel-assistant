@@ -19,8 +19,6 @@
         }
       },
       "dependsOn": [
-        "frontend:build",
-        "constructs:package:python",
         "hotel-pms-simulation:package",
         "hotel-pms-simulation:prepare-deployment-spec",
         "virtual-assistant-messaging-lambda:package",
@@ -42,8 +40,6 @@
         }
       },
       "dependsOn": [
-        "frontend:build",
-        "constructs:package:python",
         "hotel-pms-simulation:prepare-deployment-spec",
         "hotel-pms-simulation:package",
         "virtual-assistant-messaging-lambda:package",
@@ -57,8 +53,6 @@
         "cwd": "packages/infra"
       },
       "dependsOn": [
-        "frontend:build",
-        "constructs:package:python",
         "hotel-pms-simulation:package",
         "hotel-pms-simulation:prepare-deployment-spec",
         "virtual-assistant-messaging-lambda:package",
@@ -101,8 +95,6 @@
         "cwd": "packages/infra"
       },
       "dependsOn": [
-        "frontend:build",
-        "constructs:package:python",
         "hotel-pms-simulation:package",
         "hotel-pms-simulation:prepare-deployment-spec",
         "virtual-assistant-messaging-lambda:package",
