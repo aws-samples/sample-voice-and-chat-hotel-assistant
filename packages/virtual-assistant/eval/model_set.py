@@ -28,11 +28,9 @@ MODELS = [m.model_id for m in MODEL_SET]
 
 
 def calculate_cost(model_id: str, input_tokens: int, output_tokens: int) -> float:
-    """Cost in USD; 0.0 for a model outside the set (results of an older run)."""
-    for m in MODEL_SET:
-        if m.model_id == model_id:
-            return (input_tokens * m.input_price + output_tokens * m.output_price) / 1_000_000
-    return 0.0
+    """Cost in USD."""
+    model = next(m for m in MODEL_SET if m.model_id == model_id)
+    return (input_tokens * model.input_price + output_tokens * model.output_price) / 1_000_000
 
 
 def file_label(model_id: str) -> str:

@@ -43,7 +43,7 @@ from statistics import mean
 
 import boto3
 from model_set import MODELS, calculate_cost, file_label, model_id_from_label
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from strands import Agent
 from strands.models import BedrockModel
 from strands_evals import ActorSimulator, Case, Experiment
@@ -58,7 +58,20 @@ from strands_evals.types.simulation import ActorProfile
 from virtual_assistant_chat.agent_factory import AgentFactory
 from virtual_assistant_common.mcp.config_manager import MCPConfigManager
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+
+def redact(text: str) -> str:
+    """Hide ARNs and account IDs: AWS errors contain them, and the logs and results of a CI run are public."""
+    return re.sub(r"\b\d{12}\b", "<account>", re.sub(r"arn:aws[^\s\"',]*", "<arn>", text))
+
+
+class RedactingFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record))
+
+
+logging.basicConfig(level=logging.INFO)
+for handler in logging.getLogger().handlers:
+    handler.setFormatter(RedactingFormatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s"))
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -280,6 +293,23 @@ Include step-by-step reasoning explaining your evaluation.""",
 # ---------------------------------------------------------------------------
 
 
+class DimensionScore(BaseModel):
+    score: float = Field(ge=0, le=1)
+    notes: str = ""
+
+
+class ConversationOutcome(BaseModel):
+    """The JSON the conversation outcome judge must return."""
+
+    reservation_outcome: DimensionScore
+    language_compliance: DimensionScore
+    process_quality: DimensionScore
+    information_accuracy: DimensionScore
+    overall_score: float = Field(ge=0, le=1)
+    overall_pass: bool = Field(strict=True)
+    summary: str
+
+
 class ConversationOutcomeEvaluator(Evaluator):
     """Reviews the full conversation log to validate the simulator's assessment.
 
@@ -458,42 +488,34 @@ Return ONLY the JSON object, no other text."""
         json_match = re.search(r"\{[\s\S]*\}", result_text)
         if not json_match:
             raise ValueError(f"Could not parse judge response: {result_text[:500]}")
-        parsed = json.loads(json_match.group())
-        score = float(parsed.get("overall_score", 0.0))
-        test_pass = bool(parsed.get("overall_pass", score >= 0.5))
-        reason = parsed.get("summary", "No summary provided.")
+        outcome = ConversationOutcome.model_validate_json(json_match.group())
+        score, test_pass = outcome.overall_score, outcome.overall_pass
 
         # Override language_compliance with programmatic check if it detected a mismatch
         if not programmatic_lang_pass:
-            lang_dim = parsed.get("language_compliance", {})
-            original_lang_score = lang_dim.get("score", 1.0)
-            parsed["language_compliance"] = {
-                "score": 0.0,
-                "notes": (
+            outcome.language_compliance = DimensionScore(
+                score=0.0,
+                notes=(
                     f"Programmatic check: agent's first response detected as '{detected_lang}', "
-                    f"expected '{expected_language}'. Original LLM score was {original_lang_score}."
+                    f"expected '{expected_language}'. Original LLM score was {outcome.language_compliance.score}."
                 ),
-            }
+            )
             # Recalculate overall score with the overridden language dimension
             score = (
-                float(parsed.get("reservation_outcome", {}).get("score", 0)) * 0.4
-                + 0.0 * 0.2  # language_compliance overridden to 0
-                + float(parsed.get("process_quality", {}).get("score", 0)) * 0.2
-                + float(parsed.get("information_accuracy", {}).get("score", 0)) * 0.2
+                outcome.reservation_outcome.score * 0.4
+                + outcome.process_quality.score * 0.2
+                + outcome.information_accuracy.score * 0.2
             )
             test_pass = score >= 0.5
 
         # Include dimension breakdowns in reason
-        dimensions = []
-        for dim in ("reservation_outcome", "language_compliance", "process_quality", "information_accuracy"):
-            dim_data = parsed.get(dim, {})
-            dim_score = dim_data.get("score", "N/A")
-            dim_notes = dim_data.get("notes", "")
-            dimensions.append(f"{dim}: {dim_score} — {dim_notes}")
-
-        full_reason = f"{reason}\n\nDimension scores:\n" + "\n".join(dimensions)
-
-        return [EvaluationOutput(score=score, test_pass=test_pass, reason=full_reason)]
+        dimensions = "\n".join(
+            f"{name}: {dimension.score} — {dimension.notes}"
+            for name, dimension in outcome
+            if isinstance(dimension, DimensionScore)
+        )
+        reason = f"{outcome.summary}\n\nDimension scores:\n{dimensions}"
+        return [EvaluationOutput(score=score, test_pass=test_pass, reason=reason)]
 
     async def evaluate_async(self, evaluation_case: EvaluationData) -> list[EvaluationOutput]:
         return await asyncio.to_thread(self.evaluate, evaluation_case)
@@ -1139,6 +1161,7 @@ def add_scores(model_results: dict, report: EvaluationReport, kinds: list[str]) 
     The SDK scores a case or judge that failed as 0, with no detailed results or only could-not-evaluate ones;
     those are also listed as errors.
     """
+    report.reasons = [redact(reason) for reason in report.reasons]
     for kind in kinds:
         judges = {}
         for judge in JUDGE_MODELS:
@@ -1201,7 +1224,7 @@ async def evaluate_model(
 
         except Exception as e:
             logger.error(f"Single-turn evaluation failed for {model_id}: {e}", exc_info=True)
-            model_results["errors"].append(f"single-turn evaluation: {e}")
+            model_results["errors"].append(redact(f"single-turn evaluation: {e}"))
 
     # Collect conversation logs from single-turn tasks
     with _conversation_logs_lock:
@@ -1224,7 +1247,7 @@ async def evaluate_model(
 
         except Exception as e:
             logger.error(f"Multi-turn evaluation failed for {model_id}: {e}", exc_info=True)
-            model_results["errors"].append(f"multi-turn evaluation: {e}")
+            model_results["errors"].append(redact(f"multi-turn evaluation: {e}"))
 
     # Collect conversation logs from multi-turn tasks
     with _conversation_logs_lock:
@@ -1295,7 +1318,7 @@ async def run_all_evaluations(models: list[str]) -> bool:
     for model_id, result in zip(models, results, strict=True):
         if isinstance(result, BaseException):
             logger.error(f"Evaluation of {model_id} failed: {result}", exc_info=result)
-            summary[model_id] = {"errors": [str(result)]}
+            summary[model_id] = {"errors": [redact(str(result))]}
         else:
             summary[model_id] = result[1]
 

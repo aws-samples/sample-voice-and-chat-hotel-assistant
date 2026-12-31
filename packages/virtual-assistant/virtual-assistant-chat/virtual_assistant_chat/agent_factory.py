@@ -164,9 +164,14 @@ class AgentFactory:
             raise AgentFactoryError(f"Failed to create agent: {e}") from e
 
     def create_model(self, model_id: str, region: str = "us-east-1", **bedrock_kwargs) -> BedrockModel:
-        """Create the Bedrock model, without a temperature when the model rejects one."""
+        """Create the Bedrock model, without a temperature when the model rejects one.
+
+        The messaging API accepts temperatures up to 2.0 and Bedrock up to 1.0, so higher ones become 1.0.
+        """
         if not accepts_temperature(model_id):
             bedrock_kwargs.pop("temperature", None)
+        elif bedrock_kwargs.get("temperature") is not None:
+            bedrock_kwargs["temperature"] = min(bedrock_kwargs["temperature"], 1.0)
         return BedrockModel(model_id=model_id, boto_session=get_bedrock_boto_session(region=region), **bedrock_kwargs)
 
     @property

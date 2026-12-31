@@ -86,11 +86,11 @@ Results are saved to `eval/results/<timestamp>/` with:
 
 Defined in `eval/test-cases.jsonl`. Each line has a `type` field:
 - `single_turn`: Knowledge query with expected output and expected trajectory
-- `multi_turn`: Reservation flow with `task_description` in metadata for the ActorSimulator
+- `multi_turn`: Reservation flow; its metadata needs `task_description` (the simulated customer's goal) and `actor_profile` (name, language, email and personality, as text)
 
 ## Adding Test Cases
 
 ```json
 {"id": "tc-006", "type": "single_turn", "input": "...", "expected_output": "...", "expected_trajectory": ["tool_name"], "scenario": "...", "metadata": {...}}
-{"id": "tc-007", "type": "multi_turn", "input": "...", "expected_output": "", "expected_trajectory": [], "scenario": "...", "metadata": {"task_description": "...", ...}}
+{"id": "tc-007", "type": "multi_turn", "input": "...", "expected_output": "", "expected_trajectory": [], "scenario": "...", "metadata": {"task_description": "...", "actor_profile": "Name: ... Language: ... Email: ...", ...}}
 ```

@@ -8,7 +8,7 @@ VIRTUAL_ASSISTANT_STACK (default `VirtualAssistantStack`) in AWS_REGION.
 Credentials the session needs: cloudformation:DescribeStacks on both stacks; secretsmanager:GetSecretValue on
 `<pms stack>/mcp-credentials` and `<va stack>/messaging-machine-client`; and, for the chat user, cognito-idp
 AdminCreateUser, AdminSetUserPassword, AdminInitiateAuth and AdminDeleteUser on the messaging user pool. The user
-is deleted at the end of the session.
+is created for each test that uses it and deleted after it.
 """
 
 import json

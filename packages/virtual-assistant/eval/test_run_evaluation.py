@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT-0
 
 import json
+import logging
 from unittest.mock import MagicMock
 
 import analyze_metrics
@@ -11,7 +12,7 @@ from model_set import MODEL_SET, MODELS, calculate_cost, file_label, model_id_fr
 from strands.types.exceptions import ContextWindowOverflowException
 from strands_evals import Case, Experiment
 from strands_evals.evaluators import Evaluator
-from strands_evals.types.evaluation import EvaluationOutput
+from strands_evals.types.evaluation import EvaluationData, EvaluationOutput
 
 SONNET, TERRA = ev.JUDGE_MODELS
 
@@ -124,6 +125,51 @@ async def test_the_run_reports_whether_every_model_succeeded(monkeypatch, tmp_pa
 
     summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
     assert summary[MODELS[1]] == ({"errors": ["boom"]} if fails else {})
+
+
+def outcome(monkeypatch, **changes):
+    """The conversation outcome evaluator's result for a judge reply with these fields changed or, if None, left out."""
+    dimensions = ("reservation_outcome", "language_compliance", "process_quality", "information_accuracy")
+    reply = {name: {"score": 1.0, "notes": "ok"} for name in dimensions}
+    reply |= {"overall_score": 0.9, "overall_pass": True, "summary": "Booked."} | changes
+    text = json.dumps({key: value for key, value in reply.items() if value is not None})
+    monkeypatch.setattr(ev, "Agent", lambda **kwargs: lambda prompt: text)
+    case = EvaluationData(input="q", actual_interactions=[{"role": "agent", "message": "CONF-1"}], metadata={})
+    return ev.ConversationOutcomeEvaluator(model=SONNET).evaluate(case)[0]
+
+
+def test_a_complete_judge_reply_is_scored(monkeypatch):
+    result = outcome(monkeypatch)
+    assert (result.score, result.test_pass) == (0.9, True)
+    assert "process_quality: 1.0 — ok" in result.reason
+
+
+@pytest.mark.parametrize(
+    "changes", [{"overall_score": None}, {"process_quality": None}, {"overall_score": 7}, {"overall_pass": "false"}]
+)
+def test_an_invalid_judge_reply_raises(monkeypatch, changes):
+    with pytest.raises(ValueError):
+        outcome(monkeypatch, **changes)
+
+
+async def test_errors_hide_arns_and_account_ids():
+    account = "1" * 12
+    error = ValueError(f"User: arn:aws:sts::{account}:assumed-role/demo/run is not authorized ({account})")
+    results = await score([FixedJudge(kind, judge, error) for kind in "AB" for judge in ev.JUDGE_MODELS])
+
+    text = json.dumps(results)
+    assert "is not authorized" in text
+    assert account not in text and "assumed-role" not in text
+
+    record = logging.LogRecord("x", logging.ERROR, "f", 1, "failed: %s", (error,), None)
+    assert account not in ev.RedactingFormatter().format(record)
+
+
+def test_analysis_keeps_the_recorded_cost_of_a_retired_model(tmp_path):
+    case = {"elapsed_seconds": 1.0, "token_usage": {"input_tokens": 10, "output_tokens": 10}, "cost_usd": 0.5}
+    (tmp_path / "us_amazon_retired-v1_0_conversations.json").write_text(json.dumps({"c1": case}))
+
+    assert analyze_metrics.analyze_results(tmp_path)["us_amazon_retired-v1_0"]["total_cost_usd"] == 0.5
 
 
 def test_parse_models():

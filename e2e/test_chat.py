@@ -17,6 +17,8 @@ REPLY_TIMEOUT_S = 120
 POLL_S = 5
 QUESTION = "Hello! Which hotels do you have? Please list them by name."
 
+# From process_user_message in virtual_assistant_chat/agent.py
+ERROR_REPLY = "having trouble processing your request"
 
 # The demo's picker: MODEL_OPTIONS in packages/demo/src/components/chatbot/ChatInput.tsx.
 PICKER_MODELS = [
@@ -80,6 +82,9 @@ def test_each_picker_model_names_a_hotel(va_outputs, chat_user, assistant_id, mo
 @pytest.mark.model
 def test_the_picked_model_is_the_one_called(va_outputs, chat_user, assistant_id):
     """A model Bedrock does not have gets the error reply, so modelId is not ignored in favour of the default."""
-    answers = ask(va_outputs, chat_user, assistant_id, bool, modelId="global.example.no-such-model")
-    assert answers, f"no reply within {REPLY_TIMEOUT_S} s"
-    assert not names_a_hotel(answers), answers
+
+    def failed(answers):
+        return any(ERROR_REPLY in a for a in answers)
+
+    answers = ask(va_outputs, chat_user, assistant_id, failed, modelId="global.example.no-such-model")
+    assert failed(answers), f"no error reply within {REPLY_TIMEOUT_S} s; replies: {answers}"

@@ -353,3 +353,11 @@ class TestAgentFactoryCreateAgent:
         call_kwargs = mock_agent_cls.call_args.kwargs
         assert call_kwargs["callback_handler"] is mock_callback
         assert call_kwargs["trace_attributes"] == {"session.id": "test-123"}
+
+
+@patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session", MagicMock())
+@patch("virtual_assistant_chat.agent_factory.BedrockModel")
+def test_create_model_caps_temperature_at_bedrocks_maximum(mock_model_cls, mock_config_manager):
+    AgentFactory(mock_config_manager).create_model("global.amazon.nova-2-lite-v1:0", temperature=1.5)
+
+    assert mock_model_cls.call_args.kwargs["temperature"] == 1.0

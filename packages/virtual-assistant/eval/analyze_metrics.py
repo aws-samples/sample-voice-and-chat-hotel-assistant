@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from model_set import calculate_cost, model_id_from_label
+from model_set import model_id_from_label
 
 EVALUATORS = ["OutputEvaluator", "TrajectoryEvaluator", "GoalSuccessRate", "ConversationOutcome"]
 
@@ -82,7 +82,7 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
                         "output_tokens": case_output,
                         "total_tokens": case_input + case_output,
                         "avg_tokens_per_turn": round((case_input + case_output) / case_turns, 1),
-                        "cost_usd": round(calculate_cost(model_id, case_input, case_output), 6),
+                        "cost_usd": round(sum(t["cost_usd"] for t in turn_metrics), 6),
                         "turn_details": turn_metrics,
                     }
                 )
@@ -102,7 +102,7 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
                         "input_tokens": case_input,
                         "output_tokens": case_output,
                         "total_tokens": case_input + case_output,
-                        "cost_usd": round(calculate_cost(model_id, case_input, case_output), 6),
+                        "cost_usd": case_data.get("cost_usd", 0.0),
                     }
                 )
 
@@ -114,7 +114,7 @@ def analyze_results(results_dir: Path) -> dict[str, Any]:
             cases.append(case_analysis)
 
         # Calculate model-level aggregates
-        total_cost = calculate_cost(model_id, total_input_tokens, total_output_tokens)
+        total_cost = sum(case["cost_usd"] for case in cases)
 
         analysis[model_id] = {
             "total_cases": len(cases),
