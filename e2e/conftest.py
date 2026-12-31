@@ -74,9 +74,12 @@ def assistant_id(va_stack: str) -> str:
     return _secret(f"{va_stack}/messaging-machine-client")["client_id"]
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def chat_user(va_outputs: dict):
-    """(username, access token) of a user created in the messaging pool for this session and deleted after it."""
+    """(username, access token) of a user created in the messaging pool for this test and deleted after it.
+
+    One per test: messages are buffered per user, so after a failed turn that user gets no more replies.
+    """
     idp = boto3.client("cognito-idp")
     pool, client = va_outputs["MessagingUserPoolId"], va_outputs["MessagingUserPoolClientId"]
     username, secret = f"e2e-{uuid.uuid4().hex[:12]}", password()

@@ -54,3 +54,11 @@ per judge, but running the whole harness against a stub agent showed four failur
   models answered and called the tool.
 - **Done:** Ergo stays in the set on the spec's own measurement in the deploy account. Task 2.6 stays open until the
   per-model e2e test passes for Ergo in the Demo deploy.
+
+## A failed turn locks the user out of chat (not fixed here)
+
+- **Found:** When a turn fails, `HandleFailure` ends the message batcher without clearing `waiting_state`. The buffer is
+  keyed by user, so that user gets no replies in any conversation until the item's TTL expires. This is older than this
+  unit, but a picked model that fails now triggers it.
+- **Done:** Each e2e chat test uses its own user, so one failing model does not fail the tests after it. The state machine
+  fix needs its own change, because the retry-limit path also ends in `HandleFailure`.
