@@ -14,7 +14,8 @@ The unit's `.github/` changes (CI Python 3.15, `aws-actions/configure-aws-creden
 
 ## Measurements (main at a76758a, after Units 01-03 merged, 2026-12-31)
 
-The `.github/` rows below describe main before #122, which has since moved them to 3.15 and v6.3.3.
+The `.github/` rows below describe main before #122, which has since moved them to 3.15 and v6.3.3 and added
+`.github/dependabot.yml`.
 
 Python 3.14 or 3.13 is named in these places (`git grep`):
 

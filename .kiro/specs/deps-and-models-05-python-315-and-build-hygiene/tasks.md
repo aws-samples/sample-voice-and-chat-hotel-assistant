@@ -81,20 +81,22 @@ the PR.
   Fix any deprecation the new aws-cdk-lib turns into a synth error. _Requirements: 5.1_
 - [ ] 3.2 Update `README.md` (the `uv python install` line) and `documentation/architecture.md` (the Lambda runtime
   lines) to Python 3.15. Leave the "Python 3.13+" minimums. _Requirements: 7.1_
-- [ ] 3.3 Checkpoint: the local checks pass. Commit, then confirm `git status --porcelain` prints nothing and
-  `git diff --name-only origin/main...HEAD` lists nothing under `.github/` or `aidlc/sprints/`; if it does, fix it
-  with a new commit before pushing. Run the gitleaks branch scan from CONTRIBUTING.md, then push the branch.
+- [ ] 3.3 Checkpoint: the local checks pass, and the pre-push checks below pass on a commit of the work so far.
   _Requirements: 6.1_
 
 ## After the tasks: the pull request
 
 These are not tasks, because they happen after the last commit a box could be ticked in.
 
+- **Pre-push checks, before every push (the first one and each review fix):** commit, then confirm
+  `git status --porcelain` prints nothing and `git diff --name-only origin/main...HEAD` lists nothing under
+  `.github/` or `aidlc/sprints/` (if it does, fix it with a new commit), and run the gitleaks branch scan from
+  CONTRIBUTING.md. Then push the branch. _Requirements: 6.1_
 - Open the PR to `main`, not as a draft, with `Fixes #` and the issue number. The body gives the versions before
   and after (Python per place, uv, aws-cdk-lib and alpha packages, cloud-assembly schema), the wheel check result
   (1.1), the arm64 LiveKit result (1.4), the removed and reworded cdk-nag suppressions, and the post-merge check for
   @jstrunk (Demo deploy green, LiveKit included). _Requirements: 2.1, NFR-2, NFR-3_
-- Run the gitleaks branch scan before every push. The work is done when `build` and `Branch env: deploy + e2e`
+- The work is done when `build` and `Branch env: deploy + e2e`
   pass on the latest commit and both `AI review:` lanes have reported. Fix each real finding with a new commit, or
   reply on the PR with the reason it does not hold. _Requirements: 5.2, NFR-1_
 
