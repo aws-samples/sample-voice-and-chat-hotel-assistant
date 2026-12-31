@@ -1,0 +1,6 @@
+{
+  "base": "main",
+  "factory_handle": "aws-latam-pace-blueprint-maintainer",
+  "mode": "team",
+  "sprint": "deps-and-models"
+}
