@@ -304,7 +304,8 @@ pnpm exec nx deploy infra
 The CDK stack:
 - Uploads documents to S3
 - Creates/updates Amazon Bedrock knowledge base
-- Configures vector embeddings
+- Ingests the documents when they change; the deploy fails if any document fails
+  or ingestion takes over 30 minutes
 - Sets up metadata filters
 
 ## Step 3: Connect Your Existing APIs

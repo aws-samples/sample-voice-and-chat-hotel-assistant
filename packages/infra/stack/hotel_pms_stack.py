@@ -240,6 +240,8 @@ class HotelPMSStack(Stack):
             cognito_discovery_url=jwt_config["discovery_url"],
             cognito_allowed_clients=jwt_config["allowed_clients"],
         )
+        # An upgrade keeps the old knowledge base in use until the new one has its documents.
+        self.mcp_server.node.add_dependency(self.knowledge_base.ingestion)
 
         # Configure observability for Hotel Assistant MCP Runtime
         AgentCoreObservability(

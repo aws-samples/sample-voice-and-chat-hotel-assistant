@@ -37,6 +37,15 @@ def _statements(resources: dict, role_id: str) -> list[dict]:
     ]
 
 
+def _ingestion(resources: dict) -> tuple[str, dict]:
+    (item,) = [
+        (k, r)
+        for k, r in resources.items()
+        if r["Type"] == "AWS::CloudFormation::CustomResource" and "Fingerprint" in r["Properties"]
+    ]
+    return item
+
+
 def _kb_arn(resources: dict) -> dict:
     return {"Fn::GetAtt": [_only(resources, "AWS::Bedrock::KnowledgeBase")[0], "KnowledgeBaseArn"]}
 
@@ -122,11 +131,7 @@ def test_ingestion_handlers_have_one_bedrock_action_each(resources, handler, act
 
 
 def test_ingestion_runs_after_the_upload_and_the_data_source(resources):
-    (ingestion,) = [
-        r
-        for r in resources.values()
-        if r["Type"] == "AWS::CloudFormation::CustomResource" and "Fingerprint" in r["Properties"]
-    ]
+    _, ingestion = _ingestion(resources)
     (upload,) = [
         k
         for k, p in _of_type(resources, "Custom::CDKBucketDeployment").items()
@@ -135,6 +140,23 @@ def test_ingestion_runs_after_the_upload_and_the_data_source(resources):
     data_source, _ = _only(resources, "AWS::Bedrock::DataSource")
     assert {upload, data_source} <= set(ingestion["DependsOn"])
     assert ingestion["Properties"]["DataSourceId"] == {"Fn::GetAtt": [data_source, "DataSourceId"]}
+
+
+def test_mcp_server_switches_after_ingestion(resources):
+    (runtime,) = [
+        r
+        for r in resources.values()
+        if r["Type"] == "AWS::BedrockAgentCore::Runtime"
+        and "KNOWLEDGE_BASE_ID" in r["Properties"]["EnvironmentVariables"]
+    ]
+    assert _ingestion(resources)[0] in runtime["DependsOn"]
+
+
+def test_role_policy_outlives_the_knowledge_base(resources):
+    kb_id, kb = _only(resources, "AWS::Bedrock::KnowledgeBase")
+    role = {"Ref": kb["RoleArn"]["Fn::GetAtt"][0]}
+    (policy_id,) = [k for k, p in _of_type(resources, "AWS::IAM::Policy").items() if role in p["Roles"]]
+    assert policy_id in resources[kb_id]["DependsOn"]
 
 
 def test_ingestion_waits_up_to_30_minutes(resources):

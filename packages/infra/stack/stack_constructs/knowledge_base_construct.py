@@ -139,7 +139,7 @@ class KnowledgeBase(Construct):
             query_interval=Duration.seconds(30),
             total_timeout=Duration.minutes(30),
         )
-        ingestion = CustomResource(
+        self.ingestion = CustomResource(
             self,
             "DocumentsIngestionJob",
             service_token=provider.service_token,
@@ -149,8 +149,8 @@ class KnowledgeBase(Construct):
                 "Fingerprint": FileSystem.fingerprint(documents_path),
             },
         )
-        ingestion.node.add_dependency(deployment)
-        ingestion.node.add_dependency(self.data_source)
+        self.ingestion.node.add_dependency(deployment)
+        self.ingestion.node.add_dependency(self.data_source)
 
         NagSuppressions.add_resource_suppressions(
             provider,

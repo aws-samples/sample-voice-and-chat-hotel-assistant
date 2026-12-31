@@ -98,3 +98,8 @@ Branch: `feat/deps-and-models-03-managed-knowledge-base`, PR to `main`. Commands
   retrieval per conversation. Storage ($5 per GB-month) is under $0.01 for these documents.
 - The e2e test uses the fact the design suggests (chef Enrique Olvera); no file under `hotel_data/hotel_pms_data/`
   names him.
+- The MCP runtime depends on the ingestion resource, so an upgrade switches to the new knowledge base only after its
+  documents are ingested.
+- Not confirmed: after a documents change times out at 30 minutes, the rollback starts another job on the same data
+  source while the first may still run. If Bedrock refuses it with a conflict, the stack ends in
+  `UPDATE_ROLLBACK_FAILED` and needs a continued rollback once the job finishes.
