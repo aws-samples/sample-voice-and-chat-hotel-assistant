@@ -62,7 +62,7 @@ with industry-specific integrations._
 
 You are responsible for the cost of the AWS services used while running this
 solution. As of December 2025, the cost for running this prototype with the
-default settings in the US East (N. Virginia) Region is approximately $344.97
+default settings in the US East (N. Virginia) Region is approximately $319.75
 per month for 500 voice calls and 500 chat conversations.
 
 The costs shown represent pricing without consideration of AWS free tier
@@ -82,10 +82,10 @@ with the default parameters in the US East (N. Virginia) Region for one month:
 
 | Component                         | Description                              | Cost [USD]  |
 | --------------------------------- | ---------------------------------------- | ----------- |
-| Backend Integration & Database    | Industry-specific tools + knowledge base | $9.74       |
-| Virtual Assistant Voice (LiveKit) | AI voice processing infrastructure       | $292.89     |
-| Virtual Assistant Chat            | AI chat processing + simulated messaging | $42.34      |
-| **Total**                         |                                          | **$344.97** |
+| Backend Integration & Database    | Industry-specific tools + knowledge base | $6.78       |
+| Virtual Assistant Voice (LiveKit) | AI voice processing infrastructure       | $284.63     |
+| Virtual Assistant Chat            | AI chat processing + simulated messaging | $28.34      |
+| **Total**                         |                                          | **$319.75** |
 
 #### Backend Integration & Database - $9.74/month
 
