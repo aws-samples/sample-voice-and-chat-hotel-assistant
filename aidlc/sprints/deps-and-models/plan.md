@@ -64,7 +64,7 @@ unless still needed.
 ### Unit 3: Managed knowledge base
 
 **File:** `aidlc/sprints/deps-and-models/units/03-managed-knowledge-base.md`
-**Branch:** `feature/03-managed-knowledge-base`
+**Branch:** `feat/deps-and-models-03-managed-knowledge-base`
 **Description:** Replace the S3 Vectors + Titan knowledge base with a `Type: MANAGED` knowledge base using
 service-managed embedding and reranking; MCP `retrieve` on `managedSearchConfiguration`.
 **Key deliverables:**
@@ -182,7 +182,7 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 |------|-----------------|
 | 01 — Python platform | `feat/deps-and-models-01-python-platform-mcp2-livekit` |
 | 02 — JS majors | `feat/deps-and-models-02-js-majors-and-pnpm-overrides` |
-| 03 — Managed knowledge base | `feature/03-managed-knowledge-base` |
+| 03 — Managed knowledge base | `feat/deps-and-models-03-managed-knowledge-base` |
 | 04 — Model IDs | `feature/04-chat-and-eval-model-ids` |
 | 05 — Python 3.15 | `feature/05-python-315-and-build-hygiene` |
 | 06 — Model eval | `feature/06-model-comparison-eval` |
