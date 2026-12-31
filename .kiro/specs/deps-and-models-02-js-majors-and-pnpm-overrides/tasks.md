@@ -78,12 +78,12 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 
 ## Step 4: Prune the overrides
 
-- [ ] 4.1 For each of the 10 overrides in turn: remove it, run `pnpm install --lockfile-only`, and list the
+- [x] 4.1 For each of the 10 overrides in turn: remove it, run `pnpm install --lockfile-only`, and list the
   resolved versions of that package in `pnpm-lock.yaml`. If none falls inside the override's vulnerable range,
   leave it removed; otherwise restore it and note which package pulls the old version (`pnpm why`). Record each
   result for the PR. _Requirements: 6.2, 6.3, 6.4_
-- [ ] 4.2 If no override survives, remove the `overrides:` key from `pnpm-workspace.yaml`. _Requirements: 6.3_
-- [ ] 4.3 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`; `pnpm audit --prod` and
+- [x] 4.2 If no override survives, remove the `overrides:` key from `pnpm-workspace.yaml`. _Requirements: 6.3_
+- [x] 4.3 Checkpoint: `pnpm install --frozen-lockfile`, lint, test, `infra:synth`; `pnpm audit --prod` and
   `pnpm audit` show no high or critical advisory ID missing from the Step 0 outputs; none of the 10 override
   ranges matches a version in the final `pnpm-lock.yaml`, kept overrides aside; bundle size is within 10% of the
   baseline. _Requirements: NFR-2, NFR-3_
@@ -103,3 +103,5 @@ These are not tasks, because they happen after the last commit a box could be ti
   hold. _Requirements: 7.2, NFR-1_
 
 ## Findings
+
+See [`divergences.md`](divergences.md) for the premises that proved wrong. No override survived Step 4.

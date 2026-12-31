@@ -46,7 +46,7 @@
         "testTargetName": "test",
         "serveTargetName": "serve",
         "previewTargetName": "preview",
-        "serveStaticTargetName": "preview"
+        "serveStaticTargetName": "serve-static"
       }
     }
   ],
