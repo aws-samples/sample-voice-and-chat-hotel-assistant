@@ -34,12 +34,13 @@ targets and CI must name the same Python or wheels built in one place fail in an
 
 **NFRs:**
 
-- `build` and `Branch env: deploy + e2e` pass on the PR's last commit. That check runs main's deploy-env action and
-  setup steps, so the PR also records a run of its own `uv run --project e2e pytest e2e` against its branch env, and
-  the first Demo deploy after merge is checked.
+- `build` and `Branch env: deploy + e2e` pass on the PR's last commit. That check runs main's deploy-env action,
+  setup steps and e2e suite, so this PR's CI changes first run in the Demo deploy after merge; a person confirms
+  that run is green.
 - Branch envs never deploy LiveKit (`demo-deploy.yml:2-4`), so the PR records
   `docker build --platform linux/arm64 -f packages/virtual-assistant/Dockerfile-livekit packages/virtual-assistant`
-  succeeding on 3.15.
+  succeeding on 3.15 in the build sandbox (if the sandbox cannot run Docker, the PR says so and the first Demo
+  deploy's image build is the proof).
 - Image builds are reproducible for the uv step (same uv version on every build).
 
 **Risks:**
@@ -58,11 +59,11 @@ this unit moves to 3.15).
 `.github/workflows/*.yml` (Unit 2 changes pnpm versions), infra constructs with Lambda runtimes (Unit 3 changes
 `hotel_pms_stack.py`).
 
-**Suggested Bolts:**
+**Suggested steps:**
 
-- Bolt 1: wheel availability check for 3.15 against the Unit 1 closure; Dockerfiles to 3.15 with pinned uv.
-- Bolt 2: Lambda runtimes, bundling flags, cdk-nag notes, `.python-version`, classifier.
-- Bolt 3: CI Python unified, configure-aws-credentials v6.3.3, `.github/dependabot.yml`, aws-cdk-lib refresh in
+- Step 1: wheel availability check for 3.15 against the Unit 1 closure; Dockerfiles to 3.15 with pinned uv.
+- Step 2: Lambda runtimes, bundling flags, cdk-nag notes, `.python-version`, classifier.
+- Step 3: CI Python unified, configure-aws-credentials v6.3.3, `.github/dependabot.yml`, aws-cdk-lib refresh in
   `packages/infra/uv.lock`.
 
 ## Implementation Reference

@@ -40,8 +40,8 @@ voice to Nova 2.5 Sonic, PMS to fastmcp 4, and refresh the four owned uv locks.
 **Dependencies:** None — can start immediately
 **Suggested assignee:** factory (Python)
 **Estimated duration:** one factory build
-**Demo checkpoint:** own e2e run green on the branch env; arm64 LiveKit image builds; after merge, Demo deploy ECS
-log shows the Nova 2.5 Sonic session opening
+**Demo checkpoint:** `Branch env: deploy + e2e` green; arm64 LiveKit image builds in the sandbox (or in Demo
+deploy); after merge, a person confirms Demo deploy is green and its ECS log shows the Nova 2.5 Sonic session opening
 
 ### Unit 2: JS majors, pnpm overrides and a single JS test runner
 
@@ -58,7 +58,7 @@ removed unless still needed.
 **Dependencies:** None — can start immediately
 **Suggested assignee:** factory (frontend)
 **Estimated duration:** one factory build
-**Demo checkpoint:** demo served against a branch env signs in and chats
+**Demo checkpoint:** `build` (demo build, lint, tests) and `Branch env: deploy + e2e` (sign-in and chat) green
 
 ### Unit 3: Managed knowledge base
 
@@ -70,13 +70,14 @@ service-managed embedding and reranking; MCP `retrieve` on `managedSearchConfigu
 
 - managed knowledge base synced from the same S3 documents, ID passed to the MCP server
 - S3 Vectors bucket, index and Titan grant removed
-- post-deploy MCP integration tests pass on the branch env; upgrade proof recorded (sandbox run or post-merge Demo
-  deploy)
+- a knowledge-question e2e test; branch env deploy green (a failed ingestion fails it); the post-merge Demo deploy,
+  which upgrades the existing demo stacks, is the upgrade proof, recorded in the PR by a person
 
 **Dependencies:** None — can start immediately
 **Suggested assignee:** factory (infra)
 **Estimated duration:** one factory build
-**Demo checkpoint:** `test_mcp_server_integration.py -m integration` passes against the branch env
+**Demo checkpoint:** `Branch env: deploy + e2e` green; after merge, a person confirms Demo deploy (upgrade and the
+new knowledge e2e test) is green
 
 ### Unit 4: Chat and eval model IDs
 
@@ -94,7 +95,8 @@ prices, Haiku 5.5 simulator and two judges.
 **Dependencies:** Unit 1, Unit 2
 **Suggested assignee:** factory (full stack)
 **Estimated duration:** one factory build
-**Demo checkpoint:** one branch-env chat turn per picker model recorded in the PR
+**Demo checkpoint:** one sandbox Strands call per picker model recorded in the PR; `Branch env: deploy + e2e` green;
+after merge, a person confirms the per-model e2e test in Demo deploy and dispatches one smoke run of `model-eval.yml`
 
 ### Unit 5: Python 3.15 and build hygiene
 
@@ -111,23 +113,27 @@ configure-aws-credentials v6.3.3; Dependabot for GitHub Actions, weekly; aws-cdk
 **Dependencies:** Unit 1, Unit 2, Unit 3
 **Suggested assignee:** factory (infra/CI)
 **Estimated duration:** one factory build
-**Demo checkpoint:** own e2e run green on 3.15; arm64 LiveKit image builds; first Demo deploy after merge green
+**Demo checkpoint:** `Branch env: deploy + e2e` green; arm64 LiveKit image builds on 3.15 in the sandbox (or in
+Demo deploy); after merge, a person confirms the first Demo deploy is green
 
 ### Unit 6: Model comparison eval and default model pick
 
 **File:** `aidlc/sprints/deps-and-models/units/06-model-comparison-eval.md`
 **Branch:** `feature/06-model-comparison-eval`
-**Description:** Run the eval over the model set on a deployed copy of main, publish the report, and set the chat
-default by the planning rule. Runs against the demo env built by Demo deploy from the last merge.
+**Description:** After Units 1–5 merge and Demo deploy finishes, a person dispatches `model-eval.yml` (added by
+Unit 4) against the demo env and names the run in this unit's issue. The factory downloads the run's results,
+publishes the report and sets the chat default by the planning rule. The factory cannot reach the deploy account,
+and a sandbox run would need a simulated PMS and knowledge base, so the eval runs in CI against the real stack.
 **Key deliverables:**
 
 - `documentation/model-evaluation.md` with scores per judge, cost, latency
 - chat default set by the rule in every place it is configured
 
 **Dependencies:** Units 1–5
-**Suggested assignee:** factory (Python) with AWS access to the deploy account
+**Suggested assignee:** factory (Python), after a person dispatches the eval run
 **Estimated duration:** one factory build plus the eval run
-**Demo checkpoint:** report committed; branch env green with the chosen default
+**Demo checkpoint:** report committed from the named eval run; `Branch env: deploy + e2e` green with the chosen
+default
 
 ---
 
@@ -195,13 +201,14 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 
 - Who merges: a person
 - Prerequisite: as above
-- Unblocks: 06 (once 01–05 are all merged)
+- Unblocks: 06 (once 01–05 are all merged, Demo deploy has finished for the last of them, and a person has
+  dispatched `model-eval.yml` and named the run in Unit 6's issue)
 - Notes: 05 rebases workflow files over 02's pnpm changes
 
 **Merge 3: Unit 06 → main**
 
 - Who merges: a person
-- Prerequisite: eval report committed, new default green on branch env
+- Prerequisite: eval report committed from the named run, `Branch env: deploy + e2e` green with the new default
 - Unblocks: sprint close
 
 ### Merge Conflict Hotspots
@@ -226,12 +233,16 @@ Stream A (Python)            Stream B (JS)             Stream C (infra)
 - **Managed KB shape:** the managed knowledge base needs `managedSearchConfiguration`, non-semantic chunking and the
   managed connector; whether the connector honors the `.metadata.json` sidecars is unverified (Unit 3 checks).
 - **Pre-merge checks run main's CI:** `Branch env: deploy + e2e` checks out main's deploy-env action, CDK CLI and
-  e2e suite, so units 01, 02 and 05 also record their own e2e run, and Demo deploy after merge is the first real
-  run of their CI changes. Branch envs never deploy LiveKit; voice is proven by an arm64 image build pre-merge and
-  Demo deploy post-merge.
+  e2e suite, so a unit's own e2e and CI changes first run in the Demo deploy after merge; a person checks that run.
+  Branch envs never deploy LiveKit; voice is proven by an arm64 image build pre-merge (sandbox, if it can run
+  Docker) and Demo deploy post-merge.
 - **Python 3.15 wheels:** LiveKit's native wheels must exist for cp315 aarch64; Unit 5 holds only the blocked image.
 - **Lockfile ownership:** no unit may change a lockfile owned by another unit in the same wave.
 - **Eval cost:** Unit 6's run spends Bedrock tokens (estimate $10–30, unmeasured) in the blueprint deploy account.
+- **No deploy access for the factory:** the factory's sandbox can call Bedrock models but cannot create, deploy or
+  read any other AWS resource. Deploy and e2e evidence comes only from the PR's CI (`Branch env: deploy + e2e`) and,
+  after a person merges, from Demo deploy, which a person checks. The eval needs demo-role grants that the
+  maintainers apply (Unit 4 documents them in `documentation/cicd-roles.md`).
 
 ---
 
@@ -249,8 +260,10 @@ Applies to every unit before it can be merged to main:
 - [ ] Branch rebased on latest main before merge
 - [ ] Pre-merge parts of the demo checkpoint verified
 - [ ] Reviewed and merged by a person
-
-After merge, for units whose checkpoint or NFRs name a Demo deploy check (Units 1 and 5, and Unit 3 when its PR
-says the post-merge Demo deploy is the upgrade proof): run that check on the first Demo deploy and record the result
-in the unit's PR. A failure is fixed in a follow-up PR.
 - [ ] Outcome recorded in the unit's PR — before merging this unit, run unit-completion
+
+After merge, a person runs the post-merge part of the unit's checkpoint on the first Demo deploy and records the
+result in the unit's PR: Units 1–5 (Demo deploy green with the unit's own e2e and CI changes; Unit 1 also the ECS
+log of the Nova 2.5 Sonic session; Unit 3 the knowledge-base upgrade and the knowledge e2e test; Unit 4 the
+per-model e2e test and one `model-eval.yml` smoke run). The factory cannot do this: it has no access to the deploy
+account. A failure is fixed in a follow-up PR.

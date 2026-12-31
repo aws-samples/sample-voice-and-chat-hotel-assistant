@@ -44,10 +44,11 @@ own lock and is left to Unit 5.
 - `build` and `Branch env: deploy + e2e` pass on the PR's last commit, including the e2e chat and PMS gateway tests.
 - Branch envs never deploy LiveKit (`demo-deploy.yml:2-4`, `backend_stack.py:414-415`), so before merge the PR
   records `docker build --platform linux/arm64 -f packages/virtual-assistant/Dockerfile-livekit
-  packages/virtual-assistant` succeeding, and after merge the Demo deploy's voice agent is checked (agent connects
-  and the Nova 2.5 Sonic session opens, from ECS logs) as the unit's post-merge check.
-- `Branch env: deploy + e2e` runs main's e2e suite, so the PR also records a run of its own
-  `uv run --project e2e pytest e2e` against its branch env.
+  packages/virtual-assistant` succeeding in the build sandbox (if the sandbox cannot run Docker, the PR says so and
+  the first Demo deploy's image build is the proof). After merge a person checks the Demo deploy's voice agent
+  (agent connects and the Nova 2.5 Sonic session opens, from ECS logs) as the unit's post-merge check.
+- `Branch env: deploy + e2e` runs main's e2e suite, so this PR's e2e changes first run in the Demo deploy after
+  merge; a person confirms that run is green.
 - No new `# noqa`, skipped tests or widened version caps without a stated reason in the PR.
 
 **Risks:**
@@ -68,13 +69,13 @@ own lock and is left to Unit 5.
 changes the `retrieve` call), `packages/infra/stack/stack_constructs/livekit_ecs_construct.py` (Unit 5 changes runtimes nearby),
 `packages/virtual-assistant/Dockerfile-*` (Unit 5 changes the base image and uv install).
 
-**Suggested Bolts:**
+**Suggested steps:**
 
-- Bolt 1: workspace re-lock (drop the extra, LiveKit 1.9.7, drop the aws_sdk cap), port `virtual-assistant-common`
+- Step 1: workspace re-lock (drop the extra, LiveKit 1.9.7, drop the aws_sdk cap), port `virtual-assistant-common`
   and the chat agent to mcp 2, unit tests green.
-- Bolt 2: LiveKit agent on 1.9.7 with Nova 2.5 Sonic, ECS grant and `BEDROCK_MODEL_ID`, LiveKit README fixed.
-- Bolt 3: hotel-pms-simulation on fastmcp 4, `e2e` and `chatbot-messaging-backend` re-locked, member lockfile removed,
-  branch env and e2e green.
+- Step 2: LiveKit agent on 1.9.7 with Nova 2.5 Sonic, ECS grant and `BEDROCK_MODEL_ID`, LiveKit README fixed.
+- Step 3: hotel-pms-simulation on fastmcp 4, `e2e` and `chatbot-messaging-backend` re-locked, member lockfile removed;
+  open the PR and get `Branch env: deploy + e2e` green.
 
 ## Implementation Reference
 

@@ -37,7 +37,15 @@ harness; one unit keeps the list identical in all three. It changes no dependenc
   docs outside `.kiro/specs` history. The AI review lanes (`.github/ai-review/`, Opus 5.6 and GPT-6.2 Sol) are CI
   tooling, not the app, and are out of scope.
 - WHEN a user picks any model in the demo THE SYSTEM SHALL answer a chat message through the chat agent with that
-  model on a branch env (record one call per model in the PR).
+  model. Before merge the PR records one Strands call per model from the build sandbox (Bedrock only, no deployed
+  stack); the unit also adds an e2e test that sends one chat turn per picker model, which first runs in the Demo
+  deploy after merge (CI runs main's e2e suite).
+- THE SYSTEM SHALL add `.github/workflows/model-eval.yml`: `workflow_dispatch`, `environment: demo`, assumes the demo
+  role, runs `packages/virtual-assistant/eval/run_evaluation.py` against the demo stacks and uploads
+  `eval/results/<timestamp>/` as a workflow artifact. The PR SHALL list every AWS call the harness makes
+  (CloudFormation `DescribeStacks`, Bedrock invoke for agents, judges and simulator, SSM, Secrets Manager, the
+  reservations table) and add the grants the demo role lacks to `documentation/cicd-roles.md`; the maintainers apply
+  them in the account (the roles live outside this repo).
 - THE SYSTEM SHALL let the chat agent invoke every model in the set, including GPT and Grok, under the AgentCore
   runtime role (today `bedrock:InvokeModel*` on `*`), and Mantle-routed models with the extra permission they need.
 - IF no Gemma route answers a call through Strands (Mantle `/v1/chat/completions` rejected Gemma 4 and
@@ -50,7 +58,10 @@ harness; one unit keeps the list identical in all three. It changes no dependenc
 **NFRs:**
 
 - `build` and `Branch env: deploy + e2e` pass on the PR's last commit.
-- Each picker model answers within the chat agent's existing timeout on a branch env.
+- Each picker model answers within the chat agent's existing timeout in the sandbox calls; after merge a person
+  confirms the per-model e2e test is green in the Demo deploy.
+- `model-eval.yml` can only run once it is on main (`workflow_dispatch` reads the default branch), so its first run
+  is after merge: a person dispatches it once with one model as a smoke test and records the run in the PR.
 
 **Risks:**
 
@@ -65,13 +76,16 @@ harness; one unit keeps the list identical in all three. It changes no dependenc
 the picker and its tests move to React 19 and Vitest 5 there).
 
 **Merge hotspots:** `packages/demo/src/components/chatbot/ChatInput.tsx`, `packages/virtual-assistant/eval/*`
-(Unit 6 runs it).
+(Unit 6 uses its results), `.github/workflows/` (Unit 5 changes Python and action versions; `model-eval.yml` follows
+the same pins).
 
-**Suggested Bolts:**
+**Suggested steps:**
 
-- Bolt 1: Gemma route proof through Strands (Bedrock runtime or Mantle), result in the PR.
-- Bolt 2: demo picker, defaults, fixtures, docs; branch-env call per model.
-- Bolt 3: eval harness model list, prices, simulator, multiple judges with per-judge reporting.
+- Step 1: Gemma route proof through Strands (Bedrock runtime or Mantle), result in the PR.
+- Step 2: demo picker, defaults, fixtures, docs; sandbox call per model; per-model e2e test.
+- Step 3: eval harness model list, prices, simulator, multiple judges with per-judge reporting (a `models` input
+  lets one run cover a subset).
+- Step 4: `model-eval.yml` and the demo-role grants in `documentation/cicd-roles.md`.
 
 ## Implementation Reference
 

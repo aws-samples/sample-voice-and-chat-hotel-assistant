@@ -2,12 +2,15 @@
 
 Before merging this unit, run unit-completion.
 
-**Description:** Run the chat eval harness (`packages/virtual-assistant/eval/run_evaluation.py`) once against the
-demo environment that Demo deploy built from the last merge commit of Units 1–5 (the harness reads the fixed stack
-names `VirtualAssistantStack` / `HotelPmsStack`, `run_evaluation.py:152`, which are the demo env's; a fresh deploy
-under those names would overwrite it, and branch envs use a `pr-<n>-` prefix the harness cannot read), over every model in the sprint's model set and the 9 cases in
-`test-cases.jsonl`, with both judges (Claude Sonnet 5.6 and GPT-6.1 Terra) and the Haiku 5.5 simulator. Commit a
-report, `documentation/model-evaluation.md`, with per-model scores (per judge and averaged), cost and latency, and let
+**Description:** Turn one run of the `model-eval.yml` workflow (added by Unit 4) into the sprint's model report and
+default pick. The factory has no access to the deploy account, so it does not run the eval itself. After Units 1–5
+are merged and Demo deploy has finished for the last of them, a person dispatches `model-eval.yml` on main. That
+run calls the chat eval harness (`packages/virtual-assistant/eval/run_evaluation.py`) against the demo environment
+(the harness reads the fixed stack names `VirtualAssistantStack` / `HotelPmsStack`, `run_evaluation.py:152`) over
+every model in the sprint's model set and the 9 cases in `test-cases.jsonl`, with both judges (Claude Sonnet 5.6
+and GPT-6.1 Terra) and the Haiku 5.5 simulator, and uploads the results as an artifact. The person puts the run ID
+in this unit's issue before sending it to the factory. The factory downloads the artifact (`gh run download`) and
+commits a report, `documentation/model-evaluation.md`, with per-model scores (per judge and averaged), cost and latency, and let
 the result pick the chat's default model by the rule below. Change the default everywhere it is set
 (`backend_stack.py:106` `BEDROCK_MODEL_ID`, `virtual_assistant_chat/agent.py:367`, `.env.example`, the chat README,
 `Chatbot.tsx:34`).
@@ -21,8 +24,10 @@ they merge, and it owns the one decision the person delegated to the data.
 
 **User Stories:**
 
-- WHEN Units 1–5 are merged and Demo deploy has finished for the last of them THE SYSTEM SHALL run the eval over every
-  model in the set against the demo environment, recording the Demo deploy run ID and commit, and store the raw results in `eval/results/<timestamp>/`.
+- WHEN the issue names a `model-eval.yml` run THE SYSTEM SHALL download its artifact, commit the raw results to
+  `eval/results/<timestamp>/`, and record the eval run ID, the Demo deploy run ID and the commit both ran on.
+- IF the named run failed, or its commit is not the last merge of Units 1–5, THEN the factory SHALL stop and say so
+  in the issue rather than report on partial results.
 - THE SYSTEM SHALL publish `documentation/model-evaluation.md` with, per model: output, trajectory, goal-success and
   conversation-outcome scores per judge and averaged, total cost, median latency, and the commit and date of the run.
 - WHEN the selection rule names a model THE SYSTEM SHALL make it the chat default in every place listed above, and
@@ -37,19 +42,29 @@ they merge, and it owns the one decision the person delegated to the data.
 - `build` and `Branch env: deploy + e2e` pass on the PR's last commit (with the new default).
 - The eval run's Bedrock cost is recorded from the harness's cost table; planning estimate $10–30, unmeasured.
 
+**Why this route:** the harness needs the deployed stack outputs, the PMS MCP gateway, the managed knowledge base and
+the reservations table. Running it in the factory sandbox (which can call Bedrock only) would mean building a
+simulated PMS and knowledge base, and the scores would then not measure what Units 1–5 ship. A dispatched workflow
+on the demo env measures the real stack and needs only the demo-role grants Unit 4 documents, which the
+maintainers apply.
+
 **Risks:**
 
 - Judges disagree (Sonnet vs Terra) — mitigate by reporting both and selecting on the average, as decided.
 - 9 cases are a small sample, so scores within a few points are noise — mitigated by the 5-point band in the rule.
-- The demo env could lag main — mitigate by checking the Demo deploy run for the last merge commit succeeded before
-  the eval and recording it.
+- The demo env could lag main — mitigate by the person dispatching the eval only after the Demo deploy run for the
+  last merge commit succeeded, and the factory checking the commit (above).
+- The eval writes test reservations to the shared demo env — the harness already deletes its own reservations before
+  each run (`cleanup_test_reservations`); the eval is a one-off, dispatched by a person.
 
-**Dependencies:** Unit 1, Unit 2, Unit 3, Unit 4, Unit 5 (all merged to main).
+**Dependencies:** Unit 1, Unit 2, Unit 3, Unit 4, Unit 5 (all merged to main), then one successful `model-eval.yml`
+run dispatched by a person, named in this unit's issue.
 
-**Suggested Bolts:**
+**Suggested steps:**
 
-- Bolt 1: confirm Demo deploy of the last merge commit, run the eval, commit raw results and the report.
-- Bolt 2: apply the selection rule, change the default, branch env and e2e green.
+- Step 1: check the named `model-eval.yml` run and its commit, download the artifact, commit raw results and the
+  report.
+- Step 2: apply the selection rule, change the default; open the PR and get `Branch env: deploy + e2e` green.
 
 ## Implementation Reference
 

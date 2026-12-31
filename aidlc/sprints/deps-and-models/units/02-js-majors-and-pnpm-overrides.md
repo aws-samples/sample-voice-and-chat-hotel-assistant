@@ -29,7 +29,8 @@ the lint/type majors ride with the lockfile.
   with the package that still pulls the old version.
 - IF an override must stay THEN THE SYSTEM SHALL declare it in `pnpm-workspace.yaml`, not in `package.json`.
 - THE SYSTEM SHALL declare `engines.node` as `>=22`, matching CI and the aws-cdk CLI requirement.
-- WHEN the demo is served against a branch env THE SYSTEM SHALL sign in, chat and show the model picker as before.
+- THE SYSTEM SHALL keep sign-in, chat and the model picker working as before: the demo's component tests cover
+  them in `build`, and `Branch env: deploy + e2e` signs in and chats against the deployed stack.
 
 **NFRs:**
 
@@ -51,12 +52,12 @@ the lint/type majors ride with the lockfile.
 **Merge hotspots:** `packages/demo/src/components/chatbot/ChatInput.tsx` and its tests (Unit 4 changes the model
 list), `.github/workflows/*.yml` (Unit 5 changes Python and action versions).
 
-**Suggested Bolts:**
+**Suggested steps:**
 
-- Bolt 1: Jest removal, Nx 24 alignment, pnpm 12 with `packageManager` and `engines`, workflow pnpm version.
-- Bolt 2: React 19, Vite 8, Vitest 5, jsdom and testing-library majors, demo code and tests fixed.
-- Bolt 3: TypeScript 7, ESLint 10, remaining majors and in-range bumps, aws-cdk CLI pin.
-- Bolt 4: override removal one by one with lockfile evidence; survivors to `pnpm-workspace.yaml`.
+- Step 1: Jest removal, Nx 24 alignment, pnpm 12 with `packageManager` and `engines`, workflow pnpm version.
+- Step 2: React 19, Vite 8, Vitest 5, jsdom and testing-library majors, demo code and tests fixed.
+- Step 3: TypeScript 7, ESLint 10, remaining majors and in-range bumps, aws-cdk CLI pin.
+- Step 4: override removal one by one with lockfile evidence; survivors to `pnpm-workspace.yaml`.
 
 ## Implementation Reference
 

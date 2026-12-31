@@ -34,8 +34,10 @@ reader (the MCP server). It owns its data and lifecycle, plus the one reader cal
 - THE SYSTEM SHALL no longer create the S3 Vectors bucket, the vector index or any grant on
   `amazon.titan-embed-text-v2:0`.
 - WHEN an existing deployment of main upgrades with plain `cdk deploy --all` THE SYSTEM SHALL replace the old
-  knowledge base without manual steps. The PR SHALL record that upgrade run if the builder can deploy main and then
-  the PR in a sandbox; otherwise the post-merge Demo deploy is the upgrade proof and the PR SHALL say so.
+  knowledge base without manual steps. Branch envs are fresh deploys, so the Demo deploy after merge (which upgrades
+  the existing demo stacks) is the upgrade proof; the PR says so, and a person records that run's result in the PR.
+- THE SYSTEM SHALL add an e2e test (`e2e/`) that asks a hotel-knowledge question in chat and checks the answer comes
+  from the hotel's documents, so retrieval is proven by CI from then on.
 - IF ingestion fails during deploy THEN THE SYSTEM SHALL fail the deployment (not report success with an empty
   knowledge base).
 - THE SYSTEM SHALL keep least-privilege IAM: the knowledge base role reads only the documents bucket, and the MCP
@@ -45,8 +47,9 @@ reader (the MCP server). It owns its data and lifecycle, plus the one reader cal
 
 - `build` and `Branch env: deploy + e2e` pass on the PR's last commit; the branch env destroys cleanly. That check
   runs main's e2e suite, which asks no knowledge question, so it does not prove retrieval.
-- `pytest tests/post_deploy/test_mcp_server_integration.py -m integration` (packages/hotel-pms-simulation) against
-  the PR's branch env passes, recorded in the PR.
+- Before merge, retrieval is covered by unit tests of the `retrieve` request shape and by the branch env deploy
+  itself (a failed ingestion fails it). The new knowledge e2e test first runs in the Demo deploy after merge, because
+  CI runs main's e2e suite; a person confirms that run is green.
 - cdk-nag passes with no new suppression without a written reason.
 
 **Risks:**
@@ -63,12 +66,12 @@ reader (the MCP server). It owns its data and lifecycle, plus the one reader cal
 ports it to fastmcp 4 and this unit changes the `retrieve` call; the second to merge rebases.
 `packages/infra/stack/hotel_pms_stack.py` (Unit 5 changes Lambda runtimes).
 
-**Suggested Bolts:**
+**Suggested steps:**
 
-- Bolt 1: managed knowledge base construct (new construct ID) replaces the S3 Vectors construct; chunking, data
+- Step 1: managed knowledge base construct (new construct ID) replaces the S3 Vectors construct; chunking, data
   source type, ingestion that fails the deploy on failure, IAM; synth and unit tests.
-- Bolt 2: MCP server `retrieve` on `managedSearchConfiguration`, sidecar metadata check.
-- Bolt 3: branch env deploy, post-deploy MCP integration tests, upgrade proof.
+- Step 2: MCP server `retrieve` on `managedSearchConfiguration`, sidecar metadata check.
+- Step 3: knowledge e2e test; open the PR and get `Branch env: deploy + e2e` green.
 
 ## Implementation Reference
 

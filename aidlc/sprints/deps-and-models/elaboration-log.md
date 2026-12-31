@@ -244,6 +244,32 @@ evidence-backed and changes no owner decision):
 Validator re-run: DAG valid (01, 02, 03 roots; 04 <- 01,02; 05 <- 01,02,03; 06 <- 01-05; no cycles), plan waves
 match ({01,02,03} -> {04,05} -> {06}), every decision still mapped.
 
+## Correction: factory has no deploy access (plan PR review, 2026-12-31)
+
+Decision (source: Owner, 2026-12-31): the software factory has no access to the AWS deploy account. Its sandbox can
+call Bedrock models but cannot create, deploy or read any other resource. A factory unit gets deploy and e2e
+evidence only by opening its PR and waiting for `Branch env: deploy + e2e`, and after a person merges, from Demo
+deploy, which a person checks. The plan wrongly assumed sandbox deploys, runs against branch envs and AWS access for
+Unit 6. Changes:
+
+- Unit 3: the MCP integration test against the branch env and the sandbox upgrade run are gone. It adds a
+  knowledge-question e2e test; the post-merge Demo deploy (an upgrade of the existing demo stacks) is the upgrade
+  proof and first run of that test, recorded by a person. This supersedes items 3 and 7 of the structure review.
+- Units 1 and 5: "own e2e run against the branch env" becomes the first Demo deploy after merge, checked by a
+  person; the arm64 LiveKit image build runs in the sandbox if it can run Docker, otherwise Demo deploy builds it.
+- Unit 2: the "demo served against a branch env" check becomes `build` plus `Branch env: deploy + e2e`.
+- Unit 4: one Strands call per picker model from the sandbox (Bedrock only) plus a per-model e2e test that first
+  runs in Demo deploy; it also adds `model-eval.yml` (`workflow_dispatch`, demo environment) and documents the
+  demo-role grants the eval needs in `documentation/cicd-roles.md`.
+- Unit 6 (re-planned): after Units 1–5 merge and Demo deploy finishes, a person dispatches `model-eval.yml` and names
+  the run in Unit 6's issue; the factory downloads the artifact, writes the report and sets the default. Chosen over
+  a sandbox run because the harness needs the deployed stack outputs, PMS gateway, knowledge base and reservations
+  table; simulating them would be a build of its own and would not measure what Units 1–5 ship. This supersedes
+  item 6 of the structure review.
+
+Terminology (source: Owner, 2026-12-31): a bolt is the whole iteration this plan describes, so the units' "Suggested
+Bolts" are now "Suggested steps".
+
 ## Phase: HANDOFF
 
 Mode: team, factory handle `aws-latam-pace-blueprint-maintainer`, base `main`.
