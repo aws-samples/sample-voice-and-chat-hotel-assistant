@@ -4,8 +4,8 @@ useDefault = true
 [[rules]]
 id = "aws-account-id"
 description = "Possible AWS account ID: any standalone 12-digit number"
-# Intent: flag every 12-digit run, prose included, unless a digit, letter, _, ., + or - touches it (UUID tails, decimals, +phone numbers). No keywords, so every line is checked.
-regex = '''(?:^|[^0-9A-Za-z_.+-])([0-9]{12})(?:[^0-9A-Za-z_]|$)'''
+# Intent: flag every 12-digit run, prose included, unless a digit, letter or _ touches it, or a ., + or - comes right before it (decimals, +phone numbers, UUID tails). The right edge is zero-width so the next ID's separator is not consumed. No keywords, so every line is checked.
+regex = '''(?:^|[^0-9A-Za-z_.+-])([0-9]{12})\b'''
 secretGroup = 1
 
 [[rules.allowlists]]

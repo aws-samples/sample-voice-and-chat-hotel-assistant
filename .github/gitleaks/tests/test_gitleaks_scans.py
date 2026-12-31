@@ -132,6 +132,22 @@ class AccountIdRuleTest(unittest.TestCase):
                 self.assertNotEqual(code, 0, output)
                 self.assertIn("aws-account-id", output)
 
+    def test_flags_account_id_right_after_a_placeholder(self):
+        # A match must not consume the separator the next ID needs, or a
+        # placeholder in front of a real ID would hide it.
+        placeholder = "123456789012"
+        for text in [
+            f"{placeholder} {FAKE_ACCOUNT_ID}",
+            f"{placeholder},{FAKE_ACCOUNT_ID}",
+            f"{placeholder}\n{FAKE_ACCOUNT_ID}\n{placeholder}",
+            f"{placeholder}\n{placeholder}\n{FAKE_ACCOUNT_ID}\n{placeholder}",
+            f"{placeholder}\n{placeholder}\n{placeholder}\n{FAKE_ACCOUNT_ID}",
+        ]:
+            with self.subTest(text=text):
+                code, output = self.scan(text)
+                self.assertNotEqual(code, 0, output)
+                self.assertIn("aws-account-id", output)
+
     def test_ignores_non_account_numbers(self):
         for text in [
             "arn:aws:iam::123456789012:role/example and 111122223333",
