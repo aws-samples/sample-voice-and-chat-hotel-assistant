@@ -108,7 +108,8 @@ See [divergences.md](divergences.md).
 
 - 2.6 and 2.8 are done for seven models. @jstrunk dropped Amazon Ergo 1.0 from them, because the accounts do not have
   access to it yet.
-- 4.4 was met on c0595e5. It stays open until the checks pass on the commit that leaves Ergo out.
+- 4.4: `build` and e2e passed on 427de20, which leaves Ergo out. The next commit fixes the AI review findings on it and
+  needs its own pass.
 - 4.1: the harness reads the MCP config parameter `/hotel-assistant/mcp-config`, the secret
   `HotelPmsStack/mcp-credentials` (covered by the `<stack>/*` grant) and the reservations table in the
   `ReservationsTableName` output of `HotelPmsStack`.

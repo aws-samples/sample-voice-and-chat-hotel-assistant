@@ -55,7 +55,8 @@ per judge, but running the whole harness against a stub agent showed four failur
   @jstrunk confirmed on 2027-01-01 that neither the sandbox nor the deploy accounts have access to Ergo yet.
 - **Done:** By his decision, Ergo stays in the picker and the other seven models meet the per-model checks. The e2e
   test leaves Ergo out, and the eval runs it only when `--models` names it. Once the accounts have access, add it
-  to `PICKER_MODELS` in `e2e/test_chat.py` and remove `DEFAULT_MODELS` from `eval/model_set.py`.
+  to `PICKER_MODELS` in `e2e/test_chat.py` and set `DEFAULT_MODELS = MODELS` in `eval/model_set.py`,
+  then update `test_parse_models` and the Ergo notes in the READMEs.
 
 ## A failed turn silences its conversation (not fixed here)
 

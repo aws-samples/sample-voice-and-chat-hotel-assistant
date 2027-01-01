@@ -61,7 +61,8 @@ from virtual_assistant_common.mcp.config_manager import MCPConfigManager
 
 def redact(text: str) -> str:
     """Hide ARNs and account IDs: AWS errors contain them, and the logs and results of a CI run are public."""
-    return re.sub(r"\b\d{12}\b", "<account>", re.sub(r"arn:aws[^\s\"',]*", "<arn>", text))
+    text = re.sub(r"arn(:|%3A)aws[^\s\"',]*", "<arn>", text, flags=re.IGNORECASE)  # %3A: AgentCore runtime URLs
+    return re.sub(r"(?<!\d)\d{12}(?!\d)", "<account>", text)
 
 
 class RedactingFormatter(logging.Formatter):

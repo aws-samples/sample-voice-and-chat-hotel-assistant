@@ -175,6 +175,12 @@ async def test_errors_hide_arns_and_account_ids():
     record = logging.LogRecord("x", logging.ERROR, "f", 1, "failed: %s", (error,), None)
     assert account not in ev.RedactingFormatter().format(record)
 
+    url = (
+        f"https://example.com/runtimes/arn%3Aaws%3Abedrock-agentcore%3Aus-east-1%3A{account}%3Aruntime%2Fx/invocations"
+    )
+    assert ev.redact(url) == "https://example.com/runtimes/<arn>"
+    assert ev.redact(f"us-east-1%3A{account}%3Aruntime") == "us-east-1%3A<account>%3Aruntime"
+
 
 def test_analysis_keeps_the_id_and_recorded_cost_of_a_retired_model(tmp_path):
     case = {"elapsed_seconds": 1.0, "token_usage": {"input_tokens": 10, "output_tokens": 10}, "cost_usd": 0.5}

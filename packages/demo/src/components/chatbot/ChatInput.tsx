@@ -20,7 +20,7 @@ export interface ChatInputRef {
   focus: () => void;
 }
 
-// Ordered by input price. e2e/test_chat.py lists the same IDs.
+// Ordered by input price. e2e/test_chat.py lists the same IDs, except Amazon Ergo 1.0.
 const MODEL_OPTIONS = [
   { label: 'Amazon Nova Micro', value: 'us.amazon.nova-micro-v1:0', acceptsTemperature: true },
   { label: 'Claude Haiku 5.5', value: 'global.anthropic.claude-haiku-5-5' },

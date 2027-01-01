@@ -261,9 +261,11 @@ npm install -g aws-cdk
 
 This prototype uses Amazon Nova models on Amazon Bedrock by default; the demo's
 model picker also offers Amazon Ergo, Anthropic, OpenAI and xAI models. Amazon
-models are enabled by default, while Anthropic models require a marketplace
-subscription. For the OpenAI and xAI models, check model access in the Amazon
-Bedrock console.
+Nova models are enabled by default, while Anthropic models require a marketplace
+subscription. For Amazon Ergo and the OpenAI and xAI models, check model access
+in the Amazon Bedrock console: picking a model your account cannot use returns an
+error. Amazon Ergo 1.0 is not tested yet, because the project's own accounts do
+not have access to it.
 
 **Recommended approach**: Subscribe to all Anthropic models to ensure
 compatibility with current and future model versions:
