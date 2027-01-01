@@ -12,12 +12,13 @@ Evaluates the hotel chat agent across the 8 Amazon Bedrock models of the demo's 
 
 ```bash
 cd packages/virtual-assistant
-uv run python eval/run_evaluation.py            # every model
+uv run python eval/run_evaluation.py            # every model except Amazon Ergo 1.0
 uv run python eval/run_evaluation.py --models us.amazon.nova-micro-v1:0,global.amazon.nova-2-lite-v1:0
 ```
 
 `--models` takes comma-separated IDs from `eval/model_set.py` and rejects any
-other. The script exits with 1 when a case, a judge or a whole model failed to
+other. Amazon Ergo 1.0 runs only when `--models` names it, until the demo account
+has access to it. The script exits with 1 when a case, a judge or a whole model failed to
 run; `summary.json` lists those errors per model.
 
 ### From GitHub Actions

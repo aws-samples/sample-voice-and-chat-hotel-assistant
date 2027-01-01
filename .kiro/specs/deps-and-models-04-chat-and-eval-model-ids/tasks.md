@@ -52,7 +52,7 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
   (`amazon.nova-sonic-v1:0` becomes the voice model main now uses). Then run
   `git grep -n -E "nova-lite-v1|nova-pro-v1|claude-3|haiku-4-5|sonnet-4-6|nova-sonic-v1" -- ':!.kiro/specs' ':!aidlc' ':!.github/ai-review' ':!scripts/bedrock_subscribe.py' ':!*.lock' ':!pnpm-lock.yaml'`
   and expect no output. _Requirements: 4.1, 4.2, 4.3_
-- [ ] 2.6 From the sandbox, run one Strands turn with one tool per model in the set through
+- [x] 2.6 From the sandbox, run one Strands turn with one tool per model in the set through
   `AgentFactory.create_agent`-equivalent code (a `BedrockModel` built the way 2.1 builds it, with
   `temperature=0.2` requested). Record model, seconds, whether the tool was called and the reply in the PR.
   _Requirements: 2.4, NFR-2_
@@ -60,7 +60,7 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
   sends one message with that `modelId` and a temperature of 0.2 through the messaging API and expects a reply
   naming a hotel within 120 s. List the models in the test with a comment naming `ChatInput.tsx`. Update
   `e2e/README.md`. _Requirements: 2.5_
-- [ ] 2.8 Checkpoint: lint, tests and synth pass; the grep in 2.5 is empty; the PR has the eight sandbox results.
+- [x] 2.8 Checkpoint: lint, tests and synth pass; the grep in 2.5 is empty; the PR has the eight sandbox results.
   _Requirements: 1, 2, 4_
 
 ## Step 3: Eval harness
@@ -106,7 +106,9 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
 
 See [divergences.md](divergences.md).
 
-- 2.6 and 2.8 are open: seven of the eight models answered from the sandbox; Amazon Ergo 1.0 was throttled on every call.
+- 2.6 and 2.8 are done for seven models. @jstrunk dropped Amazon Ergo 1.0 from them, because the accounts do not have
+  access to it yet.
+- 4.4 was met on c0595e5. It stays open until the checks pass on the commit that leaves Ergo out.
 - 4.1: the harness reads the MCP config parameter `/hotel-assistant/mcp-config`, the secret
   `HotelPmsStack/mcp-credentials` (covered by the `<stack>/*` grant) and the reservations table in the
   `ReservationsTableName` output of `HotelPmsStack`.

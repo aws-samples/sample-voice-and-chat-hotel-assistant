@@ -31,7 +31,7 @@ per judge, but running the whole harness against a stub agent showed four failur
 
 - **Plan:** One price table makes every model's cost non-zero.
 - **Found:** Both scripts rebuilt the model ID from the result file name, which fails for IDs without a version suffix.
-- **Done:** The file name is looked up in the model table.
+- **Done:** The ID is read from the results file next to each conversation log.
 
 ## What counts as a failed evaluation
 
@@ -47,13 +47,15 @@ per judge, but running the whole harness against a stub agent showed four failur
   Sonic grant for rollback.
 - **Done:** Removed the Nova Sonic 1 grant.
 
-## Amazon Ergo 1.0 not verified from the build sandbox
+## Amazon Ergo 1.0 is offered but not tested
 
 - **Plan:** One Strands turn per model from the sandbox.
 - **Found:** Every Ergo call returned `ThrottlingException: Too many tokens`, over seven attempts in an hour. The other seven
   models answered and called the tool.
-- **Done:** Ergo stays in the set on the spec's own measurement in the deploy account. Task 2.6 stays open until the
-  per-model e2e test passes for Ergo in the Demo deploy.
+  @jstrunk confirmed on 2027-01-01 that neither the sandbox nor the deploy accounts have access to Ergo yet.
+- **Done:** By his decision, Ergo stays in the picker and the other seven models meet the per-model checks. The e2e
+  test leaves Ergo out, and the eval runs it only when `--models` names it. Once the accounts have access, add it
+  to `PICKER_MODELS` in `e2e/test_chat.py` and remove `DEFAULT_MODELS` from `eval/model_set.py`.
 
 ## A failed turn silences its conversation (not fixed here)
 

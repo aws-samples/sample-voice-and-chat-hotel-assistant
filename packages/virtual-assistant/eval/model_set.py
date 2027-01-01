@@ -27,6 +27,8 @@ MODEL_SET = [
     Model("Claude Sonnet 5.6", "global.anthropic.claude-sonnet-5-6", 2.00, 10.00),
 ]
 MODELS = [m.model_id for m in MODEL_SET]
+# Amazon Ergo 1.0 runs only when --models names it, until the demo account has access to it.
+DEFAULT_MODELS = [m for m in MODELS if m != "global.amazon.ergo-1.0"]
 
 
 def calculate_cost(model_id: str, input_tokens: int, output_tokens: int) -> float:

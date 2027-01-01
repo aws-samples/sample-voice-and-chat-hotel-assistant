@@ -42,7 +42,7 @@ from pathlib import Path
 from statistics import mean
 
 import boto3
-from model_set import MODELS, calculate_cost, file_label, logged_model_id
+from model_set import DEFAULT_MODELS, MODELS, calculate_cost, file_label, logged_model_id
 from pydantic import BaseModel, Field
 from strands import Agent
 from strands.models import BedrockModel
@@ -1367,10 +1367,10 @@ def cleanup_factories():
 def parse_models(argv: list[str] | None = None) -> list[str]:
     """Models to evaluate from the command line; exits with the valid IDs when one is outside the model set."""
     parser = argparse.ArgumentParser(description="Evaluate the chat agent across Bedrock models.")
-    parser.add_argument("--models", help="comma-separated model IDs (default: the whole model set)")
+    parser.add_argument("--models", help="comma-separated model IDs (default: all but Amazon Ergo 1.0)")
     args = parser.parse_args(argv)
     if args.models is None:
-        return MODELS
+        return DEFAULT_MODELS
     models = list(dict.fromkeys(m.strip() for m in args.models.split(",") if m.strip()))
     unknown = [m for m in models if m not in MODELS]
     if unknown or not models:

@@ -205,7 +205,9 @@ def test_both_reports_use_the_recorded_total_of_a_multi_turn_case(tmp_path):
 
 
 def test_parse_models():
-    assert ev.parse_models([]) == MODELS
+    ergo = "global.amazon.ergo-1.0"
+    assert ev.parse_models([]) == [m for m in MODELS if m != ergo]
+    assert ev.parse_models(["--models", ergo]) == [ergo]
     assert ev.parse_models(["--models", f"{MODELS[2]}, {MODELS[0]}"]) == [MODELS[2], MODELS[0]]
 
 

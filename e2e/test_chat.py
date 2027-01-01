@@ -21,13 +21,13 @@ QUESTION = "Hello! Which hotels do you have? Please list them by name."
 ERROR_REPLY = "having trouble processing your request"
 
 # The demo's picker: MODEL_OPTIONS in packages/demo/src/components/chatbot/ChatInput.tsx.
+# Amazon Ergo 1.0 is left out until the deploy accounts have access to it.
 PICKER_MODELS = [
     "us.amazon.nova-micro-v1:0",
     "global.anthropic.claude-haiku-5-5",
     "global.openai.gpt-6-luna",
     "global.amazon.nova-2-lite-v1:0",
     "global.openai.gpt-6.1-terra",
-    "global.amazon.ergo-1.0",
     "global.xai.grok-4.7",
     "global.anthropic.claude-sonnet-5-6",
 ]
