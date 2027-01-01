@@ -32,7 +32,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
     4. If no remaining messages, deletes buffer entry
 
     Args:
-        event: Contains user_id
+        event: Contains user_id and conversation_id (the buffer row key)
         context: Lambda context
 
     Returns:
@@ -55,13 +55,19 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         # Extract parameters from event
         user_id = event.get("user_id")
 
+        conversation_id = event.get("conversation_id")
+
         if not user_id:
             raise ValueError("Missing required parameter: user_id")
+        if not conversation_id:
+            raise ValueError("Missing required parameter: conversation_id")
+
+        buffer_key = {"user_id": user_id, "conversation_id": conversation_id}
 
         logger.info(f"Deleting processed messages for user {user_id}")
 
         # Get current buffer
-        response = buffer_table.get_item(Key={"user_id": user_id})
+        response = buffer_table.get_item(Key=buffer_key)
 
         if "Item" not in response:
             # Buffer already cleaned up
@@ -81,14 +87,14 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         if remaining_messages:
             # Update buffer with only non-processed messages
             buffer_table.update_item(
-                Key={"user_id": user_id},
+                Key=buffer_key,
                 UpdateExpression="SET messages = :msgs",
                 ExpressionAttributeValues={":msgs": remaining_messages},
             )
             logger.info(f"Updated buffer for user {user_id} with {len(remaining_messages)} remaining messages")
         else:
             # No remaining messages, delete the buffer entry
-            buffer_table.delete_item(Key={"user_id": user_id})
+            buffer_table.delete_item(Key=buffer_key)
             logger.info(f"Deleted buffer entry for user {user_id} (no remaining messages)")
 
         metrics.add_metric(name="ProcessedMessagesDeleted", unit="Count", value=deleted_count)
