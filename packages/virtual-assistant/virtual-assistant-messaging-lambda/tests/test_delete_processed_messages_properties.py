@@ -79,7 +79,7 @@ def test_property_12_delete_only_after_success(buffer_data):
     Validates: Requirements 4.5
     """
     user_id, buffer_item = buffer_data
-    event = {"user_id": user_id}
+    event = {"user_id": user_id, "conversation_id": "conv-1"}
 
     # Mock DynamoDB
     mock_table = MagicMock()
@@ -240,7 +240,7 @@ def test_delete_messages_empty_buffer(user_id):
 
     Feature: stepfunctions-message-buffering
     """
-    event = {"user_id": user_id}
+    event = {"user_id": user_id, "conversation_id": "conv-1"}
 
     # Mock DynamoDB
     mock_table = MagicMock()
@@ -280,7 +280,7 @@ def test_delete_messages_all_processing(messages):
         "last_update_time": 1234567890.0,
         "ttl": 1234568490,
     }
-    event = {"user_id": user_id}
+    event = {"user_id": user_id, "conversation_id": "conv-1"}
 
     # Mock DynamoDB
     mock_table = MagicMock()
@@ -320,7 +320,7 @@ def test_delete_messages_none_processing(messages):
         "last_update_time": 1234567890.0,
         "ttl": 1234568490,
     }
-    event = {"user_id": user_id}
+    event = {"user_id": user_id, "conversation_id": "conv-1"}
 
     # Mock DynamoDB
     mock_table = MagicMock()

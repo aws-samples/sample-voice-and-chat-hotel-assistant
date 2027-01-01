@@ -39,7 +39,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
     3. All messages (original + new) will be processed together after retry
 
     Args:
-        event: Contains user_id and retry_count
+        event: Contains user_id, conversation_id (the buffer row key) and retry_count
         context: Lambda context
 
     Returns:
@@ -48,6 +48,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         }
     """
     user_id = event["user_id"]
+    conversation_id = event["conversation_id"]
     retry_count = event.get("retry_count", 0)
 
     logger.info(
@@ -62,7 +63,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         # Get current buffer
         response = dynamodb.get_item(
             TableName=MESSAGE_BUFFER_TABLE,
-            Key={"user_id": {"S": user_id}},
+            Key={"user_id": {"S": user_id}, "conversation_id": {"S": conversation_id}},
         )
 
         if "Item" not in response:
@@ -83,7 +84,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         # Update buffer: unmark messages and set waiting state to true
         dynamodb.update_item(
             TableName=MESSAGE_BUFFER_TABLE,
-            Key={"user_id": {"S": user_id}},
+            Key={"user_id": {"S": user_id}, "conversation_id": {"S": conversation_id}},
             UpdateExpression="SET messages = :msgs, waiting_state = :true",
             ExpressionAttributeValues={
                 ":msgs": {"L": updated_messages},

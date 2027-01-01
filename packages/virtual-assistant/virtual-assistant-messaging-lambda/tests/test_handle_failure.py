@@ -57,7 +57,7 @@ def test_handle_failure_marks_processing_messages_as_failed(mock_env, mock_dynam
     }
 
     # Create event
-    event = {"user_id": user_id, "error": error_details}
+    event = {"user_id": user_id, "conversation_id": "conv-1", "error": error_details}
 
     # Call handler
     result = lambda_handler(event, MagicMock())
@@ -92,7 +92,7 @@ def test_handle_failure_with_no_processing_messages(mock_env, mock_dynamodb_tabl
     }
 
     # Create event
-    event = {"user_id": user_id, "error": "Some error"}
+    event = {"user_id": user_id, "conversation_id": "conv-1", "error": "Some error"}
 
     # Call handler
     result = lambda_handler(event, MagicMock())
@@ -117,7 +117,7 @@ def test_handle_failure_with_empty_buffer(mock_env, mock_dynamodb_table, mock_pl
     mock_dynamodb_table.get_item.return_value = {}
 
     # Create event
-    event = {"user_id": user_id, "error": "Some error"}
+    event = {"user_id": user_id, "conversation_id": "conv-1", "error": "Some error"}
 
     # Call handler
     result = lambda_handler(event, MagicMock())
@@ -150,7 +150,7 @@ def test_handle_failure_logs_error_details(mock_env, mock_dynamodb_table, mock_p
     }
 
     # Create event
-    event = {"user_id": user_id, "error": error_details}
+    event = {"user_id": user_id, "conversation_id": "conv-1", "error": error_details}
 
     # Call handler with logger mock
     with patch("virtual_assistant_messaging_lambda.handlers.handle_failure.logger") as mock_logger:
@@ -196,7 +196,7 @@ def test_handle_failure_continues_on_individual_message_failure(mock_env, mock_d
     mock_platform_router.update_message_status.side_effect = mock_update_status
 
     # Create event
-    event = {"user_id": user_id, "error": "Some error"}
+    event = {"user_id": user_id, "conversation_id": "conv-1", "error": "Some error"}
 
     # Call handler
     result = lambda_handler(event, MagicMock())
@@ -228,7 +228,7 @@ def test_handle_failure_missing_environment_variable(mock_dynamodb_table, mock_p
     Requirements: 7.5
     """
     # Create event
-    event = {"user_id": "test-user-123", "error": "Some error"}
+    event = {"user_id": "test-user-123", "conversation_id": "conv-1", "error": "Some error"}
 
     # Call handler without environment variable
     with pytest.raises(ValueError, match="Missing required environment variable: MESSAGE_BUFFER_TABLE"):

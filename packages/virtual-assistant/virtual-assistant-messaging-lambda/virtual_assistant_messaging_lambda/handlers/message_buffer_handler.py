@@ -6,6 +6,7 @@
 import json
 import os
 import time
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -162,12 +163,14 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
 
                 logger.debug(
                     f"Writing to DynamoDB - user_id: {message_event.sender_id}, "
-                    f"session_id: {message_event.conversation_id}, ttl: {ttl}"
+                    f"conversation_id: {message_event.conversation_id}, ttl: {ttl}"
                 )
 
-                # Write to buffer
+                # Write to the conversation's buffer row. Keying by user and conversation keeps a message
+                # out of a row (and session) that another conversation of the same user still holds.
+                buffer_key = {"user_id": message_event.sender_id, "conversation_id": message_event.conversation_id}
                 buffer_table.update_item(
-                    Key={"user_id": message_event.sender_id},
+                    Key=buffer_key,
                     UpdateExpression=(
                         "SET messages = list_append(if_not_exists(messages, :empty), :msg), "
                         "session_id = if_not_exists(session_id, :session), "
@@ -194,7 +197,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
                 try:
                     # Try to set waiting_state = true only if it doesn't exist or is false
                     buffer_table.update_item(
-                        Key={"user_id": message_event.sender_id},
+                        Key=buffer_key,
                         UpdateExpression="SET waiting_state = :true",
                         ConditionExpression="attribute_not_exists(waiting_state) OR waiting_state = :false",
                         ExpressionAttributeValues={
@@ -207,8 +210,10 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
                     logger.debug(f"Successfully set waiting_state=true for user {message_event.sender_id}")
 
                     # Start Step Functions workflow
-                    execution_name = f"batch-{message_event.sender_id}-{int(current_time * 1000)}"
-                    workflow_input = {"user_id": message_event.sender_id}
+                    # Unique per start: two conversations of one user can start in the same millisecond, and
+                    # Step Functions rejects a reused name with a different input.
+                    execution_name = f"batch-{uuid.uuid4().hex}"
+                    workflow_input = buffer_key
 
                     logger.debug(
                         f"Starting Step Functions execution - name: {execution_name}, "
