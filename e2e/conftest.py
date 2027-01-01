@@ -8,7 +8,7 @@ VIRTUAL_ASSISTANT_STACK (default `VirtualAssistantStack`) in AWS_REGION.
 Credentials the session needs: cloudformation:DescribeStacks on both stacks; secretsmanager:GetSecretValue on
 `<pms stack>/mcp-credentials` and `<va stack>/messaging-machine-client`; and, for the chat user, cognito-idp
 AdminCreateUser, AdminSetUserPassword, AdminInitiateAuth and AdminDeleteUser on the messaging user pool. The user
-is created for each test that uses it and deleted after it.
+is deleted at the end of the session.
 """
 
 import json
@@ -74,12 +74,9 @@ def assistant_id(va_stack: str) -> str:
     return _secret(f"{va_stack}/messaging-machine-client")["client_id"]
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def chat_user(va_outputs: dict):
-    """(username, access token) of a user created in the messaging pool for this test and deleted after it.
-
-    One per test: messages are buffered per user, so after a failed turn that user gets no more replies.
-    """
+    """(username, access token) of a user created in the messaging pool for this session and deleted after it."""
     idp = boto3.client("cognito-idp")
     pool, client = va_outputs["MessagingUserPoolId"], va_outputs["MessagingUserPoolClientId"]
     username, secret = f"e2e-{uuid.uuid4().hex[:12]}", password()

@@ -44,7 +44,9 @@ def request_for(prepare_processing, *picks):
     prepare_processing.dynamodb.get_item.return_value = {"Item": TypeSerializer().serialize(item)["M"]}
 
     context = MagicMock()
-    marked = prepare_processing.lambda_handler({"user_id": "user", "session_id": "conversation"}, context)
+    marked = prepare_processing.lambda_handler(
+        {"user_id": "user", "conversation_id": "conversation", "session_id": "conversation"}, context
+    )
     with (
         patch.object(invoke_agentcore, "platform_router", AsyncMock()),
         patch.object(invoke_agentcore, "AgentCoreClient") as client,

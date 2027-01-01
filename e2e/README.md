@@ -40,7 +40,7 @@ What the session reads and does:
   `MessagingUserPoolId` and `MessagingUserPoolClientId` (virtual assistant): `cloudformation:DescribeStacks`.
 - Secrets `<PMS stack>/mcp-credentials` (machine client for the Gateway) and
   `<VA stack>/messaging-machine-client` (the agent's recipient ID): `secretsmanager:GetSecretValue`.
-- A throwaway user in the messaging pool for each chat test, deleted after it: `cognito-idp:AdminCreateUser`,
+- A throwaway user in the messaging pool, deleted at the end of the session: `cognito-idp:AdminCreateUser`,
   `AdminSetUserPassword`, `AdminInitiateAuth` and `AdminDeleteUser`.
 - The booking test leaves one reservation (guest `e2e-...@example.com`) in the PMS tables; branch environments
   are deleted with their data.
