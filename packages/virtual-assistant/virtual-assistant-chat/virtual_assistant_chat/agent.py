@@ -46,6 +46,8 @@ from .agent_factory import AgentFactory
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+ERROR_REPLY = "I'm sorry, I'm having trouble processing your request right now. Please try again later."
+
 # Step Functions client for task token callbacks (lazy initialized)
 sfn_client = None
 
@@ -211,6 +213,7 @@ async def process_user_message(
             f"for message group {message_ids}"
         )
 
+        replied = False
         async for event in agent.stream_async(user_message):
             # Only process message events, ignore tool events completely
             if "message" in event:
@@ -228,6 +231,7 @@ async def process_user_message(
 
                     # Only send if there's actual content (handles thinking-only responses)
                     if parsed_message.strip():
+                        replied = True
                         response_result = await platform_router.send_response(
                             conversation_id, parsed_message, model_id=used_model_id
                         )
@@ -237,6 +241,11 @@ async def process_user_message(
                             )
 
             # Ignore all other event types (toolUse, toolResult, etc.) - let them pass through
+
+        if not replied:
+            # For example, Bedrock stopped the response with a content filter
+            logger.warning(f"Model {used_model_id!r} returned no text for message group {message_ids}")
+            await platform_router.send_response(conversation_id, ERROR_REPLY)
 
         logger.debug(f"Completed processing message group: {message_ids}")
 
@@ -301,8 +310,7 @@ async def process_user_message(
 
         # Send generic error message to user
         try:
-            error_msg = "I'm sorry, I'm having trouble processing your request right now. Please try again later."
-            await platform_router.send_response(conversation_id, error_msg)
+            await platform_router.send_response(conversation_id, ERROR_REPLY)
         except Exception as msg_error:
             logger.error(f"Failed to send error message for message group {message_ids}: {str(msg_error)}")
 

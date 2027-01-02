@@ -427,6 +427,32 @@ class TestEventStreamProcessing:
         router.send_response.assert_awaited_once_with("conversation", "We have three hotels.", model_id=ANY)
 
     @pytest.mark.asyncio
+    async def test_a_turn_without_text_gets_the_error_reply(self):
+        """A response stopped by a content filter has no message text; the user still hears back."""
+        import virtual_assistant_chat.agent as agent_module
+
+        async def stream(message):
+            yield {"message": {"content": []}}
+
+        agent_module.agent = MagicMock(stream_async=stream)
+        agent_module.current_session_id = "session"
+        agent_module.current_actor_id = "actor"
+        agent_module.current_model = ("global.anthropic.claude-sonnet-5-6", 0.2)
+
+        with patch("virtual_assistant_chat.agent.platform_router", AsyncMock()) as router:
+            await agent_module.process_user_message(
+                user_message="Hi",
+                actor_id="actor",
+                message_ids=["m1"],
+                conversation_id="conversation",
+                model_id="global.anthropic.claude-sonnet-5-6",
+                temperature=0.2,
+                session_id="session",
+            )
+
+        router.send_response.assert_awaited_once_with("conversation", agent_module.ERROR_REPLY)
+
+    @pytest.mark.asyncio
     async def test_a_new_model_pick_replaces_the_agents_model(self):
         """Within a session, the agent keeps its history and changes model only when the pick changes."""
         import virtual_assistant_chat.agent as agent_module

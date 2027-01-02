@@ -23,6 +23,16 @@
   ID at INFO. A reply now carries the `modelId` the agent used, and each per-model e2e test checks it. The e2e
   tests read it from the messaging API because the deploy roles cannot read logs or CloudWatch metrics.
 
+## Claude did not answer once it was really picked (#129)
+
+- **Plan:** Every picker model answers with the chat prompt.
+- **Found:** With the pick reaching Bedrock, Claude Haiku 5.5 and Sonnet 5.6 gave no reply in the branch environment. In
+  the sandbox, Sonnet stopped with `content_filtered` on every try with the real chat prompt, which told the model to
+  write its reasoning in `<thinking>` tags. Haiku did the same with a short prompt that asked for it. The agent sent
+  nothing for a turn without text.
+- **Done:** The chat prompt no longer asks for reasoning in the reply. Both models then answered in all five sandbox
+  tries. A turn without text now gets the error reply.
+
 ## The eval harness did not run on main
 
 The harness was written for `strands-agents-evals` 0.1; main locks 1.14.1. Task 3.5 asked only for one short call
