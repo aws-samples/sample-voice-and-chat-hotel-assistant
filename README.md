@@ -251,7 +251,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Install required tools and versions
 pnpm runtime set node 22 -g
-uv python install 3.14
+uv python install 3.15
 
 # Install global packages
 npm install -g aws-cdk

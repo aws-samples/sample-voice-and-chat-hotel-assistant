@@ -552,8 +552,7 @@ class BackendStack(Stack):
                     },
                     {
                         "id": "AwsSolutions-L1",
-                        "reason": "CDK BucketDeployment Lambda uses the latest runtime version available in "
-                        "CDK framework.",
+                        "reason": "The CDK BucketDeployment construct sets this Lambda's runtime.",
                     },
                     {
                         "id": "AwsSolutions-IAM5",
@@ -579,8 +578,7 @@ class BackendStack(Stack):
                     },
                     {
                         "id": "AwsSolutions-L1",
-                        "reason": "Custom resource singleton Lambda runtime is managed by CDK framework "
-                        "and cannot be directly controlled.",
+                        "reason": "The CDK AwsCustomResource singleton sets this Lambda's runtime.",
                     },
                 ],
                 apply_to_children=True,

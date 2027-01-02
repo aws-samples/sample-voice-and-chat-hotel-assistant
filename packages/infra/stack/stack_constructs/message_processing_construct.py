@@ -95,7 +95,7 @@ class MessageProcessingConstruct(Construct):
             "MessageProcessorLambda",
             function_name=f"{stack_name}-message-processor",
             description="Process messages from SQS queue and invoke AgentCore Runtime",
-            runtime=_lambda.Runtime.PYTHON_3_14,
+            runtime=_lambda.Runtime.PYTHON_3_15,
             architecture=_lambda.Architecture.ARM_64,
             handler="virtual_assistant_messaging_lambda.handlers.message_processor.lambda_handler",
             code=_lambda.Code.from_asset(lambda_package_path),
@@ -135,10 +135,6 @@ class MessageProcessingConstruct(Construct):
         NagSuppressions.add_resource_suppressions(
             self.lambda_function,
             [
-                NagPackSuppression(
-                    id="AwsSolutions-L1",
-                    reason="Using Python 3.13 runtime which is the latest available version for Lambda",
-                ),
                 NagPackSuppression(
                     id="AwsSolutions-IAM4",
                     reason="AWS managed policy AWSLambdaBasicExecutionRole is required for Lambda execution "

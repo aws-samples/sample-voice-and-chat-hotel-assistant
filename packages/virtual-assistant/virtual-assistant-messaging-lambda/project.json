@@ -64,9 +64,9 @@
           "rm -rf dist/lambda/message-buffering",
           "mkdir -p dist/lambda/message-buffering/lambda_package",
           "uv export --package virtual-assistant-messaging-lambda --frozen --no-dev --no-editable --no-emit-workspace -o dist/lambda/message-buffering/requirements.txt",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/message-buffering/lambda_package -r dist/lambda/message-buffering/requirements.txt",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/message-buffering/lambda_package --no-deps .",
-          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.14 --target dist/lambda/message-buffering/lambda_package --no-deps ../virtual-assistant-common",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/message-buffering/lambda_package -r dist/lambda/message-buffering/requirements.txt",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/message-buffering/lambda_package --no-deps .",
+          "uv pip install --no-installer-metadata --compile-bytecode --python-platform aarch64-manylinux_2_34 --python-version 3.15 --target dist/lambda/message-buffering/lambda_package --no-deps ../virtual-assistant-common",
           "cd dist/lambda/message-buffering/lambda_package && zip -r ../lambda.zip .",
           "rm -rf dist/lambda/message-buffering/lambda_package",
           "echo 'message-buffering Lambda package built successfully'"

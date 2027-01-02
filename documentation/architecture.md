@@ -294,7 +294,7 @@ logic.
        systems
        - API Gateway REST API with OpenAPI specification
        - Cognito OAuth authentication with client credentials flow
-       - Single Lambda function routing pattern (512MB memory, Python 3.13)
+       - Single Lambda function routing pattern (512MB memory, Python 3.15)
        - Zero-code API-to-MCP tool conversion
    - **Demo Example**: Simulated room availability, reservations, and guest
      services with mock data
@@ -314,7 +314,7 @@ logic.
 5. **Lambda Implementation** _(Hotel Demo)_:
    - Single Lambda function handles all hotel operations
    - 512MB memory allocation
-   - Python 3.13 runtime with uv package management
+   - Python 3.15 runtime with uv package management
    - 15-minute timeout for complex operations
    - Routes requests based on HTTP method and path
    - Implements canned data with rule-based availability logic

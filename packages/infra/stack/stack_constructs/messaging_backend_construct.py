@@ -191,7 +191,7 @@ class MessagingBackendConstruct(Construct):
             function_name=f"{stack_name}-MessagingAPI",
             description="Chatbot messaging backend API with APIGatewayRestResolver",
             # Runtime configuration
-            runtime=_lambda.Runtime.PYTHON_3_14,
+            runtime=_lambda.Runtime.PYTHON_3_15,
             architecture=_lambda.Architecture.ARM_64,  # Use ARM64 for better performance and cost
             handler="chatbot_messaging_backend.handlers.lambda_handler.lambda_handler",
             # Code location - relative to infra package directory
@@ -213,17 +213,6 @@ class MessagingBackendConstruct(Construct):
 
         # Grant SNS publish permissions to Lambda
         self.messaging_topic.grant_publish(self.messaging_lambda)
-
-        # CDK Nag suppressions for Lambda function
-        NagSuppressions.add_resource_suppressions(
-            self.messaging_lambda,
-            [
-                {
-                    "id": "AwsSolutions-L1",
-                    "reason": "Using Python 3.13 runtime which is the latest available version",
-                }
-            ],
-        )
 
         # CDK Nag suppressions for Lambda service role
         NagSuppressions.add_resource_suppressions(

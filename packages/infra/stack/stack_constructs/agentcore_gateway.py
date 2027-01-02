@@ -76,7 +76,7 @@ class AgentCoreGateway(Construct):
         interceptor_lambda = _lambda.Function(
             self,
             "GatewayResponseInterceptor",
-            runtime=_lambda.Runtime.PYTHON_3_14,
+            runtime=_lambda.Runtime.PYTHON_3_15,
             architecture=_lambda.Architecture.ARM_64,
             handler="gateway_response_interceptor.lambda_handler",
             code=_lambda.Code.from_asset(lambda_code_path),
@@ -153,17 +153,6 @@ class AgentCoreGateway(Construct):
                 {
                     "id": "AwsSolutions-IAM4",
                     "reason": "Lambda uses AWS managed policy AWSLambdaBasicExecutionRole for CloudWatch logging.",
-                }
-            ],
-        )
-
-        # Add CDK Nag suppressions for interceptor Lambda
-        NagSuppressions.add_resource_suppressions(
-            interceptor_lambda,
-            [
-                {
-                    "id": "AwsSolutions-L1",
-                    "reason": "Lambda uses Python 3.14 which is the latest available runtime.",
                 }
             ],
         )
