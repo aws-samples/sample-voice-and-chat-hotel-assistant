@@ -99,7 +99,7 @@ with this plan, create `divergences.md` next to this file with each entry as Pla
   _Requirements: 6.5_
 - [x] 4.3 In the PR description, list every AWS call the harness makes and the grant that covers it, and ask the
   maintainers to apply the trust and grant changes after this PR merges. _Requirements: 6.6, NFR-3_
-- [ ] 4.4 Checkpoint: `build` and `Branch env: deploy + e2e` pass on the last commit and both AI review lanes have
+- [x] 4.4 Checkpoint: `build` and `Branch env: deploy + e2e` pass on the last commit and both AI review lanes have
   reported; each real finding is fixed or answered. _Requirements: NFR-1_
 
 ## Findings
@@ -108,8 +108,7 @@ See [divergences.md](divergences.md).
 
 - 2.6 and 2.8 are done for seven models. @jstrunk dropped Amazon Ergo 1.0 from them, because the accounts do not have
   access to it yet.
-- 4.4: `build` and e2e passed on 427de20, which leaves Ergo out. The next commit fixes the AI review findings on it and
-  needs its own pass.
+- 4.4: `build` and e2e passed on c6cf3dc, and both AI review lanes reported. Only documentation changed after it.
 - 4.1: the harness reads the MCP config parameter `/hotel-assistant/mcp-config`, the secret
   `HotelPmsStack/mcp-credentials` (covered by the `<stack>/*` grant) and the reservations table in the
   `ReservationsTableName` output of `HotelPmsStack`.
