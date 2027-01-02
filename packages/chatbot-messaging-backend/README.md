@@ -187,8 +187,9 @@ Send a new message from authenticated user to recipient.
 }
 ```
 
-The optional `modelId` and `temperature` (0 to 2) set the model that answers and its temperature. On a reply from the
-assistant, `modelId` is the model that wrote it. `GET` returns `modelId` when the message has one.
+The optional `modelId` (not blank) and `temperature` (0 to 2) set the model that answers and its temperature. Only Amazon
+Nova models use the temperature, capped at 1.0; the assistant drops it for the others. On a reply from the assistant,
+`modelId` is the model that wrote it. `GET` returns `modelId` when the message has one.
 
 **Response (201 Created):**
 

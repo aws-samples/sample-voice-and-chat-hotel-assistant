@@ -49,7 +49,7 @@ class SendMessageRequest(BaseModel):
     recipient_id: str = Field(alias="recipientId")
     content: str
     conversation_id: str | None = Field(default=None, alias="conversationId")
-    model_id: str | None = Field(default=None, alias="modelId")
+    model_id: str | None = Field(default=None, alias="modelId", pattern=r"\S")
     temperature: float | None = Field(default=None, ge=0.0, le=2.0)
 
     model_config = {"populate_by_name": True}
