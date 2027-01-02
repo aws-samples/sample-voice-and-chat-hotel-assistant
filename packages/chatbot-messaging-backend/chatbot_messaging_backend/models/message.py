@@ -43,6 +43,7 @@ class Message(BaseModel):
     timestamp: str = Field(description="ISO8601 timestamp used as DynamoDB sort key")
     created_at: str = Field(description="ISO8601 timestamp when message was created (immutable)")
     updated_at: str = Field(description="ISO8601 timestamp when message was last updated")
+    model_id: str | None = Field(description="Model picked for the message, or that wrote it", default=None)
 
     @field_validator("message_id")
     @classmethod
@@ -120,7 +121,7 @@ class Message(BaseModel):
         Returns:
             Dictionary suitable for DynamoDB operations
         """
-        return {
+        item = {
             "conversationId": self.conversation_id,  # Partition key
             "timestamp": self.timestamp,  # Sort key
             "messageId": self.message_id,
@@ -131,6 +132,9 @@ class Message(BaseModel):
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
         }
+        if self.model_id is not None:
+            item["modelId"] = self.model_id
+        return item
 
     @classmethod
     def from_dynamodb_item(cls, item: dict) -> "Message":
@@ -152,6 +156,7 @@ class Message(BaseModel):
             timestamp=item["timestamp"],
             created_at=item["createdAt"],
             updated_at=item["updatedAt"],
+            model_id=item.get("modelId"),
         )
 
     def to_sns_message(self) -> dict:
@@ -160,7 +165,7 @@ class Message(BaseModel):
         Returns:
             Dictionary suitable for SNS publishing
         """
-        return {
+        message = {
             "messageId": self.message_id,
             "conversationId": self.conversation_id,
             "senderId": self.sender_id,
@@ -169,6 +174,9 @@ class Message(BaseModel):
             "timestamp": self.timestamp,
             "status": self.status.value,
         }
+        if self.model_id is not None:
+            message["modelId"] = self.model_id
+        return message
 
 
 def generate_message_id() -> str:
@@ -230,6 +238,7 @@ def create_message(
     conversation_id: str | None = None,
     message_id: str | None = None,
     status: MessageStatus = MessageStatus.SENT,
+    model_id: str | None = None,
 ) -> Message:
     """Create a new message with generated timestamps and IDs.
 
@@ -240,6 +249,7 @@ def create_message(
         conversation_id: Optional conversation ID (UUID format, generated if not provided)
         message_id: Optional message ID (generated if not provided)
         status: Message status (defaults to SENT)
+        model_id: Optional model picked for the message, or that wrote it
 
     Returns:
         New Message instance with all required fields
@@ -263,4 +273,5 @@ def create_message(
         timestamp=timestamp,
         created_at=timestamp,
         updated_at=timestamp,
+        model_id=model_id,
     )

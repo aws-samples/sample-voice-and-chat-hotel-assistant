@@ -131,6 +131,7 @@ class SendMessageRequest(BaseModel):
     conversation_id: str | None = Field(default=None, description="Optional conversation identifier (UUID format)")
     platform: str = Field(default="web", description="Platform to send through")
     platform_metadata: dict[str, Any] | None = Field(default=None, description="Platform-specific metadata")
+    model_id: str | None = Field(default=None, serialization_alias="modelId", description="Model that wrote it")
 
 
 class AgentCoreInvocationRequest(BaseModel):

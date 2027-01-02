@@ -74,7 +74,9 @@ class TestPlatformIntegrationProperties:
 
             # Verify platform router was used
             assert response.success is True
-            mock_platform.send_response.assert_called_once_with(message_event.conversation_id, "Test response")
+            mock_platform.send_response.assert_called_once_with(
+                message_event.conversation_id, "Test response", model_id=None
+            )
 
     @pytest.mark.asyncio
     @given(message_id=st.text(min_size=1, max_size=50, alphabet=st.characters(whitelist_categories=("Lu", "Ll", "Nd"))))
@@ -199,7 +201,7 @@ class TestPlatformIntegrationProperties:
             mock_get_platform.assert_called_once_with(router._current_platform)
 
             # Verify platform handler was called with correct parameters
-            mock_platform.send_response.assert_called_once_with(conversation_id, content)
+            mock_platform.send_response.assert_called_once_with(conversation_id, content, model_id=None)
 
             # Verify response indicates success
             assert response.success is True

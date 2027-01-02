@@ -292,6 +292,7 @@ Retrieve messages from a conversation with optional filtering and pagination.
       "updatedAt": "2024-01-15T10:35:00.000Z"
     },
     {
+      "modelId": "global.amazon.nova-2-lite-v1:0",
       "messageId": "msg-456e7890-e89b-12d3-a456-426614174001",
       "conversationId": "user-123#hotel-assistant",
       "senderId": "hotel-assistant",

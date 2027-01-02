@@ -144,7 +144,10 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
 
                     message_event = MessageEvent(**message_data)
 
-                logger.info(f"Processing message {message_event.message_id} from user {message_event.sender_id}")
+                logger.info(
+                    f"Processing message {message_event.message_id} from user {message_event.sender_id}, "
+                    f"model {message_event.model_id!r}"
+                )
                 logger.debug(
                     f"MessageEvent details - conversation_id: {message_event.conversation_id}, "
                     f"platform: {message_event.platform}, content_length: {len(message_event.content)}"

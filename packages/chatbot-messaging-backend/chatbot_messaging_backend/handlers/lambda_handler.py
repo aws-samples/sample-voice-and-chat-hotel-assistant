@@ -432,6 +432,7 @@ def get_messages(conversation_id: str) -> dict[str, Any]:
                     "content": message.content,
                     "status": message.status.value,
                     "timestamp": message.timestamp,
+                    **({"modelId": message.model_id} if message.model_id is not None else {}),
                 }
             )
 

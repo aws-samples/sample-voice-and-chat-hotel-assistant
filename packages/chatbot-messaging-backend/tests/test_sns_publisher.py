@@ -153,6 +153,7 @@ class TestSNSPublisher:
         mock_message.content = "Hello from model!"
         mock_message.timestamp = "2024-01-01T12:00:00Z"
         mock_message.status = "sent"
+        mock_message.model_id = None
 
         result = publisher.publish_message_from_model(mock_message)
 

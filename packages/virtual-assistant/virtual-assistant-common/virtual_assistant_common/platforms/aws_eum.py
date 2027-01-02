@@ -172,7 +172,7 @@ class AWSEndUserMessaging(MessagingPlatform):
                 error=f"Status update error: {e}",
             )
 
-    async def send_response(self, conversation_id: str, content: str) -> MessageResponse:
+    async def send_response(self, conversation_id: str, content: str, model_id: str | None = None) -> MessageResponse:
         """Send WhatsApp response using conversation ID.
 
         Extracts the phone number from the WhatsApp conversation ID format
@@ -181,6 +181,7 @@ class AWSEndUserMessaging(MessagingPlatform):
         Args:
             conversation_id: WhatsApp conversation ID (format: whatsapp-conversation-{phone}-session)
             content: Message content to send
+            model_id: Model that wrote the content (ignored)
 
         Returns:
             MessageResponse with message details or error

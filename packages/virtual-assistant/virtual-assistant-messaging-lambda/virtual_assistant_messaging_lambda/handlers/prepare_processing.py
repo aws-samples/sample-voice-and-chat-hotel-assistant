@@ -161,6 +161,8 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
                 "user_id": user_id,
                 "session_id": session_id,
                 "processing_count": len(processing_messages),
+                "message_ids": [m["message_id"] for m in processing_messages],
+                "model_ids": [m["model_id"] for m in processing_messages],
             },
         )
 

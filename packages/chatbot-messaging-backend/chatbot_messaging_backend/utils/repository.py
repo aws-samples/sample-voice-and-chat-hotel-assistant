@@ -58,6 +58,8 @@ class MessageRepository:
                 "createdAt": {"S": item["createdAt"]},
                 "updatedAt": {"S": item["updatedAt"]},
             }
+            if "modelId" in item:
+                dynamodb_item["modelId"] = {"S": item["modelId"]}
 
             self.dynamodb.put_item(
                 TableName=self.table_name,
@@ -141,6 +143,7 @@ class MessageRepository:
                     "timestamp": updated_item["timestamp"]["S"],
                     "createdAt": updated_item["createdAt"]["S"],
                     "updatedAt": updated_item["updatedAt"]["S"],
+                    "modelId": updated_item.get("modelId", {}).get("S"),
                 }
             )
 
@@ -211,6 +214,7 @@ class MessageRepository:
                         "timestamp": item["timestamp"]["S"],
                         "createdAt": item["createdAt"]["S"],
                         "updatedAt": item["updatedAt"]["S"],
+                        "modelId": item.get("modelId", {}).get("S"),
                     }
                 )
                 messages.append(message)
@@ -276,6 +280,7 @@ class MessageRepository:
                     "timestamp": item["timestamp"]["S"],
                     "createdAt": item["createdAt"]["S"],
                     "updatedAt": item["updatedAt"]["S"],
+                    "modelId": item.get("modelId", {}).get("S"),
                 }
             )
 

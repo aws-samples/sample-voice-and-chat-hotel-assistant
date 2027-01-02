@@ -204,7 +204,7 @@ async def process_user_message(
             logger.debug(f"Reusing agent for session {session_id[:8]}... (MCP connections still active)")
 
         # Process message with agent (MCP connections are alive)
-        logger.debug(f"Processing message group with {len(message_ids)} message(s): {message_ids}")
+        logger.info(f"Using model {current_model[0]!r}, temperature {current_model[1]} for message group {message_ids}")
 
         async for event in agent.stream_async(user_message):
             # Only process message events, ignore tool events completely
@@ -223,7 +223,9 @@ async def process_user_message(
 
                     # Only send if there's actual content (handles thinking-only responses)
                     if parsed_message.strip():
-                        response_result = await platform_router.send_response(conversation_id, parsed_message)
+                        response_result = await platform_router.send_response(
+                            conversation_id, parsed_message, model_id=current_model[0]
+                        )
                         if not response_result.success:
                             logger.error(
                                 f"Failed to send response for message group {message_ids}: {response_result.error}"
@@ -385,8 +387,6 @@ async def invoke(payload, context: RequestContext):
     temperature = request.temperature
     if temperature is None:
         temperature = float(os.getenv("MODEL_TEMPERATURE", "0.2"))
-
-    logger.debug(f"Using model: {model_id}, Temperature: {temperature}")
 
     try:
         # Start async task for message processing

@@ -157,7 +157,7 @@ class TestEventStreamProcessing:
             # Assert
             # Verify only the message event was processed
             mock_platform_router.send_response.assert_called_once_with(
-                "test-conv-456", "I found 5 hotels in Miami for you."
+                "test-conv-456", "I found 5 hotels in Miami for you.", model_id="test-model"
             )
 
             # Verify no warnings were logged for tool events
@@ -229,7 +229,9 @@ class TestEventStreamProcessing:
 
             # Assert
             # Verify only the non-empty message was sent
-            mock_platform_router.send_response.assert_called_once_with("test-conv-456", "This is a valid response.")
+            mock_platform_router.send_response.assert_called_once_with(
+                "test-conv-456", "This is a valid response.", model_id="test-model"
+            )
 
     @pytest.mark.asyncio
     async def test_mixed_event_stream_processing(self, caplog):
@@ -378,7 +380,9 @@ class TestEventStreamProcessing:
 
             # Assert
             # Verify only the valid message was sent
-            mock_platform_router.send_response.assert_called_once_with("test-conv-456", "This works fine.")
+            mock_platform_router.send_response.assert_called_once_with(
+                "test-conv-456", "This works fine.", model_id="test-model"
+            )
 
             # Verify no warnings were logged (malformed content is silently ignored)
             warning_logs = [record for record in caplog.records if record.levelno >= logging.WARNING]
@@ -420,7 +424,9 @@ class TestEventStreamProcessing:
                 session_id="session",
             )
 
-        router.send_response.assert_awaited_once_with("conversation", "We have three hotels.")
+        router.send_response.assert_awaited_once_with(
+            "conversation", "We have three hotels.", model_id="global.xai.grok-4.7"
+        )
 
     @pytest.mark.asyncio
     async def test_a_new_model_pick_replaces_the_agents_model(self):

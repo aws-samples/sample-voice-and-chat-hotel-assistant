@@ -43,12 +43,13 @@ class MessagingPlatform(ABC):
         pass
 
     @abstractmethod
-    async def send_response(self, conversation_id: str, content: str) -> MessageResponse:
+    async def send_response(self, conversation_id: str, content: str, model_id: str | None = None) -> MessageResponse:
         """Send response message using conversation ID.
 
         Args:
             conversation_id: Conversation to send message to
             content: Message content to send
+            model_id: Model that wrote the content
 
         Returns:
             MessageResponse with message details or error

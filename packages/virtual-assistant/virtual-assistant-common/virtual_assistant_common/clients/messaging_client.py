@@ -137,13 +137,16 @@ class MessagingClient:
             token_data = response.json()
             return token_data["access_token"]
 
-    async def send_message(self, recipient_id: str, content: str, conversation_id: str | None = None) -> dict[str, Any]:
+    async def send_message(
+        self, recipient_id: str, content: str, conversation_id: str | None = None, model_id: str | None = None
+    ) -> dict[str, Any]:
         """Send message via messaging API.
 
         Args:
             recipient_id: Message recipient identifier
             content: Message content
             conversation_id: Optional conversation identifier (UUID format)
+            model_id: Optional model that wrote the message
 
         Returns:
             API response with message details including conversationId
@@ -154,7 +157,9 @@ class MessagingClient:
         client = await self._get_client()
         headers = await self._get_auth_headers()
 
-        request_data = SendMessageRequest(recipient_id=recipient_id, content=content, conversation_id=conversation_id)
+        request_data = SendMessageRequest(
+            recipient_id=recipient_id, content=content, conversation_id=conversation_id, model_id=model_id
+        )
 
         logger.debug(f"Sending message to {recipient_id}")
         if conversation_id:
@@ -162,7 +167,7 @@ class MessagingClient:
 
         try:
             response = await client.post(
-                f"{self.api_endpoint}/messages", json=request_data.model_dump(), headers=headers
+                f"{self.api_endpoint}/messages", json=request_data.model_dump(by_alias=True), headers=headers
             )
             response.raise_for_status()
             result = response.json()

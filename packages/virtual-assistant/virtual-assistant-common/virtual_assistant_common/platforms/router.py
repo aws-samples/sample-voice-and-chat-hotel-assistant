@@ -128,12 +128,13 @@ class PlatformRouter:
                 error=f"Status update error: {e}",
             )
 
-    async def send_response(self, conversation_id: str, content: str) -> MessageResponse:
+    async def send_response(self, conversation_id: str, content: str, model_id: str | None = None) -> MessageResponse:
         """Route response sending to current platform.
 
         Args:
             conversation_id: Conversation to send message to
             content: Message content to send
+            model_id: Model that wrote the content
 
         Returns:
             MessageResponse from the platform handler
@@ -141,7 +142,7 @@ class PlatformRouter:
         try:
             platform_handler = self.get_platform(self._current_platform)
             logger.debug(f"Sending response for conversation {conversation_id} via {self._current_platform} platform")
-            return await platform_handler.send_response(conversation_id, content)
+            return await platform_handler.send_response(conversation_id, content, model_id=model_id)
         except ValueError as e:
             logger.error(f"Platform routing error for response to {conversation_id}: {e}")
             return MessageResponse(success=False, error=f"Platform routing error: {e}")

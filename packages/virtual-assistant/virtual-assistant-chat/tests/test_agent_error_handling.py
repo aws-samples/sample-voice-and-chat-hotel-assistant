@@ -60,6 +60,31 @@ class TestAgentErrorHandling:
         assert result["success"] is True
         assert process.call_args.kwargs["temperature"] == 0.0
 
+    def test_the_payloads_model_is_used_and_named_on_the_reply(self, mock_context, valid_payload, mock_environment):
+        import virtual_assistant_chat.agent as agent_module
+
+        async def reply(_):
+            yield {"message": {"content": [{"text": "Hello"}]}}
+
+        async def invoke_and_wait():
+            await agent_module.invoke({**valid_payload, "modelId": "global.xai.grok-4.7"}, mock_context)
+            await asyncio.gather(*(asyncio.all_tasks() - {asyncio.current_task()}))
+
+        with (
+            patch.object(agent_module, "agent", None),
+            patch.object(agent_module, "current_session_id", None),
+            patch.object(agent_module, "current_actor_id", None),
+            patch.object(agent_module, "current_model", None),
+            patch.object(agent_module, "factory") as factory,
+            patch.object(agent_module, "create_session_manager"),
+            patch.object(agent_module, "platform_router", AsyncMock()) as router,
+        ):
+            factory.create_agent.return_value.stream_async = reply
+            asyncio.run(invoke_and_wait())
+
+        assert factory.create_agent.call_args.kwargs["model_id"] == "global.xai.grok-4.7"
+        router.send_response.assert_awaited_once_with("test-session-123", "Hello", model_id="global.xai.grok-4.7")
+
     @patch("virtual_assistant_chat.agent.logger")
     def test_invalid_payload_error_handling(self, mock_logger, mock_context, mock_environment, mock_agent_module):
         """Test that invalid payload formats are handled gracefully."""
