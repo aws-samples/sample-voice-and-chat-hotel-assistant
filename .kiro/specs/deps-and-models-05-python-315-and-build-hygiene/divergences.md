@@ -13,3 +13,10 @@
 - **Plan:** All 13 repo-owned functions pass `AwsSolutions-L1` on 3.15.
 - **Found:** No stack creates `MessageProcessingConstruct`, so synth and cdk-nag check only the other 12.
 - **Done:** Moved it to `PYTHON_3_15` and removed its suppression like the rest. cdk-nag has not evaluated it.
+
+## aws-cdk-lib 2.280 needed a `.github/` change
+
+- **Plan:** The unit needs no further `.github/` change, and the branch env shows that main's CDK CLI deploys schema 56.
+- **Found:** aws-cdk-lib 2.280.1 writes a `symlinks` key on file assets, which `check-assembly.py` on main refused, so
+  the first branch env run stopped before deploying.
+- **Done:** #126, a maintainer's PR, made the script accept the key with its safe value. This PR has main merged in.
