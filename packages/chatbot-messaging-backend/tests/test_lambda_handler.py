@@ -243,14 +243,14 @@ class TestSendMessageRequest:
         request_data = {
             "recipient_id": "user123",
             "content": "Hello, world!",
-            "modelId": "claude-3-haiku",
+            "modelId": "global.anthropic.claude-haiku-5-5",
             "temperature": 0.7,
         }
         request = SendMessageRequest.model_validate(request_data)
 
         assert request.recipient_id == "user123"
         assert request.content == "Hello, world!"
-        assert request.model_id == "claude-3-haiku"
+        assert request.model_id == "global.anthropic.claude-haiku-5-5"
         assert request.temperature == 0.7
 
     def test_valid_request_without_model_parameters(self):
@@ -630,7 +630,7 @@ class TestSendMessageEndpoint:
         mock_event.json_body = {
             "recipient_id": "user456",
             "content": "Hello with model params!",
-            "modelId": "claude-3-haiku",
+            "modelId": "global.anthropic.claude-haiku-5-5",
             "temperature": 0.7,
         }
 
@@ -647,7 +647,7 @@ class TestSendMessageEndpoint:
             recipient_id="user456",
             content="Hello with model params!",
             conversation_id=None,
-            model_id="claude-3-haiku",
+            model_id="global.anthropic.claude-haiku-5-5",
             temperature=0.7,
         )
 

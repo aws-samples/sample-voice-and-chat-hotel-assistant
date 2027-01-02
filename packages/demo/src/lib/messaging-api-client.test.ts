@@ -87,7 +87,7 @@ describe('MessagingApiClient', () => {
         json: () => Promise.resolve(mockResponse),
       });
 
-      await client.sendMessage('hotel-assistant', 'Hello', 'claude-3', '0.7');
+      await client.sendMessage('hotel-assistant', 'Hello', 'global.anthropic.claude-haiku-5-5', '0.7');
 
       expect(global.fetch).toHaveBeenCalledWith(
         'https://api.example.com/messages',
@@ -95,7 +95,7 @@ describe('MessagingApiClient', () => {
           body: JSON.stringify({
             recipientId: 'hotel-assistant',
             content: 'Hello',
-            modelId: 'claude-3',
+            modelId: 'global.anthropic.claude-haiku-5-5',
             temperature: '0.7',
           }),
         })
@@ -140,7 +140,7 @@ describe('MessagingApiClient', () => {
       });
 
       const conversationId = 'test-conversation-uuid';
-      await client.sendMessage('hotel-assistant', 'Hello', 'claude-3', '0.7', conversationId);
+      await client.sendMessage('hotel-assistant', 'Hello', 'global.anthropic.claude-haiku-5-5', '0.7', conversationId);
 
       expect(global.fetch).toHaveBeenCalledWith(
         'https://api.example.com/messages',
@@ -148,7 +148,7 @@ describe('MessagingApiClient', () => {
           body: JSON.stringify({
             recipientId: 'hotel-assistant',
             content: 'Hello',
-            modelId: 'claude-3',
+            modelId: 'global.anthropic.claude-haiku-5-5',
             temperature: '0.7',
             conversationId,
           }),

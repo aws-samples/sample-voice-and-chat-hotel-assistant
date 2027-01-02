@@ -175,10 +175,7 @@ class LiveKitECSConstruct(Construct):
         # Grant access to MCP secret for task role (needed at runtime)
         self._mcp_config_secret.grant_read(self._task_role)
 
-        # Nova Sonic 1 and Nova 2 Sonic (previous models) - kept for rollback
-        nova_sonic_1_model = BedrockFoundationModel("amazon.nova-sonic-v1:0")
-        nova_sonic_1_model.grant_invoke(self._task_role)
-
+        # Nova 2 Sonic (previous model) - kept for rollback
         nova_sonic_2_model = BedrockFoundationModel("amazon.nova-2-sonic-v1:0")
         nova_sonic_2_model.grant_invoke(self._task_role)
 

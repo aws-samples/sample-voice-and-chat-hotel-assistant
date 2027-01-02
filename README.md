@@ -259,9 +259,11 @@ npm install -g aws-cdk
 
 ### Activate Models in Amazon Bedrock
 
-This prototype uses Amazon Nova and Anthropic Claude models on Amazon Bedrock.
-Amazon models are enabled by default, while Anthropic models require a
-marketplace subscription.
+This prototype uses Amazon Nova models on Amazon Bedrock by default; the demo's
+model picker also offers Amazon Ergo, Anthropic, OpenAI and xAI models. Amazon
+Nova models are enabled by default, while Anthropic models require a marketplace
+subscription. For Amazon Ergo and the OpenAI and xAI models, check model access
+in the Amazon Bedrock console.
 
 **Recommended approach**: Subscribe to all Anthropic models to ensure
 compatibility with current and future model versions:
@@ -273,13 +275,16 @@ uv run scripts/bedrock_subscribe.py "Anthropic*" \
   --use-cases "AI-powered virtual assistant and conversational AI"
 
 # Subscribe to specific Anthropic model only
-uv run scripts/bedrock_subscribe.py "Anthropic Claude 3.5 Haiku"
+uv run scripts/bedrock_subscribe.py "Anthropic Claude Haiku 5.5"
 ```
 
 The prototype requires these models:
 
 - Amazon Nova 2.5 Sonic (enabled by default)
 - Amazon Nova 2 Lite (enabled by default)
+
+The demo's model picker also offers Amazon Nova Micro, Amazon Ergo 1.0, Claude
+Haiku 5.5, Claude Sonnet 5.6, GPT-6 Luna, GPT-6.1 Terra and Grok 4.7.
 
 ### Configure LiveKit Project Secret
 

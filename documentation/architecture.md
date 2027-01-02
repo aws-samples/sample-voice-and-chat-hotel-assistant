@@ -76,8 +76,8 @@ of the platform.
 1. **Serverless Chat Processing**:
    - [AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/) handles chat
      conversations without infrastructure management
-   - Anthropic Claude 3.5 Haiku provides fast, cost-effective language
-     understanding
+   - Amazon Nova 2 Lite, the default model, provides fast, cost-effective
+     language understanding
    - Automatic scaling from zero to high volumes based on conversation demand
    - Pay-per-use pricing scales with actual usage
    - MicroVM isolation provides secure, dedicated resources per conversation
@@ -340,7 +340,7 @@ logic.
 
 1. Guest sends message through demo website
 2. Amazon Cognito authenticates user and provides JWT token
-3. AgentCore Runtime receives message and initializes Claude conversation
+3. AgentCore Runtime receives message and starts the agent conversation
 4. Chat agent queries MCP servers for business operations and knowledge:
    - Hotel Assistant MCP (AgentCore Runtime) for knowledge base queries via
      Bedrock

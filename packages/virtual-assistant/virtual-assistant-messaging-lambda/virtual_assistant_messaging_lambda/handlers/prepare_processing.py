@@ -150,6 +150,8 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
                     "sender_id": msg["sender_id"]["S"],
                     "conversation_id": msg["conversation_id"]["S"],
                     "platform": msg["platform"]["S"],
+                    "model_id": msg.get("model_id", {}).get("S"),
+                    "temperature": float(msg["temperature"]["N"]) if "N" in msg.get("temperature", {}) else None,
                 }
             )
 

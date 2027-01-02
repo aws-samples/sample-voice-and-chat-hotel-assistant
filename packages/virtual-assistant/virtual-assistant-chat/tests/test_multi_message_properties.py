@@ -137,7 +137,7 @@ async def test_property_9_read_status_for_all_messages(msg_ids):
                         actor_id="test-actor",
                         message_ids=msg_ids,
                         conversation_id="test-conv",
-                        model_id="amazon.nova-lite-v1:0",
+                        model_id="global.amazon.nova-2-lite-v1:0",
                         temperature=0.2,
                         session_id="test-session",
                     )
@@ -193,7 +193,7 @@ async def test_property_16_single_conversation_turn(msg_ids, prompt):
                         actor_id="test-actor",
                         message_ids=msg_ids,
                         conversation_id="test-conv",
-                        model_id="amazon.nova-lite-v1:0",
+                        model_id="global.amazon.nova-2-lite-v1:0",
                         temperature=0.2,
                         session_id="test-session",
                     )
@@ -245,7 +245,7 @@ async def test_property_17_message_id_list_acceptance(msg_ids):
                         actor_id="test-actor",
                         message_ids=msg_ids,
                         conversation_id="test-conv",
-                        model_id="amazon.nova-lite-v1:0",
+                        model_id="global.amazon.nova-2-lite-v1:0",
                         temperature=0.2,
                         session_id="test-session",
                     )
@@ -299,7 +299,7 @@ async def test_property_18_single_response_per_group(msg_ids):
                         actor_id="test-actor",
                         message_ids=msg_ids,
                         conversation_id="test-conv",
-                        model_id="amazon.nova-lite-v1:0",
+                        model_id="global.amazon.nova-2-lite-v1:0",
                         temperature=0.2,
                         session_id="test-session",
                     )
@@ -349,7 +349,7 @@ async def test_property_19_error_propagation_to_all_messages(msg_ids):
                         actor_id="test-actor",
                         message_ids=msg_ids,
                         conversation_id="test-conv",
-                        model_id="amazon.nova-lite-v1:0",
+                        model_id="global.amazon.nova-2-lite-v1:0",
                         temperature=0.2,
                         session_id="test-session",
                     )
