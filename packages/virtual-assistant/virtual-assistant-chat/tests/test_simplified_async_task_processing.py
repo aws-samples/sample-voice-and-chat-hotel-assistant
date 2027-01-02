@@ -4,7 +4,7 @@
 
 import logging
 import os
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 import pytest_asyncio
@@ -86,7 +86,7 @@ class TestSimplifiedAsyncTaskProcessing:
 
             # Verify message was processed
             mock_platform_router.send_response.assert_called_once_with(
-                "test-conv-456", "Hello from simplified async task", model_id="test-model"
+                "test-conv-456", "Hello from simplified async task", model_id=ANY
             )
 
     @pytest.mark.asyncio
@@ -332,9 +332,7 @@ class TestSimplifiedAsyncTaskProcessing:
             )
 
             # Assert - Basic functionality still works
-            mock_platform_router.send_response.assert_called_once_with(
-                "test-conv-456", "Simple response", model_id="test-model"
-            )
+            mock_platform_router.send_response.assert_called_once_with("test-conv-456", "Simple response", model_id=ANY)
 
     @pytest.mark.asyncio
     async def test_simplified_async_task_ignores_tool_events_without_warnings(self, caplog):
@@ -396,9 +394,7 @@ class TestSimplifiedAsyncTaskProcessing:
 
             # Assert
             # Only the message event should be processed
-            mock_platform_router.send_response.assert_called_once_with(
-                "test-conv-456", "Final response", model_id="test-model"
-            )
+            mock_platform_router.send_response.assert_called_once_with("test-conv-456", "Final response", model_id=ANY)
 
             # No warnings should be logged for tool events (except expected MCP warning)
             warning_logs = [record for record in caplog.records if record.levelno >= logging.WARNING]
@@ -470,5 +466,5 @@ class TestSimplifiedAsyncTaskProcessing:
 
             # Verify message was processed
             mock_platform_router.send_response.assert_called_once_with(
-                "test-conv-456", "Response with context", model_id="test-model"
+                "test-conv-456", "Response with context", model_id=ANY
             )

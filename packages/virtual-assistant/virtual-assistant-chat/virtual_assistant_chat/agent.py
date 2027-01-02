@@ -204,7 +204,12 @@ async def process_user_message(
             logger.debug(f"Reusing agent for session {session_id[:8]}... (MCP connections still active)")
 
         # Process message with agent (MCP connections are alive)
-        logger.info(f"Using model {current_model[0]!r}, temperature {current_model[1]} for message group {message_ids}")
+        model_config = agent.model.get_config()
+        used_model_id = model_config["model_id"]
+        logger.info(
+            f"Using model {used_model_id!r}, temperature {model_config.get('temperature')} "
+            f"for message group {message_ids}"
+        )
 
         async for event in agent.stream_async(user_message):
             # Only process message events, ignore tool events completely
@@ -224,7 +229,7 @@ async def process_user_message(
                     # Only send if there's actual content (handles thinking-only responses)
                     if parsed_message.strip():
                         response_result = await platform_router.send_response(
-                            conversation_id, parsed_message, model_id=current_model[0]
+                            conversation_id, parsed_message, model_id=used_model_id
                         )
                         if not response_result.success:
                             logger.error(
