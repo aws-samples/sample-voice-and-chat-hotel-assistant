@@ -34,7 +34,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
     4. Leaves messages in buffer for manual cleanup (TTL will clean up)
 
     Args:
-        event: Contains user_id and error details
+        event: Contains user_id, conversation_id (the buffer row key) and error details
         context: Lambda context
 
     Returns:
@@ -58,8 +58,14 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         user_id = event.get("user_id")
         error_details = event.get("error", "Unknown error")
 
+        conversation_id = event.get("conversation_id")
+
         if not user_id:
             raise ValueError("Missing required parameter: user_id")
+        if not conversation_id:
+            raise ValueError("Missing required parameter: conversation_id")
+
+        buffer_key = {"user_id": user_id, "conversation_id": conversation_id}
 
         logger.error(
             f"Workflow failed for user {user_id}",
@@ -67,7 +73,7 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         )
 
         # Get current buffer
-        response = buffer_table.get_item(Key={"user_id": user_id})
+        response = buffer_table.get_item(Key=buffer_key)
 
         if "Item" not in response:
             # Buffer already cleaned up

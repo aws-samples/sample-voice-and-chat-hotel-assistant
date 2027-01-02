@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT-0
  */
 
+import createWrapper from '@cloudscape-design/components/test-utils/dom';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Chatbot } from './Chatbot';
@@ -125,6 +126,28 @@ describe('Chatbot', () => {
         conversationId: 'test-conversation-id',
       })
     );
+  });
+
+  it.each([
+    ['Amazon Nova Micro', '0.2'],
+    ['Claude Haiku 5.5', undefined],
+  ])('should send the temperature %s accepts', (label, temperature) => {
+    render(<Chatbot />);
+
+    const select = createWrapper().findSelect()!;
+    select.openDropdown();
+    const index = select
+      .findDropdown()
+      .findOptions()
+      .findIndex(option => option.getElement().textContent === label);
+    select.selectOption(index + 1);
+
+    fireEvent.change(screen.getByPlaceholderText('Type your message...'), {
+      target: { value: 'Hello' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send/i }));
+
+    expect(mockSendMessage).toHaveBeenCalledWith(expect.objectContaining({ temperature }));
   });
 
   it('should handle new session', () => {

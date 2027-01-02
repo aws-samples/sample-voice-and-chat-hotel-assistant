@@ -66,7 +66,8 @@
 
 ## AI Model Flexibility
 
-The prototype currently supports Anthropic Claude 3+ and Amazon Nova models.
+The prototype currently supports Amazon Nova, Amazon Ergo, Anthropic Claude,
+OpenAI GPT and xAI Grok models.
 Extensibility for new models is built into the system. This design allows for
 easy adaptation to new AI models or services as they become available or as
 customer needs evolve.

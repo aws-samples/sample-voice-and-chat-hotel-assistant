@@ -11,6 +11,13 @@
         "cwd": "packages/virtual-assistant"
       }
     },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "uv run --package virtual-assistant-chat pytest -o asyncio_mode=auto eval",
+        "cwd": "packages/virtual-assistant"
+      }
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": {

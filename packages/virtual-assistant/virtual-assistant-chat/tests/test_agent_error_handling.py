@@ -34,7 +34,7 @@ class TestAgentErrorHandling:
             "actorId": "test-actor-456",
             "messageIds": ["msg-789"],
             "conversationId": "test-session-123",
-            "modelId": "amazon.nova-lite-v1:0",
+            "modelId": "global.amazon.nova-2-lite-v1:0",
             "temperature": 0.2,
         }
 
@@ -45,11 +45,20 @@ class TestAgentErrorHandling:
             "os.environ",
             {
                 "AWS_REGION": "us-east-1",
-                "BEDROCK_MODEL_ID": "amazon.nova-lite-v1:0",
+                "BEDROCK_MODEL_ID": "global.amazon.nova-2-lite-v1:0",
                 "MODEL_TEMPERATURE": "0.2",
             },
         ):
             yield
+
+    def test_temperature_zero_is_not_replaced_by_the_default(self, mock_context, valid_payload, mock_environment):
+        import virtual_assistant_chat.agent as agent_module
+
+        with patch.object(agent_module, "process_user_message", AsyncMock()) as process:
+            result = asyncio.run(agent_module.invoke({**valid_payload, "temperature": 0.0}, mock_context))
+
+        assert result["success"] is True
+        assert process.call_args.kwargs["temperature"] == 0.0
 
     @patch("virtual_assistant_chat.agent.logger")
     def test_invalid_payload_error_handling(self, mock_logger, mock_context, mock_environment, mock_agent_module):

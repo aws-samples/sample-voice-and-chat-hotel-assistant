@@ -66,6 +66,7 @@ def get_sfn_client():
 # These persist across multiple invocations within the same session (up to 8 hours)
 current_session_id = None
 current_actor_id = None
+current_model = None  # (model ID, temperature) the agent uses
 agent = None
 
 # Initialize AgentFactory at module level (single source of truth for MCP + prompt)
@@ -120,6 +121,12 @@ def create_session_manager(session_id: str, actor_id: str):
 app = BedrockAgentCoreApp()
 
 
+def drop_reasoning(messages: list[dict]) -> None:
+    """Remove reasoning blocks in place: a model rejects the encrypted reasoning of another one."""
+    for message in messages:
+        message["content"] = [block for block in message["content"] if "reasoningContent" not in block]
+
+
 @app.async_task
 async def process_user_message(
     user_message: str,
@@ -147,7 +154,7 @@ async def process_user_message(
         session_id: Session identifier for memory management
         task_token: Optional Step Functions task token for async callback
     """
-    global agent, current_session_id, current_actor_id
+    global agent, current_session_id, current_actor_id, current_model
 
     try:
         # Update all message statuses to read immediately
@@ -176,6 +183,9 @@ async def process_user_message(
 
             current_session_id = session_id
             current_actor_id = actor_id
+            current_model = (model_id, temperature)
+            # Memory may restore turns that another model answered
+            drop_reasoning(agent.messages)
             logger.info("Agent created via AgentFactory (session will persist up to 8 hours)")
         else:
             # Validate session/actor hasn't changed (critical error if it has)
@@ -183,6 +193,13 @@ async def process_user_message(
                 raise RuntimeError(f"Session ID changed within execution: {current_session_id} -> {session_id}")
             if current_actor_id != actor_id:
                 raise RuntimeError(f"Actor ID changed within execution: {current_actor_id} -> {actor_id}")
+
+            if current_model != (model_id, temperature):
+                agent.model = factory.create_model(
+                    model_id, os.getenv("AWS_REGION", "us-east-1"), temperature=temperature
+                )
+                drop_reasoning(agent.messages)
+                current_model = (model_id, temperature)
 
             logger.debug(f"Reusing agent for session {session_id[:8]}... (MCP connections still active)")
 
@@ -365,7 +382,9 @@ async def invoke(payload, context: RequestContext):
 
     # Extract model configuration with defaults
     model_id = request.model_id or os.getenv("BEDROCK_MODEL_ID", "global.amazon.nova-2-lite-v1:0")
-    temperature = request.temperature or float(os.getenv("MODEL_TEMPERATURE", "0.2"))
+    temperature = request.temperature
+    if temperature is None:
+        temperature = float(os.getenv("MODEL_TEMPERATURE", "0.2"))
 
     logger.debug(f"Using model: {model_id}, Temperature: {temperature}")
 

@@ -27,6 +27,11 @@ from virtual_assistant_common.utils.aws import get_bedrock_boto_session
 logger = logging.getLogger(__name__)
 
 
+def accepts_temperature(model_id: str) -> bool:
+    """Whether Bedrock accepts a temperature for this model; the others reject the request."""
+    return "amazon.nova-" in model_id
+
+
 class AgentFactoryError(Exception):
     """Base exception for AgentFactory errors."""
 
@@ -51,7 +56,7 @@ class AgentFactory:
     Example:
         >>> factory = AgentFactory(config_manager)
         >>> await factory.initialize()
-        >>> agent = factory.create_agent("us.amazon.nova-lite-v1:0")
+        >>> agent = factory.create_agent("global.amazon.nova-2-lite-v1:0")
         >>> result = agent("Hello")
     """
 
@@ -124,11 +129,11 @@ class AgentFactory:
         allowing callers to pass session_manager, callback_handler, trace_attributes, etc.
 
         Args:
-            model_id: Bedrock model identifier (e.g., "us.amazon.nova-lite-v1:0")
+            model_id: Bedrock model identifier (e.g., "global.amazon.nova-2-lite-v1:0")
             region: AWS region for Bedrock
             **agent_kwargs: Additional arguments forwarded to Agent(). Common options:
                 - session_manager: AgentCore Memory session manager
-                - temperature: Model temperature (applied to BedrockModel)
+                - temperature: Model temperature (dropped for models that reject it)
                 - callback_handler: Custom callback handler
                 - trace_attributes: OpenTelemetry trace attributes
 
@@ -149,17 +154,25 @@ class AgentFactory:
                 if key in agent_kwargs:
                     bedrock_kwargs[key] = agent_kwargs.pop(key)
 
-            boto_session = get_bedrock_boto_session(region=region)
-            model = BedrockModel(model_id=model_id, boto_session=boto_session, **bedrock_kwargs)
-
             return Agent(
-                model=model,
+                model=self.create_model(model_id, region, **bedrock_kwargs),
                 system_prompt=self.system_prompt,
                 tools=self._mcp_clients,
                 **agent_kwargs,
             )
         except Exception as e:
             raise AgentFactoryError(f"Failed to create agent: {e}") from e
+
+    def create_model(self, model_id: str, region: str = "us-east-1", **bedrock_kwargs) -> BedrockModel:
+        """Create the Bedrock model, without a temperature when the model rejects one.
+
+        The messaging API accepts temperatures up to 2.0 and Bedrock up to 1.0, so higher ones become 1.0.
+        """
+        if not accepts_temperature(model_id):
+            bedrock_kwargs.pop("temperature", None)
+        elif bedrock_kwargs.get("temperature") is not None:
+            bedrock_kwargs["temperature"] = min(bedrock_kwargs["temperature"], 1.0)
+        return BedrockModel(model_id=model_id, boto_session=get_bedrock_boto_session(region=region), **bedrock_kwargs)
 
     @property
     def is_initialized(self) -> bool:
