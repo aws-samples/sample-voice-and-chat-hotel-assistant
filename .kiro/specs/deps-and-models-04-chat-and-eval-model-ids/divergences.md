@@ -10,6 +10,29 @@
   reasoning (measured from Grok to five others). An e2e test sends a model ID that does not exist and expects the
   error reply, which proves the ID is used; the per-model tests alone pass either way.
 
+## The picked model still did not reach the agent after #127 (#129)
+
+- **Plan:** With the message-buffer Lambdas forwarding `modelId`, the pick reaches Bedrock.
+- **Found:** `SNSPublisher.publish_message` in `chatbot-messaging-backend` copied seven named fields into the SNS body, so
+  `modelId` and `temperature` were dropped before the first Lambda that #127 fixed. It has done so since the first
+  release. The unit tests missed it: the backend's stopped at the service call, and the message-buffer ones started
+  from a `MessageEvent` that already had the model. The e2e test that catches it first ran after #127 merged, because
+  branch environments run main's e2e suite. Until then the per-model e2e tests passed on Nova 2 Lite.
+- **Done:** The publisher sends both fields. Unit tests check the published JSON in the backend, and follow that JSON from
+  the SNS event to the AgentCore payload and from the payload to the agent. Each hop logs the model with the message
+  ID at INFO. A reply now carries the `modelId` the agent used, and each per-model e2e test checks it. The e2e
+  tests read it from the messaging API because the deploy roles cannot read logs or CloudWatch metrics.
+
+## Claude did not answer once it was really picked (#129)
+
+- **Plan:** Every picker model answers with the chat prompt.
+- **Found:** With the pick reaching Bedrock, Claude Haiku 5.5 and Sonnet 5.6 gave no reply in the branch environment. In
+  the sandbox, Sonnet stopped with `content_filtered` on every try with the real chat prompt, which told the model to
+  write its reasoning in `<thinking>` tags. Haiku did the same with a short prompt that asked for it. The agent sent
+  nothing for a turn without text.
+- **Done:** The chat prompt no longer asks for reasoning in the reply. Both models then answered in all five sandbox
+  tries. A turn without text now gets the error reply.
+
 ## The eval harness did not run on main
 
 The harness was written for `strands-agents-evals` 0.1; main locks 1.14.1. Task 3.5 asked only for one short call

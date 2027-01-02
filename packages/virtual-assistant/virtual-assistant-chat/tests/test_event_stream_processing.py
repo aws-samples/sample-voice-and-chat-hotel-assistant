@@ -4,7 +4,7 @@
 
 import logging
 import os
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 import pytest_asyncio
@@ -157,7 +157,7 @@ class TestEventStreamProcessing:
             # Assert
             # Verify only the message event was processed
             mock_platform_router.send_response.assert_called_once_with(
-                "test-conv-456", "I found 5 hotels in Miami for you."
+                "test-conv-456", "I found 5 hotels in Miami for you.", model_id=ANY
             )
 
             # Verify no warnings were logged for tool events
@@ -229,7 +229,9 @@ class TestEventStreamProcessing:
 
             # Assert
             # Verify only the non-empty message was sent
-            mock_platform_router.send_response.assert_called_once_with("test-conv-456", "This is a valid response.")
+            mock_platform_router.send_response.assert_called_once_with(
+                "test-conv-456", "This is a valid response.", model_id=ANY
+            )
 
     @pytest.mark.asyncio
     async def test_mixed_event_stream_processing(self, caplog):
@@ -378,7 +380,9 @@ class TestEventStreamProcessing:
 
             # Assert
             # Verify only the valid message was sent
-            mock_platform_router.send_response.assert_called_once_with("test-conv-456", "This works fine.")
+            mock_platform_router.send_response.assert_called_once_with(
+                "test-conv-456", "This works fine.", model_id=ANY
+            )
 
             # Verify no warnings were logged (malformed content is silently ignored)
             warning_logs = [record for record in caplog.records if record.levelno >= logging.WARNING]
@@ -420,7 +424,33 @@ class TestEventStreamProcessing:
                 session_id="session",
             )
 
-        router.send_response.assert_awaited_once_with("conversation", "We have three hotels.")
+        router.send_response.assert_awaited_once_with("conversation", "We have three hotels.", model_id=ANY)
+
+    @pytest.mark.asyncio
+    async def test_a_turn_without_text_gets_the_error_reply(self):
+        """A response stopped by a content filter has no message text; the user still hears back."""
+        import virtual_assistant_chat.agent as agent_module
+
+        async def stream(message):
+            yield {"message": {"content": []}}
+
+        agent_module.agent = MagicMock(stream_async=stream)
+        agent_module.current_session_id = "session"
+        agent_module.current_actor_id = "actor"
+        agent_module.current_model = ("global.anthropic.claude-sonnet-5-6", 0.2)
+
+        with patch("virtual_assistant_chat.agent.platform_router", AsyncMock()) as router:
+            await agent_module.process_user_message(
+                user_message="Hi",
+                actor_id="actor",
+                message_ids=["m1"],
+                conversation_id="conversation",
+                model_id="global.anthropic.claude-sonnet-5-6",
+                temperature=0.2,
+                session_id="session",
+            )
+
+        router.send_response.assert_awaited_once_with("conversation", agent_module.ERROR_REPLY)
 
     @pytest.mark.asyncio
     async def test_a_new_model_pick_replaces_the_agents_model(self):
@@ -432,7 +462,8 @@ class TestEventStreamProcessing:
 
         reasoning, text = {"reasoningContent": {"redactedContent": b"opaque"}}, {"text": "Hello"}
         history = [{"role": "assistant", "content": [reasoning, text]}]
-        agent_module.agent = MagicMock(stream_async=stream, model="first", messages=history)
+        first = MagicMock()
+        agent_module.agent = MagicMock(stream_async=stream, model=first, messages=history)
         agent_module.current_session_id = "session"
         agent_module.current_actor_id = "actor"
         agent_module.current_model = ("us.amazon.nova-micro-v1:0", 0.2)
@@ -453,7 +484,7 @@ class TestEventStreamProcessing:
             patch("virtual_assistant_chat.agent.factory") as factory,
         ):
             await send("us.amazon.nova-micro-v1:0")
-            assert agent_module.agent.model == "first"
+            assert agent_module.agent.model is first
             assert history[0]["content"] == [reasoning, text]
 
             await send("global.openai.gpt-6-luna")

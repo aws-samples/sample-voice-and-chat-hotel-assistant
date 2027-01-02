@@ -112,3 +112,5 @@ See [divergences.md](divergences.md).
 - 4.1: the harness reads the MCP config parameter `/hotel-assistant/mcp-config`, the secret
   `HotelPmsStack/mcp-credentials` (covered by the `<stack>/*` grant) and the reservations table in the
   `ReservationsTableName` output of `HotelPmsStack`.
+- #129: the picked model was dropped in `SNSPublisher.publish_message`, before the hops that #127 fixed, so the per-model
+  e2e tests in the first Demo deploy ran on Nova 2 Lite. Fixed with tests over the real SNS JSON; see divergences.md.

@@ -97,6 +97,7 @@ class TestWebMessaging:
                 recipient_id="user-456",
                 content="Your reservation is confirmed",
                 conversation_id="user-456#hotel-assistant",
+                model_id=None,
             )
 
     @pytest.mark.asyncio
@@ -114,7 +115,7 @@ class TestWebMessaging:
             await platform.send_response("user-789#hotel-assistant", "Hello")
 
             mock_client.send_message.assert_called_with(
-                recipient_id="user-789", content="Hello", conversation_id="user-789#hotel-assistant"
+                recipient_id="user-789", content="Hello", conversation_id="user-789#hotel-assistant", model_id=None
             )
 
     @pytest.mark.asyncio

@@ -316,6 +316,15 @@ class TestSendMessageRequest:
         errors = exc_info.value.errors()
         assert any(error["type"] == "less_than_equal" for error in errors)
 
+    @pytest.mark.parametrize("model_id", ["", " "])
+    def test_a_blank_model_id_is_rejected(self, model_id):
+        with pytest.raises(ValidationError, match="modelId"):
+            SendMessageRequest.model_validate({"recipientId": "user123", "content": "Hello!", "modelId": model_id})
+
+    def test_a_null_model_id_means_no_pick(self):
+        request = SendMessageRequest.model_validate({"recipientId": "user123", "content": "Hello!", "modelId": None})
+        assert request.model_id is None
+
 
 class TestJWTExtraction:
     """Test cases for JWT token extraction."""

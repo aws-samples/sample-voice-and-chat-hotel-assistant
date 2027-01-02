@@ -63,7 +63,7 @@ class TestMessageService:
 
         # Verify mocks were called correctly
         mock_create_message.assert_called_once_with(
-            sender_id="user123", recipient_id="user456", content="Hello, world!", conversation_id=None
+            sender_id="user123", recipient_id="user456", content="Hello, world!", conversation_id=None, model_id=None
         )
         self.mock_repository.create_message.assert_called_once_with(mock_message)
         self.mock_sns_publisher.publish_message.assert_called_once_with(mock_message.to_sns_message.return_value)

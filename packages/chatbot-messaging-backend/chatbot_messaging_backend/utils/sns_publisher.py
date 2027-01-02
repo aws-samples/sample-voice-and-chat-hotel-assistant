@@ -48,6 +48,8 @@ class SNSPublisher:
                 - content: string
                 - timestamp: ISO8601 string
                 - status: string (typically "sent")
+                - modelId: optional string
+                - temperature: optional number
 
         Returns:
             bool: True if message was published successfully, False otherwise
@@ -82,6 +84,9 @@ class SNSPublisher:
                 "timestamp": message_data["timestamp"],
                 "status": message_data["status"],
             }
+            for key in ("modelId", "temperature"):
+                if message_data.get(key) is not None:
+                    sns_message[key] = message_data[key]
 
             # Publish to SNS
             response = self.sns_client.publish(
@@ -167,6 +172,7 @@ class SNSPublisher:
                 "content": message.content,
                 "timestamp": message.timestamp,
                 "status": message.status,
+                "modelId": message.model_id,
             }
 
             return self.publish_message(message_data)

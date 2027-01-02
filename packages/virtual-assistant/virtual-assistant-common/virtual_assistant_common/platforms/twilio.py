@@ -67,7 +67,7 @@ class TwilioMessaging(MessagingPlatform):
             error="Twilio status update not yet implemented",
         )
 
-    async def send_response(self, conversation_id: str, content: str) -> MessageResponse:
+    async def send_response(self, conversation_id: str, content: str, model_id: str | None = None) -> MessageResponse:
         """Send Twilio SMS/WhatsApp response (stub).
 
         TODO: Implement Twilio response sending:
@@ -80,6 +80,7 @@ class TwilioMessaging(MessagingPlatform):
         Args:
             conversation_id: Conversation to send message to
             content: Message content to send
+            model_id: Model that wrote the content (ignored)
 
         Returns:
             Error response indicating not implemented

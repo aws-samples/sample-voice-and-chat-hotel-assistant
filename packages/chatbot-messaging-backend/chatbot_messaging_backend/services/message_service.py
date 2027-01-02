@@ -70,7 +70,11 @@ class MessageService:
         # Create message instance with validation
         try:
             message = create_message(
-                sender_id=sender_id, recipient_id=recipient_id, content=content, conversation_id=conversation_id
+                sender_id=sender_id,
+                recipient_id=recipient_id,
+                content=content,
+                conversation_id=conversation_id,
+                model_id=model_id,
             )
         except ValueError as e:
             logger.warning(
@@ -103,9 +107,7 @@ class MessageService:
         try:
             sns_message_data = stored_message.to_sns_message()
 
-            # Add model parameters to SNS message if provided
-            if model_id is not None:
-                sns_message_data["modelId"] = model_id
+            # to_sns_message already has modelId
             if temperature is not None:
                 sns_message_data["temperature"] = temperature
 
@@ -113,7 +115,7 @@ class MessageService:
             if not success:
                 logger.error("SNS publish returned False", extra={"message_id": message.message_id})
                 raise RuntimeError("Failed to publish message")
-            logger.info("Message published to SNS", extra={"message_id": message.message_id})
+            logger.info("Message published to SNS", extra={"message_id": message.message_id, "model_id": model_id})
         except RuntimeError:
             # Re-raise RuntimeError for SNS failures
             raise

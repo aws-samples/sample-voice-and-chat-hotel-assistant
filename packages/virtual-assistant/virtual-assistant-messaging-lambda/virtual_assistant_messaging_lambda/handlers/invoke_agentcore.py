@@ -162,7 +162,7 @@ async def _invoke_agentcore_async(
         request_kwargs["temperature"] = float(temperature)
 
     request = AgentCoreInvocationRequest(**request_kwargs)
-    logger.debug(f"Created AgentCore invocation request with {len(message_ids)} message IDs")
+    logger.info(f"Created AgentCore invocation request for message IDs {message_ids} with model {request.model_id!r}")
 
     # Invoke AgentCore (reuse existing client)
     agentcore_client = AgentCoreClient()

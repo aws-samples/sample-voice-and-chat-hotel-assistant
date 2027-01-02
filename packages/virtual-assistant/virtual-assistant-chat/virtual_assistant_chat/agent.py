@@ -46,6 +46,8 @@ from .agent_factory import AgentFactory
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+ERROR_REPLY = "I'm sorry, I'm having trouble processing your request right now. Please try again later."
+
 # Step Functions client for task token callbacks (lazy initialized)
 sfn_client = None
 
@@ -204,8 +206,14 @@ async def process_user_message(
             logger.debug(f"Reusing agent for session {session_id[:8]}... (MCP connections still active)")
 
         # Process message with agent (MCP connections are alive)
-        logger.debug(f"Processing message group with {len(message_ids)} message(s): {message_ids}")
+        model_config = agent.model.get_config()
+        used_model_id = model_config["model_id"]
+        logger.info(
+            f"Using model {used_model_id!r}, temperature {model_config.get('temperature')} "
+            f"for message group {message_ids}"
+        )
 
+        replied = False
         async for event in agent.stream_async(user_message):
             # Only process message events, ignore tool events completely
             if "message" in event:
@@ -223,13 +231,21 @@ async def process_user_message(
 
                     # Only send if there's actual content (handles thinking-only responses)
                     if parsed_message.strip():
-                        response_result = await platform_router.send_response(conversation_id, parsed_message)
+                        replied = True
+                        response_result = await platform_router.send_response(
+                            conversation_id, parsed_message, model_id=used_model_id
+                        )
                         if not response_result.success:
                             logger.error(
                                 f"Failed to send response for message group {message_ids}: {response_result.error}"
                             )
 
             # Ignore all other event types (toolUse, toolResult, etc.) - let them pass through
+
+        if not replied:
+            # For example, Bedrock stopped the response with a content filter
+            logger.warning(f"Model {used_model_id!r} returned no text for message group {message_ids}")
+            await platform_router.send_response(conversation_id, ERROR_REPLY)
 
         logger.debug(f"Completed processing message group: {message_ids}")
 
@@ -294,8 +310,7 @@ async def process_user_message(
 
         # Send generic error message to user
         try:
-            error_msg = "I'm sorry, I'm having trouble processing your request right now. Please try again later."
-            await platform_router.send_response(conversation_id, error_msg)
+            await platform_router.send_response(conversation_id, ERROR_REPLY)
         except Exception as msg_error:
             logger.error(f"Failed to send error message for message group {message_ids}: {str(msg_error)}")
 
@@ -385,8 +400,6 @@ async def invoke(payload, context: RequestContext):
     temperature = request.temperature
     if temperature is None:
         temperature = float(os.getenv("MODEL_TEMPERATURE", "0.2"))
-
-    logger.debug(f"Using model: {model_id}, Temperature: {temperature}")
 
     try:
         # Start async task for message processing

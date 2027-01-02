@@ -181,9 +181,15 @@ Send a new message from authenticated user to recipient.
 ```json
 {
   "recipientId": "string",
-  "content": "string"
+  "content": "string",
+  "modelId": "string (optional)",
+  "temperature": 0.2
 }
 ```
+
+The optional `modelId` (not blank) and `temperature` (0 to 2) set the model that answers and its temperature. Only Amazon
+Nova models use the temperature, capped at 1.0; the assistant drops it for the others. On a reply from the assistant,
+`modelId` is the model that wrote it. `GET` returns `modelId` when the message has one.
 
 **Response (201 Created):**
 
@@ -293,6 +299,7 @@ Retrieve messages from a conversation with optional filtering and pagination.
     },
     {
       "messageId": "msg-456e7890-e89b-12d3-a456-426614174001",
+      "modelId": "global.amazon.nova-2-lite-v1:0",
       "conversationId": "user-123#hotel-assistant",
       "senderId": "hotel-assistant",
       "recipientId": "user-123",

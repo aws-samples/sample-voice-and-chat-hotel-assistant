@@ -143,7 +143,7 @@ class TestPlatformRouter:
 
             # Verify routing
             mock_get_platform.assert_called_once_with(router._current_platform)
-            mock_platform.send_response.assert_called_once_with("user123#hotel-assistant", "Hello!")
+            mock_platform.send_response.assert_called_once_with("user123#hotel-assistant", "Hello!", model_id=None)
             assert response.success is True
 
     @pytest.mark.asyncio

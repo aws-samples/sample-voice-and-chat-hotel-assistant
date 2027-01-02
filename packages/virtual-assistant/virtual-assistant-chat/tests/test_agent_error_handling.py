@@ -60,6 +60,47 @@ class TestAgentErrorHandling:
         assert result["success"] is True
         assert process.call_args.kwargs["temperature"] == 0.0
 
+    def test_the_model_in_use_is_the_picked_one_and_is_named_on_the_reply(
+        self, mock_context, valid_payload, mock_environment, caplog
+    ):
+        """Goes through the real AgentFactory and BedrockModel, for the first pick and for a change of pick."""
+        import virtual_assistant_chat.agent as agent_module
+        from virtual_assistant_chat.agent_factory import AgentFactory
+
+        async def reply(_):
+            yield {"message": {"content": [{"text": "Hello"}]}}
+
+        async def invoke_and_wait(model_id):
+            await agent_module.invoke({**valid_payload, "modelId": model_id}, mock_context)
+            await asyncio.gather(*(asyncio.all_tasks() - {asyncio.current_task()}))
+
+        factory = AgentFactory(MagicMock())
+        factory._initialized = True
+        picks = ["global.xai.grok-4.7", "global.openai.gpt-6-luna"]
+
+        with (
+            patch.object(agent_module, "agent", None),
+            patch.object(agent_module, "current_session_id", None),
+            patch.object(agent_module, "current_actor_id", None),
+            patch.object(agent_module, "current_model", None),
+            patch.object(agent_module, "factory", factory),
+            patch.object(agent_module, "create_session_manager"),
+            patch.object(agent_module, "platform_router", AsyncMock()) as router,
+            patch("virtual_assistant_chat.agent_factory.get_bedrock_boto_session"),
+            patch(
+                "virtual_assistant_chat.agent_factory.Agent",
+                side_effect=lambda model, **_: MagicMock(model=model, stream_async=reply, messages=[]),
+            ),
+            caplog.at_level("INFO", logger="virtual_assistant_chat.agent"),
+        ):
+            for model_id in picks:
+                asyncio.run(invoke_and_wait(model_id))
+
+        assert [call.kwargs["model_id"] for call in router.send_response.await_args_list] == picks
+        # These models reject a temperature, so none is in use
+        for model_id in picks:
+            assert f"Using model '{model_id}', temperature None" in caplog.text
+
     @patch("virtual_assistant_chat.agent.logger")
     def test_invalid_payload_error_handling(self, mock_logger, mock_context, mock_environment, mock_agent_module):
         """Test that invalid payload formats are handled gracefully."""

@@ -86,12 +86,13 @@ class WebMessaging(MessagingPlatform):
                 success=False, message_id=message_id if isinstance(message_id, str) else None, error=str(e)
             )
 
-    async def send_response(self, conversation_id: str, content: str) -> MessageResponse:
+    async def send_response(self, conversation_id: str, content: str, model_id: str | None = None) -> MessageResponse:
         """Send response via messaging API.
 
         Args:
             conversation_id: Conversation to send message to (may be senderId#recipientId format)
             content: Message content to send
+            model_id: Model that wrote the content
 
         Returns:
             MessageResponse with message details or error
@@ -107,7 +108,7 @@ class WebMessaging(MessagingPlatform):
                 recipient_id = conversation_id
 
             result = await self.messaging_client.send_message(
-                recipient_id=recipient_id, content=content, conversation_id=conversation_id
+                recipient_id=recipient_id, content=content, conversation_id=conversation_id, model_id=model_id
             )
             return MessageResponse(success=True, message_id=result.get("messageId"), data=result)
         except Exception as e:
